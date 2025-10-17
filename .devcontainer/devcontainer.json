@@ -10,11 +10,13 @@
         "ms-dotnettools.csharp",
         "ms-dotnettools.csdevkit",
         "ms-azuretools.vscode-docker",
-        "formulahendry.dotnet-test-explorer"
+        "formulahendry.dotnet-test-explorer",
+        "mtxr.sqltools",
+        "mtxr.sqltools-driver-mssql"
       ]
     }
   },
-  "forwardPorts": [5000, 5001],
+  "forwardPorts": [5000, 5001, 1433],
   "postCreateCommand": "",
   "remoteUser": "root",
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}"
