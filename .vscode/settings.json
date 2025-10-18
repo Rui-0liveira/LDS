@@ -10,13 +10,13 @@
             },
             "ssh": "Disabled",
             "previewLimit": 50,
-            "server": "host.docker.internal",
+            "server": "localhost",
             "port": 1433,
             "askForPassword": true,
             "driver": "MSSQL",
             "name": "LDS - SQL Server",
-            "database": "LDS",
-            "username": "sa"
+            "username": "sa",
+            "database": "master"
         }
     ]
 }
