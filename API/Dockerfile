@@ -35,7 +35,9 @@ EXPOSE 5000
 # entrypoint.sh lives inside the API/ folder in the repo root, and the
 # build context in docker-compose is the repository root. Use the
 # relative path from the build context so COPY can find the file.
+# copy entrypoint, normalize line endings and make executable
+# ensure any Windows CRLF are removed so the shebang is valid in Linux
 COPY API/entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
 
 ENTRYPOINT ["/entrypoint.sh"]
