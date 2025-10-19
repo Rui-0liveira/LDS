@@ -1,4 +1,5 @@
 .PHONY: help build up down re logs migrate
+.PHONY: test-docker
 
 COMPOSE=docker compose
 SERVICE=api
@@ -35,3 +36,11 @@ migrate:
 	@echo "Running migrations inside $(SERVICE) container..."
 	$(COMPOSE) exec $(SERVICE) bash -lc "cd /src/API && dotnet ef database update" || \
 		echo "Failed to run migrations; ensure container is running and dotnet-ef is installed"
+
+test-docker:
+	@echo "Building api image (no cache) for tests..."
+	$(COMPOSE) build --no-cache $(SERVICE)
+	@echo "Running tests inside a temporary api container..."
+	# Run dotnet test inside the container; the Dockerfile copies the repo to /src
+	# Don't map service ports (avoids port binding conflicts) and override entrypoint
+	$(COMPOSE) run --rm --entrypoint "" $(SERVICE) bash -lc "cd /src && dotnet test Tests/API.Tests.csproj --logger 'console;verbosity=minimal'"
