@@ -42,7 +42,7 @@ namespace API.Tests
             var ok = Assert.IsType<OkObjectResult>(result);
             var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
 
-            Assert.Equal(1, arr.Length);
+            Assert.Single(arr);
         }
 
         [Fact]
@@ -267,53 +267,53 @@ namespace API.Tests
             var result = await controller.CreateClient(dto);
             Assert.IsType<BadRequestObjectResult>(result);
         }
-    }
 
-    [Fact]
-    public async Task Create_Get_Update_Delete_Event_Workflow()
-    {
-        var context = CreateInMemoryContext(nameof(Create_Get_Update_Delete_Event_Workflow));
-        var controller = new AdminsController(context);
-
-        var dto = new EventCreateDto
+        [Fact]
+        public async Task Create_Get_Update_Delete_Event_Workflow()
         {
-            Name = "My Event",
-            VenueName = "Venue",
-            StartAt = DateTime.UtcNow.AddHours(1),
-            EndAt = DateTime.UtcNow.AddHours(2),
-            CenterLat = 1,
-            CenterLng = 2,
-            RadiusMeters = 100
-        };
+            var context = CreateInMemoryContext(nameof(Create_Get_Update_Delete_Event_Workflow));
+            var controller = new AdminsController(context);
 
-        var createResult = await controller.CreateEvent(dto);
-        var created = Assert.IsType<Microsoft.AspNetCore.Mvc.CreatedResult>(createResult);
-        var createdVal = created.Value!;
-        var idProp = createdVal.GetType().GetProperty("Id");
-        Assert.NotNull(idProp);
-        Guid id = (Guid)idProp.GetValue(createdVal)!;
+            var dto = new EventCreateDto
+            {
+                Name = "My Event",
+                VenueName = "Venue",
+                StartAt = DateTime.UtcNow.AddHours(1),
+                EndAt = DateTime.UtcNow.AddHours(2),
+                CenterLat = 1,
+                CenterLng = 2,
+                RadiusMeters = 100
+            };
 
-        // Get
-        var getResult = await controller.GetEvent(id);
-        var okGet = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(getResult);
+            var createResult = await controller.CreateEvent(dto);
+            var created = Assert.IsType<Microsoft.AspNetCore.Mvc.CreatedResult>(createResult);
+            var createdVal = created.Value!;
+            var idProp = createdVal.GetType().GetProperty("Id");
+            Assert.NotNull(idProp);
+            Guid id = (Guid)idProp.GetValue(createdVal)!;
 
-        // Update
-        var updateDto = new EventCreateDto { Name = "Updated Event", VenueName = "Venue", StartAt = DateTime.UtcNow.AddHours(3), EndAt = DateTime.UtcNow.AddHours(4), CenterLat = 5, CenterLng = 6, RadiusMeters = 50 };
-        var putResult = await controller.UpdateEvent(id, updateDto);
-        Assert.IsType<Microsoft.AspNetCore.Mvc.NoContentResult>(putResult);
+            // Get
+            var getResult = await controller.GetEvent(id);
+            var okGet = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(getResult);
 
-        var getAfter = await controller.GetEvent(id);
-        var okAfter = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(getAfter);
-        var afterVal = okAfter.Value!;
-        var nameProp = afterVal.GetType().GetProperty("Name");
-        Assert.NotNull(nameProp);
-        Assert.Equal("Updated Event", nameProp.GetValue(afterVal));
+            // Update
+            var updateDto = new EventCreateDto { Name = "Updated Event", VenueName = "Venue", StartAt = DateTime.UtcNow.AddHours(3), EndAt = DateTime.UtcNow.AddHours(4), CenterLat = 5, CenterLng = 6, RadiusMeters = 50 };
+            var putResult = await controller.UpdateEvent(id, updateDto);
+            Assert.IsType<Microsoft.AspNetCore.Mvc.NoContentResult>(putResult);
 
-        // Delete
-        var del = await controller.DeleteEvent(id);
-        Assert.IsType<Microsoft.AspNetCore.Mvc.NoContentResult>(del);
+            var getAfter = await controller.GetEvent(id);
+            var okAfter = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(getAfter);
+            var afterVal = okAfter.Value!;
+            var nameProp = afterVal.GetType().GetProperty("Name");
+            Assert.NotNull(nameProp);
+            Assert.Equal("Updated Event", nameProp.GetValue(afterVal));
 
-        var getAfterDel = await controller.GetEvent(id);
-        Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundResult>(getAfterDel);
+            // Delete
+            var del = await controller.DeleteEvent(id);
+            Assert.IsType<Microsoft.AspNetCore.Mvc.NoContentResult>(del);
+
+            var getAfterDel = await controller.GetEvent(id);
+            Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundResult>(getAfterDel);
+        }
     }
 }

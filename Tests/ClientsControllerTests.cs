@@ -35,7 +35,7 @@ public class ClientsControllerTests
         var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
         Assert.Single(arr);
     }
-    
+
     [Fact]
     public async Task GetAvailableEvents_ReturnsOnlyActiveEvents()
     {
@@ -100,6 +100,7 @@ public class ClientsControllerTests
             Email = "s1@e.com",
             Password = "p",
             EventId = ev.Id,
+            Event = ev,
             Type = StandTypeEnum.FOOD_TRUCK,
             Status = StandStatusEnum.OPEN,
             Location = new Location { Lat = 10, Lng = 20 }
@@ -112,6 +113,7 @@ public class ClientsControllerTests
             Email = "s2@e.com",
             Password = "p",
             EventId = ev.Id,
+            Event = ev,
             Type = StandTypeEnum.DRINKING_STAND,
             Status = StandStatusEnum.CLOSED,
             Location = new Location { Lat = 11, Lng = 21 }
