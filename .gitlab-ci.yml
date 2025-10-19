@@ -14,7 +14,7 @@ build_and_test:
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
   before_script:
-    - apk add --no-cache bash git openssh-client curl ca-certificates
+    - apk add --no-cache bash git make openssh-client curl ca-certificates
     - mkdir -p /root/.docker
     - docker info
   script:

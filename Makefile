@@ -49,5 +49,15 @@ ci:
 	@echo "Building api image using Dockerfile and running tests inside it (CI target)..."
 	# Build image using the Dockerfile at API/Dockerfile
 	docker build -f API/Dockerfile -t lds-api:ci .
-	# Run tests inside the image
-	docker run --rm lds-api:ci bash -lc "cd /src && dotnet test Tests/API.Tests.csproj --logger 'trx;LogFileName=test-results.trx'"
+	# Run tests inside the image but keep container so we can copy artifacts
+	# create container (keep it so we can copy artifacts), start and run tests
+	CONTAINER_ID=$$(docker create lds-api:ci /bin/sh -c 'sleep infinity'); \
+	docker start $$CONTAINER_ID; \
+	docker exec $$CONTAINER_ID bash -lc "cd /src && dotnet test Tests/API.Tests.csproj --logger 'trx;LogFileName=test-results.trx'"; \
+	TEST_EXIT_CODE=$$?; \
+	# copy test results if present
+	docker cp $$CONTAINER_ID:/src/test-results.trx ./test-results.trx || true; \
+	# cleanup container
+	docker rm -f $$CONTAINER_ID || true; \
+	# propagate test exit code
+	[ $$TEST_EXIT_CODE -eq 0 ] || (echo "Tests failed with exit code $$TEST_EXIT_CODE" && exit $$TEST_EXIT_CODE)
