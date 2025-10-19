@@ -55,8 +55,10 @@ public class AdminsControllerTests
 
         var createResult = await controller.CreateEvent(dto);
         var created = Assert.IsType<Microsoft.AspNetCore.Mvc.CreatedResult>(createResult);
-        var createdVal = created.Value as dynamic;
-        Guid id = createdVal.Id;
+        var createdVal = created.Value!;
+        var idProp = createdVal.GetType().GetProperty("Id");
+        Assert.NotNull(idProp);
+        Guid id = (Guid)idProp.GetValue(createdVal)!;
 
         // Get
         var getResult = await controller.GetEvent(id);
@@ -69,8 +71,10 @@ public class AdminsControllerTests
 
         var getAfter = await controller.GetEvent(id);
         var okAfter = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(getAfter);
-        var afterVal = okAfter.Value as dynamic;
-        Assert.Equal("Updated Event", afterVal.Name);
+        var afterVal = okAfter.Value!;
+        var nameProp = afterVal.GetType().GetProperty("Name");
+        Assert.NotNull(nameProp);
+        Assert.Equal("Updated Event", nameProp.GetValue(afterVal));
 
         // Delete
         var del = await controller.DeleteEvent(id);
