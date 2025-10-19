@@ -35,6 +35,97 @@ public class AdminsController : ControllerBase
         return Ok(admins);
     }
 
+    // ---------- EVENT MANAGEMENT (for admins) ----------
+    // POST: api/admins/events
+    [HttpPost("events")]
+    public async Task<IActionResult> CreateEvent([FromBody] EventCreateDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Name) || dto.Name.Length > 50)
+            return BadRequest("Name is required and must be <= 50 chars.");
+        if (string.IsNullOrWhiteSpace(dto.VenueName) || dto.VenueName.Length > 20)
+            return BadRequest("VenueName is required and must be <= 20 chars.");
+        if (dto.EndAt <= dto.StartAt)
+            return BadRequest("EndAt must be after StartAt.");
+
+        var ev = new Event
+        {
+            Name = dto.Name,
+            VenueName = dto.VenueName,
+            StartAt = dto.StartAt,
+            EndAt = dto.EndAt,
+            Geofence = new Geofence { Center = new Location { Lat = dto.CenterLat, Lng = dto.CenterLng }, RadiusMeters = dto.RadiusMeters }
+        };
+
+        _context.Events.Add(ev);
+        await _context.SaveChangesAsync();
+
+        var uri = $"/api/admins/events/{ev.Id}";
+        return Created(uri, new { ev.Id, ev.Name, ev.VenueName, ev.StartAt, ev.EndAt });
+    }
+
+    // GET: api/admins/events
+    [HttpGet("events")]
+    public async Task<IActionResult> GetEvents()
+    {
+        var events = await _context.Events.AsNoTracking().Select(e => new
+        {
+            e.Id,
+            e.Name,
+            e.VenueName,
+            e.StartAt,
+            e.EndAt
+        }).ToListAsync();
+
+        return Ok(events);
+    }
+
+    // GET: api/admins/events/{id}
+    [HttpGet("events/{id:guid}")]
+    public async Task<IActionResult> GetEvent(Guid id)
+    {
+        var ev = await _context.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
+        if (ev == null) return NotFound();
+        return Ok(new { ev.Id, ev.Name, ev.VenueName, ev.StartAt, ev.EndAt });
+    }
+
+    // PUT: api/admins/events/{id}
+    [HttpPut("events/{id:guid}")]
+    public async Task<IActionResult> UpdateEvent(Guid id, [FromBody] EventCreateDto dto)
+    {
+        var ev = await _context.Events.FirstOrDefaultAsync(e => e.Id == id);
+        if (ev == null) return NotFound();
+
+        if (string.IsNullOrWhiteSpace(dto.Name) || dto.Name.Length > 50)
+            return BadRequest("Name is required and must be <= 50 chars.");
+        if (string.IsNullOrWhiteSpace(dto.VenueName) || dto.VenueName.Length > 20)
+            return BadRequest("VenueName is required and must be <= 20 chars.");
+        if (dto.EndAt <= dto.StartAt)
+            return BadRequest("EndAt must be after StartAt.");
+
+        ev.Name = dto.Name;
+        ev.VenueName = dto.VenueName;
+        ev.StartAt = dto.StartAt;
+        ev.EndAt = dto.EndAt;
+        ev.Geofence.Center.Lat = dto.CenterLat;
+        ev.Geofence.Center.Lng = dto.CenterLng;
+        ev.Geofence.RadiusMeters = dto.RadiusMeters;
+
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
+
+    // DELETE: api/admins/events/{id}
+    [HttpDelete("events/{id:guid}")]
+    public async Task<IActionResult> DeleteEvent(Guid id)
+    {
+        var ev = await _context.Events.FirstOrDefaultAsync(e => e.Id == id);
+        if (ev == null) return NotFound();
+
+        _context.Events.Remove(ev);
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
+
     // endpoint para criar contas cliente
     [HttpPost("add_client")]
     public async Task<IActionResult> CreateClient([FromBody] ClientCreateDto dto)
@@ -81,7 +172,7 @@ public class AdminsController : ControllerBase
         return Created(uri, result);
 
     }
-    
+
 
 
     // endpoint para criar contas admin
@@ -100,7 +191,7 @@ public class AdminsController : ControllerBase
             return BadRequest("Name must not exceed 50 characters.");
         if (dto.Password.Length > 25)
             return BadRequest("Password must not exceed 25 characters.");
-            
+
         if (!Enum.TryParse<AdminRoleEnum>(dto.Role, true, out var parsedRole))
             return BadRequest("Invalid role.");
 
@@ -125,4 +216,5 @@ public class AdminsController : ControllerBase
         var uri = $"/api/admins/{admin.Id}";
         return Created(uri, result);
     }
+
 }
