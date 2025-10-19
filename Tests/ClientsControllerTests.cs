@@ -130,9 +130,79 @@ public class ClientsControllerTests
         var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
         Assert.Equal(2, arr.Length);
 
-        // verify one of the stands has expected name
         var first = arr[0];
         var nameProp = first.GetType().GetProperty("Name");
         Assert.NotNull(nameProp?.GetValue(first));
+    }
+
+
+    [Fact]
+    public async Task Register_CreatesClient_WhenValid()
+    {
+        var context = CreateInMemoryContext(nameof(Register_CreatesClient_WhenValid));
+        var controller = new ClientsController(context);
+
+        var dto = new ClientCreateDto
+        {
+            Name = "Alice",
+            Email = "alice@example.com",
+            Password = "12345",
+            Age = "25"
+        };
+
+        var result = await controller.Register(dto);
+
+        Assert.IsType<Microsoft.AspNetCore.Mvc.CreatedAtActionResult>(result);
+    }
+
+    [Fact]
+    public async Task Register_ReturnsConflict_WhenEmailExists()
+    {
+        var context = CreateInMemoryContext(nameof(Register_ReturnsConflict_WhenEmailExists));
+        context.Clients.Add(new Client { Id = Guid.NewGuid(), Name = "Bob", Email = "bob@example.com", Password = "12345", Age = 30 });
+        await context.SaveChangesAsync();
+
+        var controller = new ClientsController(context);
+        var dto = new ClientCreateDto { Name = "Other Bob", Email = "bob@example.com", Password = "abcde", Age = "25" };
+
+        var result = await controller.Register(dto);
+
+        Assert.IsType<Microsoft.AspNetCore.Mvc.ConflictObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task Register_ReturnsBadRequest_WhenEmailTooLong()
+    {
+        var context = CreateInMemoryContext(nameof(Register_ReturnsBadRequest_WhenEmailTooLong));
+        var controller = new ClientsController(context);
+        var dto = new ClientCreateDto { Name = "Test", Email = new string('a', 26) + "@x.com", Password = "123", Age = "20" };
+
+        var result = await controller.Register(dto);
+
+        Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task Register_ReturnsBadRequest_WhenInvalidAge()
+    {
+        var context = CreateInMemoryContext(nameof(Register_ReturnsBadRequest_WhenInvalidAge));
+        var controller = new ClientsController(context);
+        var dto = new ClientCreateDto { Name = "Charlie", Email = "charlie@example.com", Password = "1234", Age = "invalid" };
+
+        var result = await controller.Register(dto);
+
+        Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task Register_ReturnsBadRequest_WhenPasswordTooLong()
+    {
+        var context = CreateInMemoryContext(nameof(Register_ReturnsBadRequest_WhenPasswordTooLong));
+        var controller = new ClientsController(context);
+        var dto = new ClientCreateDto { Name = "Test", Email = "test@example.com", Password = new string('p', 26), Age = "21" };
+
+        var result = await controller.Register(dto);
+
+        Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
     }
 }

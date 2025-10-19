@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using API.Data;
+using API.Models;
 
 namespace API.Controllers;
 
@@ -89,4 +90,53 @@ public class ClientsController : ControllerBase
 
         return Ok(stands);
     }
+
+    // POST: api/clients/register
+    [HttpPost("register")]
+    public async Task<IActionResult> Register([FromBody] ClientCreateDto dto)
+    {
+        var existingClient = await _context.Clients
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Email == dto.Email);
+
+        if (existingClient != null)
+            return Conflict("Email is already in use.");
+
+        if (dto.Email.Length > 25){
+            return BadRequest("Email must not exceed 25 characters.");
+        }
+        if (dto.Name.Length > 50){
+            return BadRequest("Name must not exceed 50 characters.");
+        }
+        if (dto.Password.Length > 25) { 
+            return BadRequest("Password must not exceed 25 characters.");
+        }
+        
+        if (!int.TryParse(dto.Age, out var parsedAge))
+        {
+            return BadRequest("Age must be a valid integer.");
+        }
+
+        var client = new Client
+        {
+            Id = Guid.NewGuid(),
+            Name = dto.Name,
+            Email = dto.Email,
+            Age = parsedAge,
+            Password = dto.Password
+        };
+
+        _context.Clients.Add(client);
+        await _context.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetAll), new { id = client.Id }, new
+        {
+            client.Id,
+            client.Name,
+            client.Email,
+            client.Password,
+            client.Age
+        });
+    }
+
 }
