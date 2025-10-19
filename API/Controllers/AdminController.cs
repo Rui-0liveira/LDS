@@ -55,7 +55,7 @@ public class AdminsController : ControllerBase
             return BadRequest("Password must not exceed 25 characters.");
 
         if (!int.TryParse(dto.Age, out var parsedAge))
-            return BadRequest("Age must be a valid integer.");
+            return BadRequest("Age must be a valid integer");
 
         var client = new Client
         {
