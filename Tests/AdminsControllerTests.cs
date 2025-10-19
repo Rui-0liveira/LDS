@@ -21,8 +21,6 @@ namespace API.Tests
             return new AppDbContext(options);
         }
 
-        // ----------------------- ADMINS -----------------------
-
         [Fact]
         public async Task GetAll_ReturnsAdminsCountOne()
         {
@@ -159,7 +157,6 @@ namespace API.Tests
             Assert.IsType<BadRequestObjectResult>(result);
         }
 
-        // ----------------------- CLIENTS -----------------------
 
         [Fact]
         public async Task CreateClient_Returns201()
