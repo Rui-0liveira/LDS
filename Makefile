@@ -1,5 +1,4 @@
-.PHONY: help build up down re logs migrate
-.PHONY: test-docker
+.PHONY: help build up down re logs migrate test ci
 
 COMPOSE=docker compose
 SERVICE=api
@@ -12,6 +11,7 @@ help:
 	@echo "  re           Rebuild api image and restart the api service"
 	@echo "  logs         Follow logs for the api service"
 	@echo "  migrate      Run dotnet ef database update inside the api container"
+	@echo "  test      	  Run tests"
 
 build:
 	@echo "Rebuilding image for '$(SERVICE)' (no cache)..."
@@ -37,10 +37,17 @@ migrate:
 	$(COMPOSE) exec $(SERVICE) bash -lc "cd /src/API && dotnet ef database update" || \
 		echo "Failed to run migrations; ensure container is running and dotnet-ef is installed"
 
-test-docker:
+test:
 	@echo "Building api image (no cache) for tests..."
 	$(COMPOSE) build --no-cache $(SERVICE)
 	@echo "Running tests inside a temporary api container..."
 	# Run dotnet test inside the container; the Dockerfile copies the repo to /src
 	# Don't map service ports (avoids port binding conflicts) and override entrypoint
 	$(COMPOSE) run --rm --entrypoint "" $(SERVICE) bash -lc "cd /src && dotnet test Tests/API.Tests.csproj --logger 'console;verbosity=minimal'"
+
+ci:
+	@echo "Building api image using Dockerfile and running tests inside it (CI target)..."
+	# Build image using the Dockerfile at API/Dockerfile
+	docker build -f API/Dockerfile -t lds-api:ci .
+	# Run tests inside the image
+	docker run --rm lds-api:ci bash -lc "cd /src && dotnet test Tests/API.Tests.csproj --logger 'trx;LogFileName=test-results.trx'"
