@@ -12,11 +12,11 @@
             "previewLimit": 50,
             "server": "localhost",
             "port": 1433,
-            "askForPassword": true,
             "driver": "MSSQL",
             "name": "LDS - SQL Server",
             "username": "sa",
-            "database": "master"
+            "database": "master",
+            "password": "Your_strong_password123"
         }
     ]
 }
