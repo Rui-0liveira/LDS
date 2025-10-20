@@ -125,4 +125,52 @@ public class StandsController : ControllerBase
         var uri = $"/api/stands/{standId}/products/{product.Id}";
         return Created(uri, result);
     }
+
+    [HttpGet("{standId}/view_stand_menu")]
+    public async Task<IActionResult> ViewStandMenu([FromRoute] Guid standId)
+    {
+        var exists = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
+        if (!exists)
+            return NotFound();
+
+        var products = await _context.Products
+            .AsNoTracking()
+            .Where(p => p.StandId == standId)
+            .Select(p => new
+            {
+                p.Id,
+                p.Name,
+                p.Description,
+                p.Price,
+                p.IsActive,
+                p.ProductType,
+                p.StandId
+            })
+            .ToListAsync();
+
+        return Ok(products);
+    }
+
+    [HttpGet("{standId}/view_stand_info")]
+    public async Task<IActionResult> ViewStandInfo([FromRoute] Guid standId)
+    {
+        var stand = await _context.Stands
+            .AsNoTracking()
+            .Where(s => s.Id == standId)
+            .Select(s => new
+            {
+                s.Id,
+                s.Name,
+                s.Type,
+                s.Status
+            })
+            .FirstOrDefaultAsync();
+
+        if (stand == null)
+            return NotFound();
+
+        return Ok(stand);
+    }
+
+    
 }
