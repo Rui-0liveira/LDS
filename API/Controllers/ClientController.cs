@@ -32,9 +32,9 @@ public class ClientsController : ControllerBase
 
         return Ok(clients);
     }
-    
-    // GET: api/clients/events
-    [HttpGet("events")]
+
+    // GET: api/clients/get_available_events
+    [HttpGet("get_available_events")]
     public async Task<IActionResult> GetAvailableEvents()
     {
         // Consider "available" events as those where the current time is between StartAt and EndAt
@@ -64,8 +64,8 @@ public class ClientsController : ControllerBase
         return Ok(events);
     }
 
-    // GET: api/clients/events/{eventId}/stands
-    [HttpGet("events/{eventId:guid}/stands")]
+    // GET: api/clients/get_event/{eventId}/stands
+    [HttpGet("get_event/{eventId:guid}/stands")]
     public async Task<IActionResult> GetStandsForEvent(Guid eventId)
     {
         var exists = await _context.Events.AsNoTracking().AnyAsync(e => e.Id == eventId);
@@ -91,6 +91,84 @@ public class ClientsController : ControllerBase
         return Ok(stands);
     }
 
+    // POST: api/clients/create_order
+    // Create an order as a client; validates client is inside event geofence before creating
+    [HttpPost("create_order")]
+    public async Task<IActionResult> CreateOrder([FromBody] OrderCreateDto dto)
+    {
+        // basic existence checks
+        var client = await _context.Clients.FindAsync(dto.ClientId);
+        if (client == null) return NotFound(new { message = "Client not found." });
+
+        var ev = await _context.Events.Include(e => e.Geofence).FirstOrDefaultAsync(e => e.Id == dto.EventId);
+        if (ev == null) return NotFound(new { message = "Event not found." });
+
+        // geofence validation
+        var distanceMeters = HaversineDistanceMeters(ev.Geofence.Center.Lat, ev.Geofence.Center.Lng, dto.ClientLat, dto.ClientLng);
+        if (distanceMeters > ev.Geofence.RadiusMeters)
+            return BadRequest(new { message = "Client is outside the event geofence." });
+
+        // determine stand: if provided use it, otherwise infer from first product
+        Guid standId = Guid.Empty;
+        if (dto.StandId.HasValue)
+        {
+            var stand = await _context.Stands.FindAsync(dto.StandId.Value);
+            if (stand == null) return NotFound(new { message = "Stand not found." });
+            standId = stand.Id;
+        }
+
+        var order = new Order
+        {
+            Id = Guid.NewGuid(),
+            ClientId = dto.ClientId,
+            EventId = dto.EventId,
+            StandId = standId,
+            PlacedAt = DateTime.UtcNow,
+            Status = OrderStatusEnum.ONGOING,
+            PickupCode = new Random().Next(100000, 999999)
+        };
+
+        float total = 0f;
+        foreach (var it in dto.Items)
+        {
+            var product = await _context.Products.FindAsync(it.ProductId);
+            if (product == null) return NotFound(new { message = $"Product {it.ProductId} not found." });
+            if (!product.IsActive) return BadRequest(new { message = $"Product {product.Name} is not active." });
+            if (standId == Guid.Empty) standId = product.StandId;
+
+            var lineTotal = product.Price * it.Quantity;
+            total += lineTotal;
+
+            order.Items.Add(new OrderItem { Order = order, ProductId = product.Id, Quantity = it.Quantity, LineTotal = lineTotal });
+        }
+
+        if (order.StandId == Guid.Empty) order.StandId = standId;
+        order.TotalAmount = total;
+
+        _context.Orders.Add(order);
+        await _context.SaveChangesAsync();
+
+        // simple QR payload: JSON with order id and pickup code, encoded as base64
+        var qrObj = new { OrderId = order.Id, PickupCode = order.PickupCode };
+        var qrJson = System.Text.Json.JsonSerializer.Serialize(qrObj);
+        var qrBase64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(qrJson));
+
+        var result = new { order.Id, order.PickupCode, Qr = qrBase64 };
+        var uri = $"/api/clients/orders/{order.Id}";
+        return Created(uri, result);
+    }
+
+    private static double HaversineDistanceMeters(double lat1, double lon1, double lat2, double lon2)
+    {
+        static double ToRad(double deg) => deg * Math.PI / 180.0;
+        var R = 6371000.0; // earth metres
+        var dLat = ToRad(lat2 - lat1);
+        var dLon = ToRad(lon2 - lon1);
+        var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) + Math.Cos(ToRad(lat1)) * Math.Cos(ToRad(lat2)) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+        var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+        return R * c;
+    }
+
     // POST: api/clients/register
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] ClientCreateDto dto)
@@ -102,16 +180,19 @@ public class ClientsController : ControllerBase
         if (existingClient != null)
             return Conflict("Email is already in use.");
 
-        if (dto.Email.Length > 25){
+        if (dto.Email.Length > 25)
+        {
             return BadRequest("Email must not exceed 25 characters.");
         }
-        if (dto.Name.Length > 50){
+        if (dto.Name.Length > 50)
+        {
             return BadRequest("Name must not exceed 50 characters.");
         }
-        if (dto.Password.Length > 25) { 
+        if (dto.Password.Length > 25)
+        {
             return BadRequest("Password must not exceed 25 characters.");
         }
-        
+
         if (!int.TryParse(dto.Age, out var parsedAge))
         {
             return BadRequest("Age must be a valid integer.");
