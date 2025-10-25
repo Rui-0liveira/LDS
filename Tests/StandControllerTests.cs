@@ -507,4 +507,96 @@ public class StandControllerTests
         var stored = await context.Stands.FindAsync(stand.Id);
         Assert.Equal("secret@e.com", stored.Email);
     }
+
+    [Fact]
+    public async Task OpenOrCloseBody_NullBody_Returns400()
+    {
+        var context = CreateInMemoryContext(nameof(OpenOrCloseBody_NullBody_Returns400));
+        var ev = new Event { Id = Guid.NewGuid(), Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "s@e.com", Password = "p", Status = StandStatusEnum.CLOSED, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0f, Lng = 0f }, Event = ev, EventId = ev.Id };
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        await context.SaveChangesAsync();
+
+        var controller = new StandsController(context);
+        var result = await controller.OpenOrCloseBody(stand.Id, null!);
+        var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.Equal("Body inválido.", bad.Value);
+    }
+
+    [Fact]
+    public async Task OpenOrCloseBody_InvalidStatus_Returns400()
+    {
+        var context = CreateInMemoryContext(nameof(OpenOrCloseBody_InvalidStatus_Returns400));
+        var ev = new Event { Id = Guid.NewGuid(), Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "s@e.com", Password = "p", Status = StandStatusEnum.CLOSED, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0f, Lng = 0f }, Event = ev, EventId = ev.Id };
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        await context.SaveChangesAsync();
+
+        var controller = new StandsController(context);
+        var dto = new StandUpdateStatusDto { Status = StandStatusEnum.RUSH_HOUR };
+        var result = await controller.OpenOrCloseBody(stand.Id, dto);
+        var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.Equal("Apenas OPEN e CLOSED são permitidos neste endpoint.", bad.Value);
+    }
+
+    [Fact]
+    public async Task OpenOrCloseBody_StandNotFound_Returns404()
+    {
+        var context = CreateInMemoryContext(nameof(OpenOrCloseBody_StandNotFound_Returns404));
+        var controller = new StandsController(context);
+        var dto = new StandUpdateStatusDto { Status = StandStatusEnum.OPEN };
+        var result = await controller.OpenOrCloseBody(Guid.NewGuid(), dto);
+        var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
+        Assert.Equal("Stand não encontrado.", notFound.Value);
+    }
+
+    [Fact]
+    public async Task ChangeStandStatus_NoOp_SameStatus_DoesNotSave()
+    {
+        var context = CreateSpyContext(nameof(ChangeStandStatus_NoOp_SameStatus_DoesNotSave));
+        var ev = new Event { Id = Guid.NewGuid(), Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "s@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0f, Lng = 0f }, Event = ev, EventId = ev.Id };
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        await context.SaveChangesAsync();
+
+        var controller = new StandsController(context);
+        var dto = new StandUpdateStatusDto { Status = StandStatusEnum.OPEN };
+        var result = await controller.OpenOrCloseBody(stand.Id, dto);
+
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var obj = ok.Value!;
+        Assert.Equal(stand.Id, GetGuidProp(obj, "Id"));
+        Assert.Equal(stand.Name, GetStringProp(obj, "Name"));
+
+        Assert.Equal(1, context.SaveChangesAsyncCallCount);
+    }
+
+    [Fact]
+    public async Task ChangeStandStatus_SuccessfulChange_SavesAndReturnsStatuses()
+    {
+        var context = CreateSpyContext(nameof(ChangeStandStatus_SuccessfulChange_SavesAndReturnsStatuses));
+        var ev = new Event { Id = Guid.NewGuid(), Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "s@e.com", Password = "p", Status = StandStatusEnum.CLOSED, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0f, Lng = 0f }, Event = ev, EventId = ev.Id };
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        await context.SaveChangesAsync();
+
+        var controller = new StandsController(context);
+        var dto = new StandUpdateStatusDto { Status = StandStatusEnum.OPEN };
+        var result = await controller.OpenOrCloseBody(stand.Id, dto);
+
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var obj = ok.Value!;
+        Assert.Equal(stand.Id, GetGuidProp(obj, "Id"));
+        Assert.Equal(stand.Name, GetStringProp(obj, "Name"));
+        var prev = obj.GetType().GetProperty("PreviousStatus")!.GetValue(obj);
+        var curr = obj.GetType().GetProperty("CurrentStatus")!.GetValue(obj);
+        Assert.Equal(StandStatusEnum.CLOSED, prev);
+        Assert.Equal(StandStatusEnum.OPEN, curr);
+
+        Assert.Equal(2, context.SaveChangesAsyncCallCount);
+    }
 }

@@ -173,9 +173,9 @@ public class StandsController : ControllerBase
         return Ok(stand);
     }
 
-    private async Task<IActionResult> ChangeStandStatusAsync(Guid standId, StandStatusEnum targetStatus, CancellationToken ct = default)
+    private async Task<IActionResult> ChangeStandStatusAsync(Guid standId, StandStatusEnum targetStatus)
     {
-        var stand = await _context.Stands.FirstOrDefaultAsync(s => s.Id == standId, ct);
+        var stand = await _context.Stands.FirstOrDefaultAsync(s => s.Id == standId);
         if (stand == null)
             return NotFound("Stand não encontrado.");
 
@@ -187,7 +187,7 @@ public class StandsController : ControllerBase
         var previous = stand.Status;
         stand.Status = targetStatus;
 
-        await _context.SaveChangesAsync(ct);
+        await _context.SaveChangesAsync();
 
         return Ok(new
         {
@@ -199,13 +199,13 @@ public class StandsController : ControllerBase
     }
 
     [HttpPost("{standId}/open_close")]
-    public async Task<IActionResult> OpenOrCloseBody([FromRoute] Guid standId, [FromBody] StandUpdateStatusDto dto, CancellationToken ct)
+    public async Task<IActionResult> OpenOrCloseBody([FromRoute] Guid standId, [FromBody] StandUpdateStatusDto dto)
     {
         if (dto is null) return BadRequest("Body inválido.");
         if (dto.Status is not StandStatusEnum.OPEN and not StandStatusEnum.CLOSED)
             return BadRequest("Apenas OPEN e CLOSED são permitidos neste endpoint.");
 
-        return await ChangeStandStatusAsync(standId, dto.Status, ct);
+        return await ChangeStandStatusAsync(standId, dto.Status);
     }
 
 }
