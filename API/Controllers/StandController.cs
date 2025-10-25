@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using API.Data;
+using API.Models;
 
 namespace API.Controllers;
 
@@ -36,8 +37,8 @@ public class StandsController : ControllerBase
         return Ok(stands);
     }
 
-    [HttpPut("{standId}/edit_info")]
-    public async Task<IActionResult> EditInfo([FromRoute] Guid standId, [FromBody] API.Models.StandEditDto dto)
+    [HttpPost("{standId}/edit_info")]
+    public async Task<IActionResult> EditInfo([FromRoute] Guid standId, [FromBody] StandEditDto dto)
     {
         var stand = await _context.Stands.Include(s => s.Event).FirstOrDefaultAsync(s => s.Id == standId);
         if (stand == null)
@@ -82,7 +83,7 @@ public class StandsController : ControllerBase
     }
 
     [HttpPost("{standId}/create_product")]
-    public async Task<IActionResult> CreateProduct([FromRoute] Guid standId, [FromBody] API.Models.ProductCreateDto dto)
+    public async Task<IActionResult> CreateProduct([FromRoute] Guid standId, [FromBody] ProductCreateDto dto)
     {
         var stand = await _context.Stands.FirstOrDefaultAsync(s => s.Id == standId);
         if (stand == null)
@@ -98,7 +99,7 @@ public class StandsController : ControllerBase
         if (existing != null)
             return Conflict("A product with that name already exists for this stand.");
 
-        var product = new API.Models.Product
+        var product = new Product
         {
             Name = dto.Name,
             Description = dto.Description,
@@ -172,5 +173,39 @@ public class StandsController : ControllerBase
         return Ok(stand);
     }
 
-    
+    private async Task<IActionResult> ChangeStandStatusAsync(Guid standId, StandStatusEnum targetStatus)
+    {
+        var stand = await _context.Stands.FirstOrDefaultAsync(s => s.Id == standId);
+        if (stand == null)
+            return NotFound("Stand não encontrado.");
+
+        if (stand.Status == targetStatus)
+        {
+            return Ok(new { stand.Id, stand.Name, PreviousStatus = stand.Status, CurrentStatus = stand.Status });
+        }
+
+        var previous = stand.Status;
+        stand.Status = targetStatus;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            stand.Id,
+            stand.Name,
+            PreviousStatus = previous,
+            CurrentStatus = stand.Status
+        });
+    }
+
+    [HttpPost("{standId}/open_close")]
+    public async Task<IActionResult> OpenOrCloseBody([FromRoute] Guid standId, [FromBody] StandUpdateStatusDto dto)
+    {
+        if (dto is null) return BadRequest("Body inválido.");
+        if (dto.Status is not StandStatusEnum.OPEN and not StandStatusEnum.CLOSED)
+            return BadRequest("Apenas OPEN e CLOSED são permitidos neste endpoint.");
+
+        return await ChangeStandStatusAsync(standId, dto.Status);
+    }
+
 }
