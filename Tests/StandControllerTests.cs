@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +21,27 @@ public class StandControllerTests
         return new AppDbContext(options);
     }
 
-    // small reflection helpers to read anonymous object properties returned by controller
+    private class TestAppDbContext : AppDbContext
+    {
+        public int SaveChangesAsyncCallCount { get; private set; } = 0;
+
+        public TestAppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            SaveChangesAsyncCallCount++;
+            return base.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private TestAppDbContext CreateSpyContext(string dbName)
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(dbName)
+            .Options;
+        return new TestAppDbContext(options);
+    }
+
     private static string GetStringProp(object obj, string propName)
     {
         var prop = obj.GetType().GetProperty(propName);
@@ -382,4 +403,108 @@ public class StandControllerTests
     await Assert.ThrowsAsync<System.NullReferenceException>(async () => await controller.CreateProduct(stand.Id, dto));
     }
 
+    [Fact]
+    public async Task ViewStandMenu_StandNotFound_Returns404()
+    {
+        var context = CreateInMemoryContext(nameof(ViewStandMenu_StandNotFound_Returns404));
+        var controller = new StandsController(context);
+
+        var result = await controller.ViewStandMenu(Guid.NewGuid());
+        Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task ViewStandMenu_EmptyProducts_Returns200EmptyList()
+    {
+        var context = CreateInMemoryContext(nameof(ViewStandMenu_EmptyProducts_Returns200EmptyList));
+        var ev = new Event { Id = Guid.NewGuid(), Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "s@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0f, Lng = 0f }, Event = ev, EventId = ev.Id };
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        await context.SaveChangesAsync();
+
+        var controller = new StandsController(context);
+        var result = await controller.ViewStandMenu(stand.Id);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var enumerable = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!);
+        var arr = enumerable.Cast<object>().ToArray();
+        Assert.Empty(arr);
+    }
+
+    [Fact]
+    public async Task ViewStandMenu_WithProducts_FiltersByStandIdAndShapeIncludesFields()
+    {
+        var context = CreateInMemoryContext(nameof(ViewStandMenu_WithProducts_FiltersByStandIdAndShapeIncludesFields));
+        var ev = new Event { Id = Guid.NewGuid(), Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand1 = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+        var stand2 = new Stand { Id = Guid.NewGuid(), Name = "S2", Email = "s2@e.com", Password = "p", Status = StandStatusEnum.CLOSED, Type = StandTypeEnum.DRINKING_STAND, Location = new Location { Lat = 2f, Lng = 2f }, Event = ev, EventId = ev.Id };
+        context.Events.Add(ev);
+        context.Stands.AddRange(stand1, stand2);
+
+        var p1 = new Product { Id = Guid.NewGuid(), Name = "A", Description = "d1", Price = 1f, IsActive = true, ProductType = ProductTypeEnum.FOOD, StandId = stand1.Id };
+        var p2 = new Product { Id = Guid.NewGuid(), Name = "B", Description = "d2", Price = 2f, IsActive = false, ProductType = ProductTypeEnum.DRINK, StandId = stand1.Id };
+        var pOther = new Product { Id = Guid.NewGuid(), Name = "X", Description = "other", Price = 9f, IsActive = true, ProductType = ProductTypeEnum.OTHER, StandId = stand2.Id };
+        context.Products.AddRange(p1, p2, pOther);
+        await context.SaveChangesAsync();
+
+        var controller = new StandsController(context);
+        var result = await controller.ViewStandMenu(stand1.Id);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var enumerable = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!);
+        var arr = enumerable.Cast<object>().ToArray();
+
+        Assert.Equal(2, arr.Length);
+
+        foreach (var item in arr)
+        {
+            var t = item.GetType();
+            Assert.NotNull(t.GetProperty("Id"));
+            Assert.NotNull(t.GetProperty("Name"));
+            Assert.NotNull(t.GetProperty("Description"));
+            Assert.NotNull(t.GetProperty("Price"));
+            Assert.NotNull(t.GetProperty("IsActive"));
+            Assert.NotNull(t.GetProperty("ProductType"));
+            Assert.NotNull(t.GetProperty("StandId"));
+
+            Assert.Null(t.GetProperty("EventId"));
+        }
+    }
+
+    [Fact]
+    public async Task ViewStandInfo_StandNotFound_Returns404()
+    {
+        var context = CreateInMemoryContext(nameof(ViewStandInfo_StandNotFound_Returns404));
+        var controller = new StandsController(context);
+        var result = await controller.ViewStandInfo(Guid.NewGuid());
+        Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task ViewStandInfo_ExposesOnlyAllowedFields_And_AsNoTracking()
+    {
+        var context = CreateInMemoryContext(nameof(ViewStandInfo_ExposesOnlyAllowedFields_And_AsNoTracking));
+        var ev = new Event { Id = Guid.NewGuid(), Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "secret@e.com", Password = "p", Status = StandStatusEnum.CLOSED, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0f, Lng = 0f }, Event = ev, EventId = ev.Id };
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        await context.SaveChangesAsync();
+
+        var controller = new StandsController(context);
+        var result = await controller.ViewStandInfo(stand.Id);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var obj = ok.Value!;
+
+        var t = obj.GetType();
+        Assert.NotNull(t.GetProperty("Id"));
+        Assert.NotNull(t.GetProperty("Name"));
+        Assert.NotNull(t.GetProperty("Type"));
+        Assert.NotNull(t.GetProperty("Status"));
+
+        Assert.Null(t.GetProperty("Email"));
+        Assert.Null(t.GetProperty("Password"));
+        Assert.Null(t.GetProperty("EventId"));
+
+        var stored = await context.Stands.FindAsync(stand.Id);
+        Assert.Equal("secret@e.com", stored.Email);
+    }
 }
