@@ -16,15 +16,29 @@ public class JwtService
         _settings = settings;
     }
 
-    public string GenerateAccessToken(Guid userId, string role, string email)
+    public string GenerateAccessToken(Guid userId, System.Collections.Generic.IEnumerable<string> roles, string email, string? idAdmin = null)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
         var key = Encoding.UTF8.GetBytes(_settings.Key);
-        var claims = new[] {
+
+        var claims = new System.Collections.Generic.List<Claim>
+        {
             new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
-            new Claim(JwtRegisteredClaimNames.Email, email),
-            new Claim("role", role)
+            new Claim(JwtRegisteredClaimNames.Email, email ?? string.Empty)
         };
+
+        // add multiple role claims
+        foreach (var r in roles ?? System.Array.Empty<string>())
+        {
+            if (!string.IsNullOrWhiteSpace(r))
+                claims.Add(new Claim("role", r));
+        }
+
+        // add IDAdmin claim when provided
+        if (!string.IsNullOrWhiteSpace(idAdmin))
+        {
+            claims.Add(new Claim("IDAdmin", idAdmin!));
+        }
 
         var tokenDescriptor = new SecurityTokenDescriptor
         {

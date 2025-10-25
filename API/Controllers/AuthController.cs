@@ -51,7 +51,42 @@ public class AuthController : ControllerBase
 
     private async Task<IActionResult> IssueTokens(Guid userId, string userType, string email)
     {
-        var access = _jwt.GenerateAccessToken(userId, userType, email);
+        // build roles and IDAdmin according to rules:
+        // - always include the base userType (Admin/Client/Stand)
+        // - if Admin with AdminRoleEnum.EVENT also add "EventAdmin"
+        // - IDAdmin is null except for Stand (stand.Id) and EventAdmin (EventId)
+        var roles = new System.Collections.Generic.List<string>();
+        string? idAdmin = null;
+        if (!string.IsNullOrWhiteSpace(userType)) roles.Add(userType);
+
+        if (userType == "Stand")
+        {
+            // for Stand, IDAdmin should be the stand id
+            idAdmin = userId.ToString();
+        }
+
+        if (userType == "Admin")
+        {
+            // check if this admin is an Event admin
+            var adminEntity = _ctx.Admins.FirstOrDefault(a => a.Id == userId);
+            if (adminEntity != null)
+            {
+                // Admin has an internal Role enum (APP or EVENT) -> if EVENT add EventAdmin role
+                if (adminEntity.Role.ToString().Equals("EVENT", StringComparison.OrdinalIgnoreCase))
+                {
+                    roles.Add("EventAdmin");
+
+                    // try to find an EventId for this admin in event_admins
+                    var ea = _ctx.EventAdmins.FirstOrDefault(e => e.UserId == userId);
+                    if (ea != null)
+                    {
+                        idAdmin = ea.EventId.ToString();
+                    }
+                }
+            }
+        }
+
+        var access = _jwt.GenerateAccessToken(userId, roles, email, idAdmin);
         var refresh = _jwt.GenerateRefreshToken();
 
         var rt = new RefreshToken
@@ -83,7 +118,31 @@ public class AuthController : ControllerBase
         // revoke old
         existing.Revoked = true;
 
-        var access = _jwt.GenerateAccessToken(existing.UserId, existing.UserType ?? "", "");
+        // build roles and IDAdmin similar to IssueTokens
+        var roles = new System.Collections.Generic.List<string>();
+        string? idAdmin = null;
+        if (!string.IsNullOrWhiteSpace(existing.UserType)) roles.Add(existing.UserType!);
+
+        if (existing.UserType == "Stand")
+        {
+            idAdmin = existing.UserId.ToString();
+        }
+
+        if (existing.UserType == "Admin")
+        {
+            var adminEntity = _ctx.Admins.FirstOrDefault(a => a.Id == existing.UserId);
+            if (adminEntity != null && adminEntity.Role.ToString().Equals("EVENT", StringComparison.OrdinalIgnoreCase))
+            {
+                roles.Add("EventAdmin");
+                var ea = _ctx.EventAdmins.FirstOrDefault(e => e.UserId == existing.UserId);
+                if (ea != null)
+                {
+                    idAdmin = ea.EventId.ToString();
+                }
+            }
+        }
+
+        var access = _jwt.GenerateAccessToken(existing.UserId, roles, "", idAdmin);
         var newRefresh = _jwt.GenerateRefreshToken();
 
         var newRt = new RefreshToken
