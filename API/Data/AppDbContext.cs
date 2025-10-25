@@ -19,6 +19,7 @@ namespace API.Data
         public DbSet<Ticket> Tickets => Set<Ticket>();
         public DbSet<FeedPost> FeedPosts => Set<FeedPost>();
         public DbSet<EventAdmin> EventAdmins => Set<EventAdmin>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
 
         protected override void OnModelCreating(ModelBuilder m)
@@ -216,6 +217,18 @@ namespace API.Data
                     .WithMany()
                     .HasForeignKey(ea => ea.UserId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // ---------- REFRESH TOKENS ----------
+            m.Entity<RefreshToken>(e =>
+            {
+                e.ToTable("refresh_tokens");
+                e.HasKey(x => x.Id);
+                e.Property(x => x.Token).IsRequired().HasMaxLength(200);
+                e.Property(x => x.UserId).IsRequired();
+                e.Property(x => x.UserType).HasMaxLength(20);
+                e.Property(x => x.ExpiresAt).IsRequired();
+                e.Property(x => x.Revoked).IsRequired();
             });
         }
     }
