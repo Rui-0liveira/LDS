@@ -40,7 +40,6 @@ public class EventsController : ControllerBase
     [HttpPost("{eventId}/stands")]
     public async Task<IActionResult> CreateStand(Guid eventId, [FromBody] StandCreateDto dto)
     {
-        // verifica se evento existe e guarda geofence
         var ev = await _context.Events
             .AsNoTracking()
             .Select(e => new { e.Id, e.Name, e.Geofence })
@@ -49,17 +48,13 @@ public class EventsController : ControllerBase
         if (ev == null)
             return NotFound(new { message = "Event not found" });
 
-        // verifica latitude e longitude sao validas
         if (!IsValidLatitude(dto.Location_Lat) || !IsValidLongitude(dto.Location_Lng))
             return BadRequest(new { message = "Invalid coordinates" });
 
-        // validate se posição esta dentro do geofence do evento
         var distanceMeters = HaversineDistanceMeters(dto.Location_Lat, dto.Location_Lng, ev.Geofence.Center.Lat, ev.Geofence.Center.Lng);
         if (distanceMeters > ev.Geofence.RadiusMeters)
             return BadRequest(new { message = "Location is outside event geofence" });
 
-
-        // check se email ou nome ja existe no stand
         var existing = await _context.Stands
             .AsNoTracking()
             .Where(s => s.EventId == eventId && (s.Email == (dto.Email ?? "") || s.Name == dto.Name))
