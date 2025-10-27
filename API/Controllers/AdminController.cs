@@ -217,4 +217,91 @@ public class AdminsController : ControllerBase
         return Created(uri, result);
     }
 
+    [HttpGet("list_all_open_tickets")]
+    public async Task<IActionResult> GetAllOpenTickets()
+    {
+        var tickets = await _context.Tickets.AsNoTracking()
+            .Where(t => t.Status == TicketStatusEnum.OPEN)
+            .Select(t => new
+            {
+                t.Id,
+                t.CreatedAt,
+                t.TicketType,
+                t.Status
+            }).ToListAsync();
+
+        return Ok(tickets);
+    }
+
+    [HttpGet("{adminId}/list_all_closed_tickets")]
+    public async Task<IActionResult> GetAllClosedTickets([FromRoute] Guid adminId)
+    {
+        var admin = await _context.Admins.AsNoTracking().AnyAsync(a => a.Id == adminId);
+        if (!admin)
+            return NotFound();
+
+        var tickets = await _context.Tickets.AsNoTracking()
+            .Where(t => t.ClosedById == adminId && t.Status == TicketStatusEnum.CLOSED)
+            .Select(t => new
+            {
+                t.Id,
+                t.CreatedAt,
+                t.TicketType,
+                t.Status
+            }).ToListAsync();
+
+        return Ok(tickets);
+    }
+
+    [HttpGet("view_ticket_info/{ticketId}")]
+    public async Task<IActionResult> GetTicketInfo([FromRoute] Guid ticketId)
+    {
+        var ticket = await _context.Tickets.AsNoTracking()
+            .Where(t => t.Id == ticketId)
+            .Select(t => new
+            {
+                t.Id,
+                t.CreatedAt,
+                CreatedByName = t.CreatedBy != null ? t.CreatedBy.Name : null,
+                t.OpenMessage,
+                t.TicketType,
+                t.Status,
+                CloseByName = t.ClosedBy != null ? t.ClosedBy.Name : null,
+                t.ClosedAt,
+                t.CloseMessage
+            }).FirstOrDefaultAsync();
+
+        if (ticket == null)
+            return NotFound();
+
+        return Ok(ticket);
+    }
+
+    [HttpPost("{adminId}/close_ticket/{ticketId}")]
+    public async Task<IActionResult> CloseTicketById([FromRoute] Guid adminId, [FromRoute] Guid ticketId, [FromBody] TicketCloseDto dto)
+    {
+        var admin = await _context.Admins.AsNoTracking().AnyAsync(a => a.Id == adminId);
+        if (!admin)
+            return NotFound();
+
+        var ticket = await _context.Tickets.FirstOrDefaultAsync(t => t.Id == ticketId);
+
+        if (ticket == null)
+            return NotFound();
+
+        if (ticket.ClosedById != null)
+            return BadRequest(new { message = "Ticket already closed." });
+
+        if (dto.CloseMessage.Length > 250)
+            return BadRequest("The closing message must not exceed 250 characteres");
+
+        ticket.ClosedById = adminId;
+        ticket.ClosedAt = DateTime.Now;
+        ticket.CloseMessage = dto.CloseMessage;
+        ticket.Status = TicketStatusEnum.CLOSED; 
+
+        await _context.SaveChangesAsync();
+        
+        return Ok(new {message = "Ticket closed successfully."});
+    }
 }
