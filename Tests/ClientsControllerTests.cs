@@ -135,6 +135,89 @@ public class ClientsControllerTests
         Assert.NotNull(nameProp?.GetValue(first));
     }
 
+    [Fact]
+    public async Task CreateOrder_Succeeds_WhenInsideGeofence()
+    {
+        var ctx = CreateInMemoryContext(nameof(CreateOrder_Succeeds_WhenInsideGeofence));
+
+        var ev = new Event
+        {
+            Id = Guid.NewGuid(),
+            Name = "E",
+            VenueName = "V",
+            StartAt = DateTime.UtcNow.AddHours(-1),
+            EndAt = DateTime.UtcNow.AddHours(2),
+            Geofence = new Geofence { Center = new Location { Lat = 0, Lng = 0 }, RadiusMeters = 10000 }
+        };
+
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "s@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0, Lng = 0 }, Event = ev, EventId = ev.Id };
+        var product = new Product { Id = Guid.NewGuid(), Name = "P", Description = "d", Price = 5f, IsActive = true, ProductType = ProductTypeEnum.FOOD, Stand = stand, StandId = stand.Id };
+        var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 20 };
+
+        ctx.Events.Add(ev);
+        ctx.Stands.Add(stand);
+        ctx.Products.Add(product);
+        ctx.Clients.Add(client);
+        await ctx.SaveChangesAsync();
+
+        var controller = new ClientsController(ctx);
+
+        var orderDto = new OrderCreateDto
+        {
+            ClientId = client.Id,
+            EventId = ev.Id,
+            Items = new[] { new OrderItemDto { ProductId = product.Id, Quantity = 2 } },
+            ClientLat = 0,
+            ClientLng = 0
+        };
+
+        var res = await controller.CreateOrder(orderDto);
+        var created = Assert.IsType<Microsoft.AspNetCore.Mvc.CreatedResult>(res);
+        var val = created.Value!;
+        var idProp = val.GetType().GetProperty("Id");
+        Assert.NotNull(idProp);
+    }
+
+    [Fact]
+    public async Task CreateOrder_Fails_WhenOutsideGeofence()
+    {
+        var ctx = CreateInMemoryContext(nameof(CreateOrder_Fails_WhenOutsideGeofence));
+
+        var ev = new Event
+        {
+            Id = Guid.NewGuid(),
+            Name = "E",
+            VenueName = "V",
+            StartAt = DateTime.UtcNow.AddHours(-1),
+            EndAt = DateTime.UtcNow.AddHours(2),
+            Geofence = new Geofence { Center = new Location { Lat = 0, Lng = 0 }, RadiusMeters = 10 }
+        };
+
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "s@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0, Lng = 0 }, Event = ev, EventId = ev.Id };
+        var product = new Product { Id = Guid.NewGuid(), Name = "P", Description = "d", Price = 5f, IsActive = true, ProductType = ProductTypeEnum.FOOD, Stand = stand, StandId = stand.Id };
+        var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 20 };
+
+        ctx.Events.Add(ev);
+        ctx.Stands.Add(stand);
+        ctx.Products.Add(product);
+        ctx.Clients.Add(client);
+        await ctx.SaveChangesAsync();
+
+        var controller = new ClientsController(ctx);
+
+        var orderDto = new OrderCreateDto
+        {
+            ClientId = client.Id,
+            EventId = ev.Id,
+            Items = new[] { new OrderItemDto { ProductId = product.Id, Quantity = 1 } },
+            ClientLat = 1,
+            ClientLng = 1
+        };
+
+        var res = await controller.CreateOrder(orderDto);
+        Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(res);
+    }
+
 
     [Fact]
     public async Task Register_CreatesClient_WhenValid()

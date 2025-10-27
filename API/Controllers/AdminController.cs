@@ -36,8 +36,8 @@ public class AdminsController : ControllerBase
     }
 
     // ---------- EVENT MANAGEMENT (for admins) ----------
-    // POST: api/admins/events
-    [HttpPost("events")]
+    // POST: api/admins/add_event
+    [HttpPost("add_event")]
     public async Task<IActionResult> CreateEvent([FromBody] EventCreateDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Name) || dto.Name.Length > 50)
@@ -63,8 +63,8 @@ public class AdminsController : ControllerBase
         return Created(uri, new { ev.Id, ev.Name, ev.VenueName, ev.StartAt, ev.EndAt });
     }
 
-    // GET: api/admins/events
-    [HttpGet("events")]
+    // GET: api/admins/get_events
+    [HttpGet("get_events")]
     public async Task<IActionResult> GetEvents()
     {
         var events = await _context.Events.AsNoTracking().Select(e => new
@@ -79,8 +79,8 @@ public class AdminsController : ControllerBase
         return Ok(events);
     }
 
-    // GET: api/admins/events/{id}
-    [HttpGet("events/{id:guid}")]
+    // GET: api/admins/get_event/{id}
+    [HttpGet("get_event/{id:guid}")]
     public async Task<IActionResult> GetEvent(Guid id)
     {
         var ev = await _context.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
@@ -88,8 +88,8 @@ public class AdminsController : ControllerBase
         return Ok(new { ev.Id, ev.Name, ev.VenueName, ev.StartAt, ev.EndAt });
     }
 
-    // PUT: api/admins/events/{id}
-    [HttpPut("events/{id:guid}")]
+    // PUT: api/admins/update_event/{id}
+    [HttpPut("update_event/{id:guid}")]
     public async Task<IActionResult> UpdateEvent(Guid id, [FromBody] EventCreateDto dto)
     {
         var ev = await _context.Events.FirstOrDefaultAsync(e => e.Id == id);
@@ -114,8 +114,8 @@ public class AdminsController : ControllerBase
         return NoContent();
     }
 
-    // DELETE: api/admins/events/{id}
-    [HttpDelete("events/{id:guid}")]
+    // DELETE: api/admins/delete_event/{id}
+    [HttpDelete("delete_event/{id:guid}")]
     public async Task<IActionResult> DeleteEvent(Guid id)
     {
         var ev = await _context.Events.FirstOrDefaultAsync(e => e.Id == id);
