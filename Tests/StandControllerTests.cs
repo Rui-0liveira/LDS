@@ -458,55 +458,24 @@ public class StandControllerTests
         foreach (var item in arr)
         {
             var t = item.GetType();
+            // Controller now projects: StandName, Type, Status, Id, Name, Price
             Assert.NotNull(t.GetProperty("Id"));
             Assert.NotNull(t.GetProperty("Name"));
-            Assert.NotNull(t.GetProperty("Description"));
             Assert.NotNull(t.GetProperty("Price"));
-            Assert.NotNull(t.GetProperty("IsActive"));
-            Assert.NotNull(t.GetProperty("ProductType"));
-            Assert.NotNull(t.GetProperty("StandId"));
+            Assert.NotNull(t.GetProperty("StandName"));
+            Assert.NotNull(t.GetProperty("Type"));
+            Assert.NotNull(t.GetProperty("Status"));
 
+            // Fields that used to be returned should no longer exist in the projection
+            Assert.Null(t.GetProperty("Description"));
+            Assert.Null(t.GetProperty("IsActive"));
+            Assert.Null(t.GetProperty("ProductType"));
+            Assert.Null(t.GetProperty("StandId"));
             Assert.Null(t.GetProperty("EventId"));
         }
     }
 
-    [Fact]
-    public async Task ViewStandInfo_StandNotFound_Returns404()
-    {
-        var context = CreateInMemoryContext(nameof(ViewStandInfo_StandNotFound_Returns404));
-        var controller = new StandsController(context);
-        var result = await controller.ViewStandInfo(Guid.NewGuid());
-        Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundResult>(result);
-    }
-
-    [Fact]
-    public async Task ViewStandInfo_ExposesOnlyAllowedFields_And_AsNoTracking()
-    {
-        var context = CreateInMemoryContext(nameof(ViewStandInfo_ExposesOnlyAllowedFields_And_AsNoTracking));
-        var ev = new Event { Id = Guid.NewGuid(), Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10, Center = new Location { Lat = 0f, Lng = 0f } } };
-        var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "secret@e.com", Password = "p", Status = StandStatusEnum.CLOSED, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0f, Lng = 0f }, Event = ev, EventId = ev.Id };
-        context.Events.Add(ev);
-        context.Stands.Add(stand);
-        await context.SaveChangesAsync();
-
-        var controller = new StandsController(context);
-        var result = await controller.ViewStandInfo(stand.Id);
-        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
-        var obj = ok.Value!;
-
-        var t = obj.GetType();
-        Assert.NotNull(t.GetProperty("Id"));
-        Assert.NotNull(t.GetProperty("Name"));
-        Assert.NotNull(t.GetProperty("Type"));
-        Assert.NotNull(t.GetProperty("Status"));
-
-        Assert.Null(t.GetProperty("Email"));
-        Assert.Null(t.GetProperty("Password"));
-        Assert.Null(t.GetProperty("EventId"));
-
-        var stored = await context.Stands.FindAsync(stand.Id);
-        Assert.Equal("secret@e.com", stored.Email);
-    }
+    // Note: `ViewStandInfo` endpoint removed/changed in controller; related tests were removed.
 
     [Fact]
     public async Task OpenOrCloseBody_NullBody_Returns400()

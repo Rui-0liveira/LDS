@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using API.Data;
 using API.Models;
+using Microsoft.IdentityModel.Tokens;
 
 namespace API.Controllers;
 
@@ -218,6 +219,81 @@ public class ClientsController : ControllerBase
             client.Password,
             client.Age
         });
+    }
+
+    [HttpPost("{clientId}/open_ticket")]
+    public async Task<IActionResult> OpenTicket([FromRoute] Guid clientId, [FromBody] TicketCretateDto dto)
+    {
+        var client = await _context.Clients.FirstOrDefaultAsync(c => c.Id == clientId);
+        if (client == null)
+            return NotFound();
+
+        if (dto.OpenMessage.Length > 250)
+            return BadRequest("The opnening message must not exceed 250 characteres");
+
+        var ticket = new Ticket
+        {
+            Id = Guid.NewGuid(),
+            Status = TicketStatusEnum.OPEN,
+            CreatedAt = DateTime.Now,
+            OpenMessage = dto.OpenMessage,
+            TicketType = dto.TicketType,
+            ClientId = clientId,
+            CreatedById = dto.CreatedById
+        };
+
+        _context.Tickets.Add(ticket);
+        await _context.SaveChangesAsync();
+
+        return Ok(ticket);
+    }
+
+    [HttpGet("{clientId}/list_all_tickets")]
+    public async Task<IActionResult> GetAllClietTickets([FromRoute] Guid clientId)
+    {
+        var client = await _context.Clients.AsNoTracking().AnyAsync(c => c.Id == clientId);
+        if (!client)
+            return NotFound();
+
+        var tickets = await _context.Tickets
+            .AsNoTracking()
+            .Where(t => t.ClientId == clientId)
+            .Select(t => new
+            {
+                t.Id,
+                t.CreatedAt,
+                t.TicketType,
+                t.Status,
+            }).ToListAsync();
+
+        return Ok(tickets);
+    }
+
+    [HttpGet("{clientId}/view_ticket/{ticketId}")]
+    public async Task<IActionResult> GetTicketById([FromRoute] Guid clientId, [FromRoute] Guid ticketId)
+    {
+        var client = await _context.Clients.AsNoTracking().AnyAsync(c => c.Id == clientId);
+        if (!client)
+            return NotFound();
+
+        var ticket = await _context.Tickets.AsNoTracking()
+            .Where(t => t.Id == ticketId && t.ClientId == clientId)
+            .Select(t => new
+            {
+                t.Id,
+                t.CreatedAt,
+                t.OpenMessage,
+                t.TicketType,
+                t.Status,
+                CloseByName = t.ClosedBy != null ? t.ClosedBy.Name : null,
+                t.ClosedAt,
+                t.CloseMessage
+            }).FirstOrDefaultAsync();
+
+        if (ticket == null)
+            return NotFound();
+        
+        return Ok(ticket);
     }
 
 }

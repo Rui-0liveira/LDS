@@ -16,6 +16,7 @@ public class StandsController : ControllerBase
         _context = context;
     }
 
+//------------------------Endpoints---------------------------
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
@@ -101,6 +102,7 @@ public class StandsController : ControllerBase
 
         var product = new Product
         {
+            Id = Guid.NewGuid(),
             Name = dto.Name,
             Description = dto.Description,
             Price = dto.Price,
@@ -139,38 +141,41 @@ public class StandsController : ControllerBase
             .Where(p => p.StandId == standId)
             .Select(p => new
             {
+                StandName = p.Stand.Name,
+                p.Stand.Type,
+                p.Stand.Status,
                 p.Id,
                 p.Name,
-                p.Description,
                 p.Price,
-                p.IsActive,
-                p.ProductType,
-                p.StandId
             })
             .ToListAsync();
 
         return Ok(products);
     }
 
-    [HttpGet("{standId}/view_stand_info")]
-    public async Task<IActionResult> ViewStandInfo([FromRoute] Guid standId)
+    [HttpGet("{standId}/view_product/{productId}")]
+    private async Task<IActionResult> GetProductById([FromRoute] Guid standId, [FromRoute] Guid productId)
     {
-        var stand = await _context.Stands
-            .AsNoTracking()
-            .Where(s => s.Id == standId)
-            .Select(s => new
-            {
-                s.Id,
-                s.Name,
-                s.Type,
-                s.Status
-            })
-            .FirstOrDefaultAsync();
-
-        if (stand == null)
+        var stand = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
+        if (!stand)
             return NotFound();
 
-        return Ok(stand);
+        var product = await _context.Products.AsNoTracking()
+            .Where(p => p.Id == productId && p.StandId == standId)
+            .Select(p => new
+            {
+                p.Id,
+                p.Name,
+                p.Description,
+                p.Price,
+                p.ProductType,
+                p.IsActive
+            }).FirstOrDefaultAsync();
+
+        if (product == null)
+            return NotFound();
+        
+        return Ok(product);
     }
 
     private async Task<IActionResult> ChangeStandStatusAsync(Guid standId, StandStatusEnum targetStatus)
@@ -206,6 +211,20 @@ public class StandsController : ControllerBase
             return BadRequest("Apenas OPEN e CLOSED são permitidos neste endpoint.");
 
         return await ChangeStandStatusAsync(standId, dto.Status);
+    }
+
+    [HttpPost("{orderId}/change_status")]
+    public async Task<IActionResult> ChangeOrderStatus([FromRoute] Guid orderId, [FromBody] ChangeOrderStatusDto dto)
+    {
+        var order = await _context.Orders.FirstOrDefaultAsync(o => o.Id == orderId);
+        if (order == null)
+            return NotFound();
+
+        order.Status = dto.Status;
+        
+        await _context.SaveChangesAsync();
+
+        return Ok(order);
     }
 
 }

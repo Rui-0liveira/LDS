@@ -288,4 +288,102 @@ public class ClientsControllerTests
 
         Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
     }
+
+    [Fact]
+    public async Task OpenTicket_CreatesTicket_WhenValid()
+    {
+        var context = CreateInMemoryContext(nameof(OpenTicket_CreatesTicket_WhenValid));
+        var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
+        context.Clients.Add(client);
+        await context.SaveChangesAsync();
+
+        var controller = new ClientsController(context);
+        var dto = new TicketCretateDto { OpenMessage = "Help", TicketType = TicketTypeEnum.APP, CreatedById = null };
+
+        var result = await controller.OpenTicket(client.Id, dto);
+
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var ticket = Assert.IsType<Ticket>(ok.Value!);
+        Assert.Equal(client.Id, ticket.ClientId);
+        Assert.Equal(TicketStatusEnum.OPEN, ticket.Status);
+    }
+
+    [Fact]
+    public async Task OpenTicket_ClientNotFound_Returns404()
+    {
+        var context = CreateInMemoryContext(nameof(OpenTicket_ClientNotFound_Returns404));
+        var controller = new ClientsController(context);
+        var dto = new TicketCretateDto { OpenMessage = "x", TicketType = TicketTypeEnum.APP };
+
+        var result = await controller.OpenTicket(Guid.NewGuid(), dto);
+
+        Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundResult>(result);
+    }
+
+    [Fact]
+    public async Task OpenTicket_OpenMessageTooLong_Returns400()
+    {
+        var context = CreateInMemoryContext(nameof(OpenTicket_OpenMessageTooLong_Returns400));
+        var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
+        context.Clients.Add(client);
+        await context.SaveChangesAsync();
+
+        var controller = new ClientsController(context);
+        var dto = new TicketCretateDto { OpenMessage = new string('x', 251), TicketType = TicketTypeEnum.APP };
+
+        var result = await controller.OpenTicket(client.Id, dto);
+
+        Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task GetAllClientTickets_ReturnsTickets_ForClient()
+    {
+        var context = CreateInMemoryContext(nameof(GetAllClientTickets_ReturnsTickets_ForClient));
+        var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
+        context.Clients.Add(client);
+        context.Tickets.Add(new Ticket { Id = Guid.NewGuid(), ClientId = client.Id, Status = TicketStatusEnum.OPEN, CreatedAt = DateTime.UtcNow, OpenMessage = "a", TicketType = TicketTypeEnum.APP });
+        context.Tickets.Add(new Ticket { Id = Guid.NewGuid(), ClientId = client.Id, Status = TicketStatusEnum.CLOSED, CreatedAt = DateTime.UtcNow, OpenMessage = "b", TicketType = TicketTypeEnum.EVENT });
+        await context.SaveChangesAsync();
+
+        var controller = new ClientsController(context);
+        var result = await controller.GetAllClietTickets(client.Id);
+
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
+        Assert.Equal(2, arr.Length);
+    }
+
+    [Fact]
+    public async Task GetTicketById_ReturnsTicket_WhenExists()
+    {
+        var context = CreateInMemoryContext(nameof(GetTicketById_ReturnsTicket_WhenExists));
+        var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
+        var ticket = new Ticket { Id = Guid.NewGuid(), ClientId = client.Id, Status = TicketStatusEnum.OPEN, CreatedAt = DateTime.UtcNow, OpenMessage = "hi", TicketType = TicketTypeEnum.APP };
+        context.Clients.Add(client);
+        context.Tickets.Add(ticket);
+        await context.SaveChangesAsync();
+
+        var controller = new ClientsController(context);
+        var result = await controller.GetTicketById(client.Id, ticket.Id);
+
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var obj = ok.Value!;
+        var idProp = obj.GetType().GetProperty("Id");
+        Assert.Equal(ticket.Id, (Guid)idProp!.GetValue(obj)!);
+    }
+
+    [Fact]
+    public async Task GetTicketById_NotFound_WhenMissing()
+    {
+        var context = CreateInMemoryContext(nameof(GetTicketById_NotFound_WhenMissing));
+        var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
+        context.Clients.Add(client);
+        await context.SaveChangesAsync();
+
+        var controller = new ClientsController(context);
+        var result = await controller.GetTicketById(client.Id, Guid.NewGuid());
+
+        Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundResult>(result);
+    }
 }
