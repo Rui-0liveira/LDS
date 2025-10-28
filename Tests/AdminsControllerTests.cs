@@ -40,7 +40,7 @@ namespace API.Tests
             var ok = Assert.IsType<OkObjectResult>(result);
             var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
 
-            Assert.Single(arr); falha para testar pipeline
+            Assert.Single(arr);
         }
 
         [Fact]
