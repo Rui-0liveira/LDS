@@ -48,6 +48,8 @@ builder.Services.AddControllers()
         o.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
     });
 
+builder.Services.AddSignalR();
+
 builder.Services.Configure<ApiBehaviorOptions>(o =>
 {
     o.SuppressInferBindingSourcesForParameters = true;
@@ -61,5 +63,7 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.MapGet("/", () => Results.Ok(new { status = "API up" }));
+
+app.MapHub<API.Hubs.NotificationsHub>("/hubs/notifications");
 
 app.Run();
