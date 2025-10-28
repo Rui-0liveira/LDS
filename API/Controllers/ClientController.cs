@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using API.Data;
 using API.Models;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace API.Controllers;
 
@@ -274,7 +275,7 @@ public class ClientsController : ControllerBase
     {
         var client = await _context.Clients.AsNoTracking().AnyAsync(c => c.Id == clientId);
         if (!client)
-            return NotFound();
+            return NotFound("Client not found");
 
         var ticket = await _context.Tickets.AsNoTracking()
             .Where(t => t.Id == ticketId && t.ClientId == clientId)
@@ -288,12 +289,34 @@ public class ClientsController : ControllerBase
                 CloseByName = t.ClosedBy != null ? t.ClosedBy.Name : null,
                 t.ClosedAt,
                 t.CloseMessage
-            }).FirstOrDefaultAsync();
+            }).ToListAsync();
 
         if (ticket == null)
-            return NotFound();
-        
+            return NotFound("Ticket not found");
+
         return Ok(ticket);
     }
 
+    [HttpGet("{clinetId}/list_all_orders")]
+    public async Task<IActionResult> GetAllOrdersClient([FromRoute] Guid clinetId)
+    {
+        var client = await _context.Clients.FirstOrDefaultAsync(c => c.Id == clinetId);
+        if (client == null)
+            return NotFound("Client not found");
+
+        var orders = await _context.Orders.AsNoTracking()
+            .Where(o => o.ClientId == clinetId)
+            .Select(o => new
+            {
+                o.Stand.Name,
+                ClientName = o.Client != null ? o.Client.Name : null,
+                o.PickupCode,
+                o.Status
+            }).ToListAsync();
+
+        if (orders == null)
+            return NotFound ("Orders not found");
+        
+        return Ok(orders);
+    }
 }

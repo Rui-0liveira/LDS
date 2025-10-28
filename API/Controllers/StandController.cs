@@ -139,16 +139,13 @@ public class StandsController : ControllerBase
     {
         var exists = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
         if (!exists)
-            return NotFound();
+            return NotFound("Stand not found");
 
         var products = await _context.Products
             .AsNoTracking()
             .Where(p => p.StandId == standId)
             .Select(p => new
             {
-                StandName = p.Stand.Name,
-                p.Stand.Type,
-                p.Stand.Status,
                 p.Id,
                 p.Name,
                 p.Price,
@@ -163,7 +160,7 @@ public class StandsController : ControllerBase
     {
         var stand = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
         if (!stand)
-            return NotFound();
+            return NotFound("Stand not found");
 
         var product = await _context.Products.AsNoTracking()
             .Where(p => p.Id == productId && p.StandId == standId)
@@ -175,10 +172,10 @@ public class StandsController : ControllerBase
                 p.Price,
                 p.ProductType,
                 p.IsActive
-            }).FirstOrDefaultAsync();
+            }).ToListAsync();
 
         if (product == null)
-            return NotFound();
+            return NotFound("Product not found");
         
         return Ok(product);
     }
@@ -187,7 +184,7 @@ public class StandsController : ControllerBase
     {
         var stand = await _context.Stands.FirstOrDefaultAsync(s => s.Id == standId);
         if (stand == null)
-            return NotFound("Stand não encontrado.");
+            return NotFound("Stand not found.");
 
         if (stand.Status == targetStatus)
         {
@@ -223,7 +220,7 @@ public class StandsController : ControllerBase
     {
         var order = await _context.Orders.FirstOrDefaultAsync(o => o.Id == orderId);
         if (order == null)
-            return NotFound();
+            return NotFound("Order not found");
 
         order.Status = dto.Status;
         await _context.SaveChangesAsync();
@@ -246,7 +243,7 @@ public class StandsController : ControllerBase
     {
         var stand = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
         if (!stand)
-            return NotFound();
+            return NotFound("Stand not found");
 
         if (dto.Text.Length > 250)
             return BadRequest("The post text must not exceed 250 characters");
@@ -270,11 +267,11 @@ public class StandsController : ControllerBase
     {
         var stand = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
         if (!stand)
-            return NotFound();
+            return NotFound("Stand not found");
 
         var post = await _context.FeedPosts.FirstOrDefaultAsync(fp => fp.Id == postId);
         if (post == null)
-            return NotFound();
+            return NotFound("Post not found");
 
         if (dto.Text.Length > 250)
             return BadRequest("The post text must not exceed 250 characteres");
@@ -294,16 +291,16 @@ public class StandsController : ControllerBase
     {
         var stand = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
         if (!stand)
-            return NotFound();
+            return NotFound("Stand not found");
 
         var post = await _context.FeedPosts.FirstOrDefaultAsync(fp => fp.Id == postId);
         if (post == null)
-            return NotFound();
+            return NotFound("Post not found");
 
         _context.FeedPosts.Remove(post);
         await _context.SaveChangesAsync();
 
-        return Ok();
+        return Ok("Delete successfull");
     }
 
     [HttpGet("view_feed/{standId}")]
@@ -311,7 +308,7 @@ public class StandsController : ControllerBase
     {
         var stand = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
         if (!stand)
-            return NotFound();
+            return NotFound("Stand not found");
 
         var posts = await _context.FeedPosts.AsNoTracking()
             .Where(fp => fp.StandId == standId)
@@ -320,7 +317,10 @@ public class StandsController : ControllerBase
                 fp.Text,
                 fp.CreatedAt
             }).ToListAsync();
-        
+
+        if (posts == null)
+            return NotFound("Posts not found");
+                    
         return Ok(posts);
     }
 
