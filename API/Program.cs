@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Text.Json.Serialization;
+using Stripe;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -39,6 +40,13 @@ builder.Services.AddAuthentication(options =>
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Key))
     };
 });
+
+// configure Stripe API key from configuration (optional here; controller also ensures key)
+var stripeKey = builder.Configuration.GetValue<string>("Stripe:SecretKey");
+if (!string.IsNullOrEmpty(stripeKey))
+{
+    StripeConfiguration.ApiKey = stripeKey;
+}
 
 builder.Services.AddControllers()
     .AddJsonOptions(o =>

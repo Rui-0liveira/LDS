@@ -157,8 +157,8 @@ namespace API.Data
                 e.HasKey(x => x.Id);
                 e.Property(x => x.Amount).IsRequired();
                 e.Property(x => x.Status).HasConversion<string>().HasMaxLength(15).IsRequired();
-                e.Property(x => x.StripePaymentIntentId).HasMaxLength(25);
-                e.Property(x => x.StripeChargeId).HasMaxLength(25);
+                e.Property(x => x.StripePaymentIntentId).HasMaxLength(100);
+                e.Property(x => x.StripeChargeId).HasMaxLength(100);
                 e.HasIndex(x => x.StripePaymentIntentId);
                 e.HasIndex(x => x.StripeChargeId);
             });
