@@ -31,3 +31,5 @@ unit_test_run.log
 *.user
 *.suo
 *.tmp
+
+coverage-report
