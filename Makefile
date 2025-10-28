@@ -45,7 +45,7 @@ clear:
 	-@rm -f *.log
 	-@rm -f test-results.trx
 	-@find . -type f \( -name 'coverage.*.xml' -o -name 'coverage.cobertura.xml' -o -name '*.coverage' -o -name 'integration_test_run.log' \) -print -delete || true
-	-@rm -f coverage-report
+	-@rm -rf coverage-report
 	@echo "Done."
 
 test:
