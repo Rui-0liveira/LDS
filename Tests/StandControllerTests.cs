@@ -54,6 +54,15 @@ public class StandControllerTests
         return (Guid)prop!.GetValue(obj)!;
     }
 
+    private StandsController CreateStandController(AppDbContext context)
+    {
+        var mockHub = new Moq.Mock<Microsoft.AspNetCore.SignalR.IHubContext<API.Hubs.NotificationsHub>>();
+        var clientsMock = new Moq.Mock<Microsoft.AspNetCore.SignalR.IHubClients>();
+        clientsMock.Setup(c => c.All).Returns(Moq.Mock.Of<Microsoft.AspNetCore.SignalR.IClientProxy>());
+        mockHub.SetupGet(h => h.Clients).Returns(clientsMock.Object);
+        return new StandsController(context, mockHub.Object);
+    }
+
     [Fact]
     public async Task GetAll_ReturnsMultipleStands()
     {
@@ -76,7 +85,7 @@ public class StandControllerTests
         context.Stands.AddRange(stand1, stand2);
         await context.SaveChangesAsync();
 
-        var controller = new StandsController(context);
+    var controller = CreateStandController(context);
 
         var result = await controller.GetAll();
 
@@ -98,7 +107,7 @@ public class StandControllerTests
         context.Stands.Add(stand);
         await context.SaveChangesAsync();
 
-        var controller = new StandsController(context);
+    var controller = CreateStandController(context);
 
     var dto = new StandEditDto { Name = "NewName" };
 
@@ -119,7 +128,7 @@ public class StandControllerTests
         context.Stands.Add(stand);
         await context.SaveChangesAsync();
 
-        var controller = new StandsController(context);
+    var controller = CreateStandController(context);
 
     var email = new string('a', 19) + "@x.com"; // total 25
     Assert.Equal(25, email.Length);
@@ -146,7 +155,7 @@ public class StandControllerTests
         context.Stands.AddRange(stand1, stand2);
         await context.SaveChangesAsync();
 
-        var controller = new StandsController(context);
+    var controller = CreateStandController(context);
 
     var dto = new StandEditDto { Email = "shared@e.com" };
     var result = await controller.EditInfo(stand2.Id, dto);
@@ -165,7 +174,7 @@ public class StandControllerTests
         context.Stands.Add(stand);
         await context.SaveChangesAsync();
 
-        var controller = new StandsController(context);
+    var controller = CreateStandController(context);
         var dto = new StandEditDto();
 
     var result = await controller.EditInfo(stand.Id, dto);
@@ -185,7 +194,11 @@ public class StandControllerTests
         context.Stands.Add(stand);
         await context.SaveChangesAsync();
 
-        var controller = new StandsController(context);
+    var mockHub = new Moq.Mock<Microsoft.AspNetCore.SignalR.IHubContext<API.Hubs.NotificationsHub>>();
+    var clientsMock = new Moq.Mock<Microsoft.AspNetCore.SignalR.IHubClients>();
+    clientsMock.Setup(c => c.All).Returns(Moq.Mock.Of<Microsoft.AspNetCore.SignalR.IClientProxy>());
+    mockHub.SetupGet(h => h.Clients).Returns(clientsMock.Object);
+    var controller = new StandsController(context, mockHub.Object);
     var email = new string('a', 20) + "@x.com"; 
     Assert.Equal(26, email.Length);
         var dto = new StandEditDto { Email = email };
@@ -204,7 +217,11 @@ public class StandControllerTests
         context.Stands.Add(stand);
         await context.SaveChangesAsync();
 
-        var controller = new StandsController(context);
+    var mockHub = new Moq.Mock<Microsoft.AspNetCore.SignalR.IHubContext<API.Hubs.NotificationsHub>>();
+    var clientsMock = new Moq.Mock<Microsoft.AspNetCore.SignalR.IHubClients>();
+    clientsMock.Setup(c => c.All).Returns(Moq.Mock.Of<Microsoft.AspNetCore.SignalR.IClientProxy>());
+    mockHub.SetupGet(h => h.Clients).Returns(clientsMock.Object);
+    var controller = new StandsController(context, mockHub.Object);
         var dto = new StandEditDto { Name = new string('n', 51) };
 
         var result = await controller.EditInfo(stand.Id, dto);
@@ -221,7 +238,11 @@ public class StandControllerTests
         context.Stands.Add(stand);
         await context.SaveChangesAsync();
 
-        var controller = new StandsController(context);
+    var mockHub = new Moq.Mock<Microsoft.AspNetCore.SignalR.IHubContext<API.Hubs.NotificationsHub>>();
+    var clientsMock = new Moq.Mock<Microsoft.AspNetCore.SignalR.IHubClients>();
+    clientsMock.Setup(c => c.All).Returns(Moq.Mock.Of<Microsoft.AspNetCore.SignalR.IClientProxy>());
+    mockHub.SetupGet(h => h.Clients).Returns(clientsMock.Object);
+    var controller = new StandsController(context, mockHub.Object);
         var dto = new StandEditDto { Password = new string('p', 26) };
 
         var result = await controller.EditInfo(stand.Id, dto);
@@ -239,7 +260,7 @@ public class StandControllerTests
         context.Stands.AddRange(stand1, stand2);
         await context.SaveChangesAsync();
 
-        var controller = new StandsController(context);
+    var controller = CreateStandController(context);
         var dto = new StandEditDto { Email = "used@e.com" };
         var result = await controller.EditInfo(stand2.Id, dto);
         Assert.IsType<Microsoft.AspNetCore.Mvc.ConflictObjectResult>(result);
@@ -249,7 +270,7 @@ public class StandControllerTests
     public async Task EditInfo_StandNotFound_Returns404()
     {
         var context = CreateInMemoryContext(nameof(EditInfo_StandNotFound_Returns404));
-        var controller = new StandsController(context);
+    var controller = CreateStandController(context);
 
         var result = await controller.EditInfo(Guid.NewGuid(), new StandEditDto { Name = "X" });
         Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundResult>(result);
