@@ -13,7 +13,7 @@ unit_tests:
   script:
     - dotnet restore LDSV2.sln
     - mkdir -p TestResults/unit
-  - dotnet test Tests/API.Tests.csproj --logger "trx;LogFileName=unit_results.trx" --results-directory TestResults/unit --collect:"XPlat Code Coverage" | tee unit_test_run.log
+    - dotnet test Tests/API.Tests.csproj --logger "trx;LogFileName=unit_results.trx" --results-directory TestResults/unit --collect:"XPlat Code Coverage" | tee unit_test_run.log
     - |
       SUMMARY=$(grep "Total tests:" unit_test_run.log | tail -n1 || true)
       if [ -n "$SUMMARY" ]; then
@@ -65,7 +65,7 @@ integration_tests:
   script:
     - dotnet restore LDSV2.sln
     - mkdir -p TestResults/integration
-  - dotnet test IntegrationTests/IntegrationTests.csproj --logger "trx;LogFileName=integration_results.trx" --results-directory TestResults/integration --collect:"XPlat Code Coverage" | tee integration_test_run.log
+    - dotnet test IntegrationTests/IntegrationTests.csproj --logger "trx;LogFileName=integration_results.trx" --results-directory TestResults/integration --collect:"XPlat Code Coverage" | tee integration_test_run.log
     - |
       SUMMARY=$(grep "Total tests:" integration_test_run.log | tail -n1 || true)
       if [ -n "$SUMMARY" ]; then
