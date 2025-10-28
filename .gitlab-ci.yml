@@ -9,6 +9,7 @@ stages:
 
 unit_tests:
   stage: test
+  coverage: '/COVERAGE_SUMMARY: (\d+\.\d+)%/'
   script:
     - dotnet restore LDSV2.sln
     - mkdir -p TestResults/unit
@@ -33,6 +34,20 @@ unit_tests:
       else
         echo "No cobertura coverage file found for unit tests"
       fi
+    - |
+      # print a simple coverage summary that GitLab can parse via the coverage regex
+      COV=coverage_reports/unit-coverage.xml
+      if [ -f "$COV" ]; then
+        LINE_RATE=$(grep -oP 'line-rate="\K[0-9.]+' "$COV" | head -n1 || true)
+        if [ -n "$LINE_RATE" ]; then
+          PERCENT=$(awk -v r="$LINE_RATE" 'BEGIN{printf "%.2f", r*100}')
+          echo "COVERAGE_SUMMARY: ${PERCENT}%"
+        else
+          echo "COVERAGE_SUMMARY: unknown"
+        fi
+      else
+        echo "COVERAGE_SUMMARY: no-coverage-file"
+      fi
   artifacts:
     when: always
     paths:
@@ -46,6 +61,7 @@ unit_tests:
 
 integration_tests:
   stage: test
+  coverage: '/COVERAGE_SUMMARY: (\d+\.\d+)%/'
   script:
     - dotnet restore LDSV2.sln
     - mkdir -p TestResults/integration
@@ -69,6 +85,20 @@ integration_tests:
         echo "Saved integration coverage to coverage_reports/integration-coverage.xml"
       else
         echo "No cobertura coverage file found for integration tests"
+      fi
+    - |
+      # print a simple coverage summary that GitLab can parse via the coverage regex
+      COV=coverage_reports/integration-coverage.xml
+      if [ -f "$COV" ]; then
+        LINE_RATE=$(grep -oP 'line-rate="\K[0-9.]+' "$COV" | head -n1 || true)
+        if [ -n "$LINE_RATE" ]; then
+          PERCENT=$(awk -v r="$LINE_RATE" 'BEGIN{printf "%.2f", r*100}')
+          echo "COVERAGE_SUMMARY: ${PERCENT}%"
+        else
+          echo "COVERAGE_SUMMARY: unknown"
+        fi
+      else
+        echo "COVERAGE_SUMMARY: no-coverage-file"
       fi
   artifacts:
     when: always
