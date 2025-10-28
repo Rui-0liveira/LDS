@@ -1,4 +1,4 @@
-.PHONY: help build up down re logs migrate test ci
+.PHONY: help build up down re logs migrate test ci clean-logs
 
 COMPOSE=docker compose
 SERVICE=api
@@ -9,6 +9,7 @@ help:
 	@echo "  up           Rebuild image then start containers (detached)"
 	@echo "  down         Stop and remove containers"
 	@echo "  re           Rebuild api image and restart the api service"
+	@echo "  clean-logs   Remove test logs, TestResults and coverage artifacts"
 	@echo "  logs         Follow logs for the api service"
 	@echo "  migrate      Run dotnet ef database update inside the api container"
 	@echo "  test      	  Run tests"
@@ -42,6 +43,13 @@ test:
 	$(COMPOSE) build --no-cache $(SERVICE)
 	@echo "Running tests inside a temporary api container..."
 	# Run dotnet test inside the container; the Dockerfile copies the repo to /src
+clean-logs:
+	@echo "Removing test logs, TestResults and coverage files (safe)"
+	-@rm -rf TestResults
+	-@rm -f *.log
+	-@rm -f test-results.trx
+	-@find . -type f \( -name 'coverage.*.xml' -o -name 'coverage.cobertura.xml' -o -name '*.coverage' -o -name 'integration_test_run.log' \) -print -delete || true
+	@echo "Done."
 	# Don't map service ports (avoids port binding conflicts) and override entrypoint
 	$(COMPOSE) run --rm --entrypoint "" $(SERVICE) bash -lc "cd /src && dotnet test Tests/API.Tests.csproj --logger 'console;verbosity=minimal'"
 

@@ -1,0 +1,78 @@
+image: mcr.microsoft.com/dotnet/sdk:8.0
+
+variables:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+
+stages:
+  - test
+
+unit_tests:
+  stage: test
+  script:
+    - dotnet restore LDSV2.sln
+    - mkdir -p TestResults/unit
+    - dotnet test Tests/API.Tests.csproj --logger "trx;LogFileName=unit_results.trx" --results-directory TestResults/unit --collect:"XPlat Code Coverage" | tee unit_test_run.log || true
+    - |
+      SUMMARY=$(grep "Total tests:" unit_test_run.log | tail -n1 || true)
+      if [ -n "$SUMMARY" ]; then
+        TOTAL=$(echo "$SUMMARY" | sed -n 's/.*Total tests: \([0-9]*\).*/\1/p')
+        PASSED=$(echo "$SUMMARY" | sed -n 's/.*Passed: \([0-9]*\).*/\1/p')
+        FAILED=$(echo "$SUMMARY" | sed -n 's/.*Failed: \([0-9]*\).*/\1/p')
+        SKIPPED=$(echo "$SUMMARY" | sed -n 's/.*Skipped: \([0-9]*\).*/\1/p')
+        echo "UNIT TEST SUMMARY: total=$TOTAL passed=$PASSED failed=$FAILED skipped=$SKIPPED"
+      else
+        echo "UNIT TEST SUMMARY: no summary line found in output"
+      fi
+    - |
+      COV=$(find TestResults/unit -type f -name '*coverage.cobertura.xml' -print | head -n1 || true)
+      mkdir -p coverage_reports
+      if [ -n "$COV" ]; then
+        cp "$COV" coverage_reports/unit-coverage.xml
+        echo "Saved unit coverage to coverage_reports/unit-coverage.xml"
+      else
+        echo "No cobertura coverage file found for unit tests"
+      fi
+  artifacts:
+    when: always
+    paths:
+      - TestResults/unit
+      - unit_test_run.log
+      - coverage_reports/unit-coverage.xml
+    reports:
+      cobertura: coverage_reports/unit-coverage.xml
+
+integration_tests:
+  stage: test
+  script:
+    - dotnet restore LDSV2.sln
+    - mkdir -p TestResults/integration
+    - dotnet test IntegrationTests/IntegrationTests.csproj --logger "trx;LogFileName=integration_results.trx" --results-directory TestResults/integration --collect:"XPlat Code Coverage" | tee integration_test_run.log || true
+    - |
+      SUMMARY=$(grep "Total tests:" integration_test_run.log | tail -n1 || true)
+      if [ -n "$SUMMARY" ]; then
+        TOTAL=$(echo "$SUMMARY" | sed -n 's/.*Total tests: \([0-9]*\).*/\1/p')
+        PASSED=$(echo "$SUMMARY" | sed -n 's/.*Passed: \([0-9]*\).*/\1/p')
+        FAILED=$(echo "$SUMMARY" | sed -n 's/.*Failed: \([0-9]*\).*/\1/p')
+        SKIPPED=$(echo "$SUMMARY" | sed -n 's/.*Skipped: \([0-9]*\).*/\1/p')
+        echo "INTEGRATION TEST SUMMARY: total=$TOTAL passed=$PASSED failed=$FAILED skipped=$SKIPPED"
+      else
+        echo "INTEGRATION TEST SUMMARY: no summary line found in output"
+      fi
+    - |
+      COV=$(find TestResults/integration -type f -name '*coverage.cobertura.xml' -print | head -n1 || true)
+      mkdir -p coverage_reports
+      if [ -n "$COV" ]; then
+        cp "$COV" coverage_reports/integration-coverage.xml
+        echo "Saved integration coverage to coverage_reports/integration-coverage.xml"
+      else
+        echo "No cobertura coverage file found for integration tests"
+      fi
+  artifacts:
+    when: always
+    paths:
+      - TestResults/integration
+      - integration_test_run.log
+      - coverage_reports/integration-coverage.xml
+    reports:
+      cobertura: coverage_reports/integration-coverage.xml

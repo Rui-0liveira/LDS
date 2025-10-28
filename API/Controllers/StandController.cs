@@ -21,6 +21,9 @@ public class StandsController : ControllerBase
         _hubContext = hubContext;
     }
 
+    // Backwards-compatible constructor for tests or simple construction where hub notifications are not needed
+    public StandsController(AppDbContext context) : this(context, new API.Hubs.NoopHubContext<NotificationsHub>()) { }
+
 //------------------------Endpoints---------------------------
     [HttpGet]
     public async Task<IActionResult> GetAll()

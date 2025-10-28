@@ -10,8 +10,13 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<AppDbContext>(opt =>
-    opt.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
+// In normal runs we use SQL Server; in integration tests we set the environment to 'IntegrationTests'
+// and avoid registering the SQL Server provider so tests can swap in an in-memory provider.
+if (!builder.Environment.IsEnvironment("IntegrationTests"))
+{
+    builder.Services.AddDbContext<AppDbContext>(opt =>
+        opt.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
+}
 
 // bind jwt settings
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
@@ -67,3 +72,6 @@ app.MapGet("/", () => Results.Ok(new { status = "API up" }));
 app.MapHub<API.Hubs.NotificationsHub>("/hubs/notifications");
 
 app.Run();
+
+// Expose the Program class for integration tests (WebApplicationFactory needs a public type)
+public partial class Program { }
