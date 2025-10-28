@@ -2,6 +2,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using API.Data;
 using API.Models;
+using API.Hubs;
+using Microsoft.AspNetCore.SignalR;
+
 
 namespace API.Controllers;
 
@@ -10,10 +13,12 @@ namespace API.Controllers;
 public class StandsController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly IHubContext<NotificationsHub> _hubContext;
 
-    public StandsController(AppDbContext context)
+    public StandsController(AppDbContext context, IHubContext<NotificationsHub> hubContext)
     {
         _context = context;
+        _hubContext = hubContext;
     }
 
 //------------------------Endpoints---------------------------
@@ -221,8 +226,17 @@ public class StandsController : ControllerBase
             return NotFound();
 
         order.Status = dto.Status;
-
         await _context.SaveChangesAsync();
+
+        await _hubContext.Clients.All.SendAsync("ReceiveNotification", new
+        {
+            orderId = order.Id,
+            newStatus = order.Status.ToString(),
+            message = $"O pedido #{order.Id} mudou para {order.Status}",
+            timestamp = DateTime.UtcNow
+        });
+
+        Console.WriteLine($"[NOTIFICAÇÃO] Pedido #{order.Id} mudou para {order.Status}");
 
         return Ok(order);
     }
