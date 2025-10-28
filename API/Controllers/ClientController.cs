@@ -310,13 +310,46 @@ public class ClientsController : ControllerBase
             {
                 o.Stand.Name,
                 ClientName = o.Client != null ? o.Client.Name : null,
-                o.PickupCode,
-                o.Status
+                o.Status,
+                o.PlacedAt
             }).ToListAsync();
 
         if (orders == null)
-            return NotFound ("Orders not found");
-        
+            return NotFound("Orders not found");
+
         return Ok(orders);
+    }
+
+    [HttpGet("{clientId}/view_order/{orderId}")]
+    public async Task<IActionResult> GetOrderDetails([FromRoute] Guid clientId, [FromRoute] Guid orderId)
+    {
+        var client = await _context.Clients.AsNoTracking().AnyAsync(c => c.Id == clientId);
+        if (!client)
+            return NotFound("Client not found");
+
+        var order = await _context.Orders.AsNoTracking()
+            .Where(o => o.Id == orderId && o.ClientId == clientId)
+            .Select(o => new
+            {
+                StandName = o.Stand.Name,
+                ClientName = o.Client != null ? o.Client.Name : null,
+                o.PickupCode,
+                o.Status,
+                o.PlacedAt,
+                o.TotalAmount,
+                Items = o.Items.Select(i => new
+                {
+                    i.ProductId,
+                    ProductName = i.Product != null ? i.Product.Name : null,
+                    i.Quantity,
+                    UnitPrice = i.Product != null ? i.Product.Price : 0f,
+                    i.LineTotal
+                }).ToList()
+            }).ToListAsync();
+
+        if (order == null)
+            return NotFound("Order not found");
+
+        return Ok(order);
     }
 }
