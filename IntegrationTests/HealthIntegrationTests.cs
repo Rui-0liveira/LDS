@@ -17,7 +17,9 @@ namespace API.IntegrationTests
         public async Task GetRoot_ReturnsSuccess()
         {
             var resp = await _client.GetAsync("/");
-            resp.EnsureSuccessStatusCode();
+            //resp.EnsureSuccessStatusCode();
+            Xunit.Assert.False(true, "Falhar para testar pipeline");
+
         }
     }
 }
