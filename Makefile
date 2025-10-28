@@ -40,9 +40,10 @@ migrate:
 
 test:
 	@echo "Building api image (no cache) for tests..."
-	$(COMPOSE) build --no-cache $(SERVICE)
+	dotnet test Tests/API.Tests.csproj
+	dotnet test IntegrationTests/IntegrationTests.csproj
 	@echo "Running tests inside a temporary api container..."
-	# Run dotnet test inside the container; the Dockerfile copies the repo to /src
+	
 clean-logs:
 	@echo "Removing test logs, TestResults and coverage files (safe)"
 	-@rm -rf TestResults

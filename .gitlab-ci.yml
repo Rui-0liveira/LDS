@@ -40,7 +40,9 @@ unit_tests:
       - unit_test_run.log
       - coverage_reports/unit-coverage.xml
     reports:
-      cobertura: coverage_reports/unit-coverage.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage_reports/unit-coverage.xml
 
 integration_tests:
   stage: test
@@ -75,4 +77,6 @@ integration_tests:
       - integration_test_run.log
       - coverage_reports/integration-coverage.xml
     reports:
-      cobertura: coverage_reports/integration-coverage.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage_reports/integration-coverage.xml
