@@ -154,7 +154,7 @@ public class StandsController : ControllerBase
     }
 
     [HttpGet("{standId}/view_product/{productId}")]
-    private async Task<IActionResult> GetProductById([FromRoute] Guid standId, [FromRoute] Guid productId)
+    public async Task<IActionResult> GetProductById([FromRoute] Guid standId, [FromRoute] Guid productId)
     {
         var stand = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
         if (!stand)
@@ -221,10 +221,93 @@ public class StandsController : ControllerBase
             return NotFound();
 
         order.Status = dto.Status;
-        
+
         await _context.SaveChangesAsync();
 
         return Ok(order);
+    }
+
+    [HttpPost("{standId}/make_post")]
+    public async Task<IActionResult> CreateNewFeedPost([FromRoute] Guid standId, [FromBody] CreateFeedPostDto dto)
+    {
+        var stand = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
+        if (!stand)
+            return NotFound();
+
+        if (dto.Text.Length > 250)
+            return BadRequest("The post text must not exceed 250 characters");
+
+        var post = new FeedPost
+        {
+            Id = Guid.NewGuid(),
+            Text = dto.Text,
+            CreatedAt = DateTime.Now,
+            StandId = standId
+        };
+
+        _context.FeedPosts.Add(post);
+        await _context.SaveChangesAsync();
+
+        return Ok(post);
+    }
+
+    [HttpPost("{standId}/edit_post/{postId}")]
+    public async Task<IActionResult> EditPostFromFeed([FromRoute] Guid standId, [FromRoute] Guid postId, [FromBody] CreateFeedPostDto dto)
+    {
+        var stand = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
+        if (!stand)
+            return NotFound();
+
+        var post = await _context.FeedPosts.FirstOrDefaultAsync(fp => fp.Id == postId);
+        if (post == null)
+            return NotFound();
+
+        if (dto.Text.Length > 250)
+            return BadRequest("The post text must not exceed 250 characteres");
+
+        if (!string.IsNullOrEmpty(dto.Text))
+            post.Text = dto.Text;
+
+        post.CreatedAt = DateTime.Now;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(post);
+    }
+
+    [HttpDelete("{standId}/delete_post/{postId}")]
+    public async Task<IActionResult> DeletePostFromFeed([FromRoute] Guid standId, [FromRoute] Guid postId)
+    {
+        var stand = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
+        if (!stand)
+            return NotFound();
+
+        var post = await _context.FeedPosts.FirstOrDefaultAsync(fp => fp.Id == postId);
+        if (post == null)
+            return NotFound();
+
+        _context.FeedPosts.Remove(post);
+        await _context.SaveChangesAsync();
+
+        return Ok();
+    }
+
+    [HttpGet("view_feed/{standId}")]
+    public async Task<IActionResult> GetFeedFromStand([FromRoute] Guid standId)
+    {
+        var stand = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
+        if (!stand)
+            return NotFound();
+
+        var posts = await _context.FeedPosts.AsNoTracking()
+            .Where(fp => fp.StandId == standId)
+            .Select(fp => new
+            {
+                fp.Text,
+                fp.CreatedAt
+            }).ToListAsync();
+        
+        return Ok(posts);
     }
 
 }
