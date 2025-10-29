@@ -54,6 +54,15 @@ public class StandControllerTests
         return (Guid)prop!.GetValue(obj)!;
     }
 
+    private StandsController CreateStandController(AppDbContext context)
+    {
+        var mockHub = new Moq.Mock<Microsoft.AspNetCore.SignalR.IHubContext<API.Hubs.NotificationsHub>>();
+        var clientsMock = new Moq.Mock<Microsoft.AspNetCore.SignalR.IHubClients>();
+        clientsMock.Setup(c => c.All).Returns(Moq.Mock.Of<Microsoft.AspNetCore.SignalR.IClientProxy>());
+        mockHub.SetupGet(h => h.Clients).Returns(clientsMock.Object);
+        return new StandsController(context, mockHub.Object);
+    }
+
     [Fact]
     public async Task GetAll_ReturnsMultipleStands()
     {
