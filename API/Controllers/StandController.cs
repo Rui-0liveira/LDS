@@ -252,7 +252,7 @@ public class StandsController : ControllerBase
         {
             Id = Guid.NewGuid(),
             Text = dto.Text,
-            CreatedAt = DateTime.Now,
+            CreatedAt = DateTime.UtcNow,
             StandId = standId
         };
 
@@ -269,7 +269,7 @@ public class StandsController : ControllerBase
         if (!stand)
             return NotFound("Stand not found");
 
-        var post = await _context.FeedPosts.FirstOrDefaultAsync(fp => fp.Id == postId);
+    var post = await _context.FeedPosts.FirstOrDefaultAsync(fp => fp.Id == postId && fp.StandId == standId);
         if (post == null)
             return NotFound("Post not found");
 
@@ -279,7 +279,7 @@ public class StandsController : ControllerBase
         if (!string.IsNullOrEmpty(dto.Text))
             post.Text = dto.Text;
 
-        post.CreatedAt = DateTime.Now;
+    post.CreatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
 
@@ -293,7 +293,7 @@ public class StandsController : ControllerBase
         if (!stand)
             return NotFound("Stand not found");
 
-        var post = await _context.FeedPosts.FirstOrDefaultAsync(fp => fp.Id == postId);
+        var post = await _context.FeedPosts.FirstOrDefaultAsync(fp => fp.Id == postId && fp.StandId == standId);
         if (post == null)
             return NotFound("Post not found");
 

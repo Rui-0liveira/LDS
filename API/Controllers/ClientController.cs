@@ -308,7 +308,7 @@ public class ClientsController : ControllerBase
             .Where(o => o.ClientId == clinetId)
             .Select(o => new
             {
-                o.Stand.Name,
+                StandName = o.Stand != null ? o.Stand.Name : null,
                 ClientName = o.Client != null ? o.Client.Name : null,
                 o.Status,
                 o.PlacedAt
@@ -331,7 +331,7 @@ public class ClientsController : ControllerBase
             .Where(o => o.Id == orderId && o.ClientId == clientId)
             .Select(o => new
             {
-                StandName = o.Stand.Name,
+                StandName = o.Stand != null ? o.Stand.Name : null,
                 ClientName = o.Client != null ? o.Client.Name : null,
                 o.PickupCode,
                 o.Status,

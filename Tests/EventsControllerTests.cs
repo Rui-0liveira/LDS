@@ -32,7 +32,7 @@ public class EventsControllerTests
         context.Stands.AddRange(stand1, stand2);
         await context.SaveChangesAsync();
 
-        var controller = new StandsController(context);
+    var controller = new StandsController(context, null!);
         var result = await controller.GetAll();
 
         var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
