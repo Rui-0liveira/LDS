@@ -2,6 +2,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using API.Data;
 using API.Models;
+using QRCoder;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
 
 namespace API.Controllers;
 
@@ -125,7 +129,7 @@ public class ClientsController : ControllerBase
             StandId = standId,
             PlacedAt = DateTime.UtcNow,
             Status = OrderStatusEnum.ONGOING,
-            PickupCode = new Random().Next(100000, 999999)
+            PickupCode = new Random().Next(1000, 9999)
         };
 
         float total = 0f;
@@ -148,12 +152,25 @@ public class ClientsController : ControllerBase
         _context.Orders.Add(order);
         await _context.SaveChangesAsync();
 
-        // simple QR payload: JSON with order id and pickup code, encoded as base64
+        // create QR image (PNG) containing the payload JSON { OrderId, PickupCode }
         var qrObj = new { OrderId = order.Id, PickupCode = order.PickupCode };
         var qrJson = System.Text.Json.JsonSerializer.Serialize(qrObj);
-        var qrBase64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(qrJson));
 
-        var result = new { order.Id, order.PickupCode, Qr = qrBase64 };
+        // generate PNG QR code image using QRCoder
+        string dataUrl;
+        using (var qrGen = new QRCodeGenerator())
+        using (var qrData = qrGen.CreateQrCode(qrJson, QRCodeGenerator.ECCLevel.Q))
+        using (var qrCode = new QRCode(qrData))
+        using (var bitmap = qrCode.GetGraphic(20))
+        using (var ms = new MemoryStream())
+        {
+            bitmap.Save(ms, ImageFormat.Png);
+            var pngBytes = ms.ToArray();
+            var pngBase64 = Convert.ToBase64String(pngBytes);
+            dataUrl = $"data:image/png;base64,{pngBase64}";
+        }
+
+        var result = new { order.Id, order.PickupCode, Qr = dataUrl };
         var uri = $"/api/clients/orders/{order.Id}";
         return Created(uri, result);
     }

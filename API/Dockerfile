@@ -16,8 +16,15 @@ COPY API/. ./
 RUN dotnet publish "API.csproj" -c Release -o /app/publish --no-restore
 
 # final image
-FROM mcr.microsoft.com/dotnet/sdk:8.0
+FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
+
+# install native libraries required for System.Drawing on Linux
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libgdiplus libc6-dev libx11-6 \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN ln -s /usr/lib/libgdiplus.so /usr/lib/libgdiplus.so.0 || true
 
 # copy publish output
 COPY --from=build /app/publish ./publish

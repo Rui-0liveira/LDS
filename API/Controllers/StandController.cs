@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using API.Data;
+using API.Models;
+using Microsoft.Data.SqlClient;
 
 namespace API.Controllers;
 
@@ -34,6 +36,41 @@ public class StandsController : ControllerBase
             .ToListAsync();
 
         return Ok(stands);
+    }
+
+    // POST: api/stands/{standId}/validate-pickup
+    [HttpPost("{standId:guid}/validate-pickup")]
+    public async Task<IActionResult> ValidatePickup([FromRoute] Guid standId, [FromBody] ValidatePickupDto dto)
+    {
+        // basic existence
+        var order = await _context.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == dto.OrderId);
+        if (order == null) return NotFound(new { message = "Order not found." });
+
+        // ensure the order belongs to this stand
+        if (order.StandId != standId) return BadRequest(new { message = "Stand mismatch." });
+
+        // quick check: if pickup code mismatch, reject
+        if (order.PickupCode != dto.PickupCode) return BadRequest(new { message = "Invalid pickup code." });
+
+        // atomic update: set Status = DELIVERED only if current status is DONE
+        var targetStatus = OrderStatusEnum.DELIVERED.ToString();
+        var requiredStatus = OrderStatusEnum.DONE.ToString();
+
+        var rows = await _context.Database.ExecuteSqlInterpolatedAsync($@"
+            UPDATE orders
+            SET Status = {targetStatus}
+            WHERE Id = {dto.OrderId} AND PickupCode = {dto.PickupCode} AND StandId = {standId} AND Status = {requiredStatus}
+        ");
+
+        if (rows == 1)
+            return Ok(new { message = "Pickup validated." });
+
+        // determine reason
+        var fresh = await _context.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == dto.OrderId);
+        if (fresh == null) return NotFound();
+        if (fresh.Status == OrderStatusEnum.DELIVERED) return BadRequest(new { message = "Order already delivered." });
+        if (fresh.PickupCode != dto.PickupCode) return BadRequest(new { message = "Invalid pickup code." });
+        return BadRequest(new { message = "Order state not valid for pickup." });
     }
 
     [HttpPut("{standId}/edit_info")]
@@ -172,5 +209,5 @@ public class StandsController : ControllerBase
         return Ok(stand);
     }
 
-    
+
 }
