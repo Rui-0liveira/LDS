@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using API.Data;
 using API.Models;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace API.Controllers;
 
@@ -274,7 +275,7 @@ public class ClientsController : ControllerBase
     {
         var client = await _context.Clients.AsNoTracking().AnyAsync(c => c.Id == clientId);
         if (!client)
-            return NotFound();
+            return NotFound("Client not found");
 
         var ticket = await _context.Tickets.AsNoTracking()
             .Where(t => t.Id == ticketId && t.ClientId == clientId)
@@ -288,12 +289,67 @@ public class ClientsController : ControllerBase
                 CloseByName = t.ClosedBy != null ? t.ClosedBy.Name : null,
                 t.ClosedAt,
                 t.CloseMessage
-            }).FirstOrDefaultAsync();
+            }).ToListAsync();
 
         if (ticket == null)
-            return NotFound();
-        
+            return NotFound("Ticket not found");
+
         return Ok(ticket);
     }
 
+    [HttpGet("{clinetId}/list_all_orders")]
+    public async Task<IActionResult> GetAllOrdersClient([FromRoute] Guid clinetId)
+    {
+        var client = await _context.Clients.FirstOrDefaultAsync(c => c.Id == clinetId);
+        if (client == null)
+            return NotFound("Client not found");
+
+        var orders = await _context.Orders.AsNoTracking()
+            .Where(o => o.ClientId == clinetId)
+            .Select(o => new
+            {
+                StandName = o.Stand != null ? o.Stand.Name : null,
+                ClientName = o.Client != null ? o.Client.Name : null,
+                o.Status,
+                o.PlacedAt
+            }).ToListAsync();
+
+        if (orders == null)
+            return NotFound("Orders not found");
+
+        return Ok(orders);
+    }
+
+    [HttpGet("{clientId}/view_order/{orderId}")]
+    public async Task<IActionResult> GetOrderDetails([FromRoute] Guid clientId, [FromRoute] Guid orderId)
+    {
+        var client = await _context.Clients.AsNoTracking().AnyAsync(c => c.Id == clientId);
+        if (!client)
+            return NotFound("Client not found");
+
+        var order = await _context.Orders.AsNoTracking()
+            .Where(o => o.Id == orderId && o.ClientId == clientId)
+            .Select(o => new
+            {
+                StandName = o.Stand != null ? o.Stand.Name : null,
+                ClientName = o.Client != null ? o.Client.Name : null,
+                o.PickupCode,
+                o.Status,
+                o.PlacedAt,
+                o.TotalAmount,
+                Items = o.Items.Select(i => new
+                {
+                    i.ProductId,
+                    ProductName = i.Product != null ? i.Product.Name : null,
+                    i.Quantity,
+                    UnitPrice = i.Product != null ? i.Product.Price : 0f,
+                    i.LineTotal
+                }).ToList()
+            }).ToListAsync();
+
+        if (order == null)
+            return NotFound("Order not found");
+
+        return Ok(order);
+    }
 }
