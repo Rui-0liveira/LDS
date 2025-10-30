@@ -323,8 +323,10 @@ public class StandsController : ControllerBase
 
         if (posts == null)
             return NotFound("Posts not found");
-                    
+
         return Ok(posts);
     }
+    
+    
 
 }
