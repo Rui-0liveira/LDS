@@ -4,6 +4,7 @@ using API.Data;
 using API.Models;
 using Microsoft.IdentityModel.Tokens;
 
+
 namespace API.Controllers;
 
 [ApiController]
@@ -292,8 +293,75 @@ public class ClientsController : ControllerBase
 
         if (ticket == null)
             return NotFound();
-        
+
         return Ok(ticket);
     }
 
+
+    [HttpPost("{clientId}/rate_stand/{standId}")]
+    public async Task<IActionResult> RateStand([FromRoute] Guid clientId, [FromRoute] Guid standId, [FromBody] StandRatingDto dto)
+    {
+
+        var client = await _context.Clients.AsNoTracking().FirstOrDefaultAsync(c => c.Id == clientId);
+        if (client == null)
+        {
+            return NotFound("client not found");
+        }
+        var stand = await _context.Stands.AsNoTracking().FirstOrDefaultAsync(s => s.Id == standId);
+        if (stand == null)
+        {
+            return NotFound("stand not found");
+        }
+
+        var hasOrder = await _context.Orders.AsTracking().FirstOrDefaultAsync(o => o.ClientId == clientId && o.StandId == standId);
+        if (hasOrder == null)
+        {
+            return NotFound("This client doesnt have any order in this stand");
+        }
+
+        var hasrating = await _context.Ratings.AsTracking().FirstOrDefaultAsync(r => r.UserId == clientId && r.StandId == standId);
+        if (hasrating != null)
+        {
+            return BadRequest("This client alright reviewed this stand");
+        }
+
+        if(dto.Score < 0 || dto.Score > 5)
+        {
+            return BadRequest("The score must be between 0 and 5");
+        }
+
+        var rating = new Rating
+        {
+            Score = dto.Score,
+            Body = dto.Body,
+            UserId = clientId,
+            StandId = standId
+        };
+
+        _context.Add(rating);
+        await _context.SaveChangesAsync();
+        UpdateStandRating(standId, rating.Score);
+        return Ok(rating);
+
+    }
+
+    public async void UpdateStandRating(Guid standId, int Score)
+    {
+        var ratings = await _context.Ratings.AsNoTracking().Where(r => r.StandId == standId).ToListAsync();
+        int sum = 0;
+        int count = 0;
+        foreach (var rating in ratings)
+        {
+            sum += rating.Score;
+            count++;
+        }
+        float average = sum / count;
+        var stand = await _context.Stands.AsNoTracking().FirstOrDefaultAsync(s => s.Id == standId);
+        if (stand != null)
+        {
+            stand.Grade = average;
+            _context.Stands.Update(stand);
+            await _context.SaveChangesAsync();
+        }
+    }
 }
