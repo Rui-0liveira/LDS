@@ -186,6 +186,8 @@ public class ClientsControllerTests
         var ev = new Event
         {
             Id = Guid.NewGuid(),
+            Email = "e@e.com",
+            Password = "p",
             Name = "E",
             VenueName = "V",
             StartAt = DateTime.UtcNow.AddHours(-1),
@@ -462,7 +464,7 @@ public class ClientsControllerTests
     {
         var context = CreateInMemoryContext(nameof(GetOrderDetails_OrderBelongsToClient_ReturnsProjectedOrder));
         var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
-    var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "s@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0, Lng = 0 }, Event = new Event { Id = Guid.NewGuid(), Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { Center = new Location { Lat = 0, Lng = 0 }, RadiusMeters = 10 } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "s@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0, Lng = 0 }, Event = new Event { Id = Guid.NewGuid(), Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { Center = new Location { Lat = 0, Lng = 0 }, RadiusMeters = 10 } } };
         var product = new Product { Id = Guid.NewGuid(), Name = "P", Description = "d", Price = 3f, IsActive = true, ProductType = ProductTypeEnum.FOOD, StandId = stand.Id };
         var order = new Order { Id = Guid.NewGuid(), ClientId = client.Id, StandId = stand.Id, PlacedAt = DateTime.UtcNow, Status = OrderStatusEnum.ONGOING, PickupCode = "123456", TotalAmount = 3f };
         order.Items.Add(new OrderItem { OrderId = order.Id, ProductId = product.Id, Quantity = 1, LineTotal = 3f });
