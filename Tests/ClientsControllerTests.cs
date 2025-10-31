@@ -304,7 +304,7 @@ public class ClientsControllerTests
 
         var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
         var ticket = Assert.IsType<Ticket>(ok.Value!);
-        Assert.Equal(client.Id, ticket.ClientId);
+        Assert.Equal(client.Id, ticket.OpenedById);
         Assert.Equal(TicketStatusEnum.OPEN, ticket.Status);
     }
 
@@ -342,12 +342,12 @@ public class ClientsControllerTests
         var context = CreateInMemoryContext(nameof(GetAllClientTickets_ReturnsTickets_ForClient));
         var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
         context.Clients.Add(client);
-        context.Tickets.Add(new Ticket { Id = Guid.NewGuid(), ClientId = client.Id, Status = TicketStatusEnum.OPEN, CreatedAt = DateTime.UtcNow, OpenMessage = "a", TicketType = TicketTypeEnum.APP });
-        context.Tickets.Add(new Ticket { Id = Guid.NewGuid(), ClientId = client.Id, Status = TicketStatusEnum.CLOSED, CreatedAt = DateTime.UtcNow, OpenMessage = "b", TicketType = TicketTypeEnum.EVENT });
+        context.Tickets.Add(new Ticket { Id = Guid.NewGuid(), OpenedById = client.Id, Status = TicketStatusEnum.OPEN, CreatedAt = DateTime.UtcNow, OpenMessage = "a", TicketType = TicketTypeEnum.APP });
+        context.Tickets.Add(new Ticket { Id = Guid.NewGuid(), OpenedById = client.Id, Status = TicketStatusEnum.CLOSED, CreatedAt = DateTime.UtcNow, OpenMessage = "b", TicketType = TicketTypeEnum.EVENT });
         await context.SaveChangesAsync();
 
         var controller = new ClientsController(context);
-        var result = await controller.GetAllClietTickets(client.Id);
+        var result = await controller.GetAllClientTickets(client.Id);
 
         var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
         var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
@@ -359,7 +359,7 @@ public class ClientsControllerTests
     {
         var context = CreateInMemoryContext(nameof(GetTicketById_ReturnsTicket_WhenExists));
         var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
-        var ticket = new Ticket { Id = Guid.NewGuid(), ClientId = client.Id, Status = TicketStatusEnum.OPEN, CreatedAt = DateTime.UtcNow, OpenMessage = "hi", TicketType = TicketTypeEnum.APP };
+        var ticket = new Ticket { Id = Guid.NewGuid(), OpenedById = client.Id, Status = TicketStatusEnum.OPEN, CreatedAt = DateTime.UtcNow, OpenMessage = "hi", TicketType = TicketTypeEnum.APP };
         context.Clients.Add(client);
         context.Tickets.Add(ticket);
         await context.SaveChangesAsync();
@@ -464,7 +464,7 @@ public class ClientsControllerTests
         var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
     var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "s@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0, Lng = 0 }, Event = new Event { Id = Guid.NewGuid(), Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { Center = new Location { Lat = 0, Lng = 0 }, RadiusMeters = 10 } } };
         var product = new Product { Id = Guid.NewGuid(), Name = "P", Description = "d", Price = 3f, IsActive = true, ProductType = ProductTypeEnum.FOOD, StandId = stand.Id };
-        var order = new Order { Id = Guid.NewGuid(), ClientId = client.Id, StandId = stand.Id, PlacedAt = DateTime.UtcNow, Status = OrderStatusEnum.ONGOING, PickupCode = 123456, TotalAmount = 3f };
+        var order = new Order { Id = Guid.NewGuid(), ClientId = client.Id, StandId = stand.Id, PlacedAt = DateTime.UtcNow, Status = OrderStatusEnum.ONGOING, PickupCode = "123456", TotalAmount = 3f };
         order.Items.Add(new OrderItem { OrderId = order.Id, ProductId = product.Id, Quantity = 1, LineTotal = 3f });
 
         context.Clients.Add(client);
@@ -504,7 +504,7 @@ public class ClientsControllerTests
         var context = CreateInMemoryContext(nameof(GetOrderDetails_OrderDoesNotBelongToClient_ReturnsEmptyList));
         var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
         var other = new Client { Id = Guid.NewGuid(), Name = "O", Email = "o@e.com", Password = "p", Age = 31 };
-        var order = new Order { Id = Guid.NewGuid(), ClientId = other.Id, StandId = Guid.NewGuid(), PlacedAt = DateTime.UtcNow, Status = OrderStatusEnum.ONGOING, PickupCode = 123, TotalAmount = 0f };
+        var order = new Order { Id = Guid.NewGuid(), ClientId = other.Id, StandId = Guid.NewGuid(), PlacedAt = DateTime.UtcNow, Status = OrderStatusEnum.ONGOING, PickupCode = "123", TotalAmount = 0f };
         context.Clients.AddRange(client, other);
         context.Orders.Add(order);
         await context.SaveChangesAsync();
