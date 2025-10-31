@@ -304,7 +304,7 @@ public class ClientsControllerTests
 
         var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
         var ticket = Assert.IsType<Ticket>(ok.Value!);
-        Assert.Equal(client.Id, ticket.OpenedById);
+        Assert.Equal(client.Id, ticket.CreatedById);
         Assert.Equal(TicketStatusEnum.OPEN, ticket.Status);
     }
 
@@ -342,8 +342,8 @@ public class ClientsControllerTests
         var context = CreateInMemoryContext(nameof(GetAllClientTickets_ReturnsTickets_ForClient));
         var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
         context.Clients.Add(client);
-        context.Tickets.Add(new Ticket { Id = Guid.NewGuid(), OpenedById = client.Id, Status = TicketStatusEnum.OPEN, CreatedAt = DateTime.UtcNow, OpenMessage = "a", TicketType = TicketTypeEnum.APP });
-        context.Tickets.Add(new Ticket { Id = Guid.NewGuid(), OpenedById = client.Id, Status = TicketStatusEnum.CLOSED, CreatedAt = DateTime.UtcNow, OpenMessage = "b", TicketType = TicketTypeEnum.EVENT });
+        context.Tickets.Add(new Ticket { Id = Guid.NewGuid(), CreatedById = client.Id, Status = TicketStatusEnum.OPEN, CreatedAt = DateTime.UtcNow, OpenMessage = "a", TicketType = TicketTypeEnum.APP });
+        context.Tickets.Add(new Ticket { Id = Guid.NewGuid(), CreatedById = client.Id, Status = TicketStatusEnum.CLOSED, CreatedAt = DateTime.UtcNow, OpenMessage = "b", TicketType = TicketTypeEnum.EVENT });
         await context.SaveChangesAsync();
 
         var controller = new ClientsController(context);
@@ -359,7 +359,7 @@ public class ClientsControllerTests
     {
         var context = CreateInMemoryContext(nameof(GetTicketById_ReturnsTicket_WhenExists));
         var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
-        var ticket = new Ticket { Id = Guid.NewGuid(), OpenedById = client.Id, Status = TicketStatusEnum.OPEN, CreatedAt = DateTime.UtcNow, OpenMessage = "hi", TicketType = TicketTypeEnum.APP };
+        var ticket = new Ticket { Id = Guid.NewGuid(), CreatedById = client.Id, Status = TicketStatusEnum.OPEN, CreatedAt = DateTime.UtcNow, OpenMessage = "hi", TicketType = TicketTypeEnum.APP };
         context.Clients.Add(client);
         context.Tickets.Add(ticket);
         await context.SaveChangesAsync();

@@ -254,7 +254,7 @@ public class ClientsController : ControllerBase
     }
 
     [HttpGet("{clientId}/list_all_tickets")]
-    public async Task<IActionResult> GetAllClietTickets([FromRoute] Guid clientId)
+    public async Task<IActionResult> GetAllClientTickets([FromRoute] Guid clientId)
     {
         var client = await _context.Clients.AsNoTracking().AnyAsync(c => c.Id == clientId);
         if (!client)
