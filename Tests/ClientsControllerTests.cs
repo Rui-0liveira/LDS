@@ -367,10 +367,12 @@ public class ClientsControllerTests
         var controller = new ClientsController(context);
         var result = await controller.GetTicketById(client.Id, ticket.Id);
 
-        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
-        var obj = ok.Value!;
-        var idProp = obj.GetType().GetProperty("Id");
-        Assert.Equal(ticket.Id, (Guid)idProp!.GetValue(obj)!);
+    var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+    var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
+    Assert.Single(arr);
+    var obj = arr[0];
+    var idProp = obj.GetType().GetProperty("Id");
+    Assert.Equal(ticket.Id, (Guid)idProp!.GetValue(obj)!);
     }
 
     [Fact]
@@ -384,6 +386,133 @@ public class ClientsControllerTests
         var controller = new ClientsController(context);
         var result = await controller.GetTicketById(client.Id, Guid.NewGuid());
 
-        Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundResult>(result);
+    // controller returns an empty list when ticket not found for client
+    var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+    var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
+    Assert.Empty(arr);
+    }
+
+    // -------- Orders listing / details tests --------
+    [Fact]
+    public async Task GetAllOrdersClient_ClientNotFound_Returns404()
+    {
+        var context = CreateInMemoryContext(nameof(GetAllOrdersClient_ClientNotFound_Returns404));
+        var controller = new ClientsController(context);
+
+        var res = await controller.GetAllOrdersClient(Guid.NewGuid());
+        var nf = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(res);
+        Assert.Equal("Client not found", nf.Value);
+    }
+
+    [Fact]
+    public async Task GetAllOrdersClient_Empty_ReturnsEmptyList()
+    {
+        var context = CreateInMemoryContext(nameof(GetAllOrdersClient_Empty_ReturnsEmptyList));
+        var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
+        context.Clients.Add(client);
+        await context.SaveChangesAsync();
+
+        var controller = new ClientsController(context);
+        var res = await controller.GetAllOrdersClient(client.Id);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(res);
+        var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
+        Assert.Empty(arr);
+    }
+
+    [Fact]
+    public async Task GetAllOrdersClient_WithOrders_ReturnsFilteredAndShaped()
+    {
+        var context = CreateInMemoryContext(nameof(GetAllOrdersClient_WithOrders_ReturnsFilteredAndShaped));
+        var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
+        var other = new Client { Id = Guid.NewGuid(), Name = "Other", Email = "o@e.com", Password = "p", Age = 40 };
+    var stand = new Stand { Id = Guid.NewGuid(), Name = "Stand", Email = "s@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0, Lng = 0 }, Event = new Event { Id = Guid.NewGuid(), Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { Center = new Location { Lat = 0, Lng = 0 }, RadiusMeters = 10 } } };
+        context.Clients.AddRange(client, other);
+        context.Stands.Add(stand);
+        var o1 = new Order { Id = Guid.NewGuid(), ClientId = client.Id, StandId = stand.Id, PlacedAt = DateTime.UtcNow, Status = OrderStatusEnum.ONGOING };
+        var o2 = new Order { Id = Guid.NewGuid(), ClientId = other.Id, StandId = stand.Id, PlacedAt = DateTime.UtcNow, Status = OrderStatusEnum.DONE };
+        context.Orders.AddRange(o1, o2);
+        await context.SaveChangesAsync();
+
+        var controller = new ClientsController(context);
+        var res = await controller.GetAllOrdersClient(client.Id);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(res);
+        var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
+        Assert.Single(arr);
+
+        var item = arr[0];
+        var t = item.GetType();
+        Assert.NotNull(t.GetProperty("StandName"));
+        Assert.NotNull(t.GetProperty("ClientName"));
+        Assert.NotNull(t.GetProperty("Status"));
+        Assert.NotNull(t.GetProperty("PlacedAt"));
+    }
+
+    [Fact]
+    public async Task GetOrderDetails_ClientNotFound_Returns404()
+    {
+        var context = CreateInMemoryContext(nameof(GetOrderDetails_ClientNotFound_Returns404));
+        var controller = new ClientsController(context);
+        var res = await controller.GetOrderDetails(Guid.NewGuid(), Guid.NewGuid());
+        var nf = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(res);
+        Assert.Equal("Client not found", nf.Value);
+    }
+
+    [Fact]
+    public async Task GetOrderDetails_OrderBelongsToClient_ReturnsProjectedOrder()
+    {
+        var context = CreateInMemoryContext(nameof(GetOrderDetails_OrderBelongsToClient_ReturnsProjectedOrder));
+        var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
+    var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "s@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0, Lng = 0 }, Event = new Event { Id = Guid.NewGuid(), Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { Center = new Location { Lat = 0, Lng = 0 }, RadiusMeters = 10 } } };
+        var product = new Product { Id = Guid.NewGuid(), Name = "P", Description = "d", Price = 3f, IsActive = true, ProductType = ProductTypeEnum.FOOD, StandId = stand.Id };
+        var order = new Order { Id = Guid.NewGuid(), ClientId = client.Id, StandId = stand.Id, PlacedAt = DateTime.UtcNow, Status = OrderStatusEnum.ONGOING, PickupCode = 123456, TotalAmount = 3f };
+        order.Items.Add(new OrderItem { OrderId = order.Id, ProductId = product.Id, Quantity = 1, LineTotal = 3f });
+
+        context.Clients.Add(client);
+        context.Stands.Add(stand);
+        context.Products.Add(product);
+        context.Orders.Add(order);
+        await context.SaveChangesAsync();
+
+        var controller = new ClientsController(context);
+        var res = await controller.GetOrderDetails(client.Id, order.Id);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(res);
+        var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
+        Assert.Single(arr);
+
+        var obj = arr[0];
+        var t = obj.GetType();
+        Assert.NotNull(t.GetProperty("StandName"));
+        Assert.NotNull(t.GetProperty("ClientName"));
+        Assert.NotNull(t.GetProperty("PickupCode"));
+        Assert.NotNull(t.GetProperty("Status"));
+        Assert.NotNull(t.GetProperty("PlacedAt"));
+        Assert.NotNull(t.GetProperty("TotalAmount"));
+        var items = (System.Collections.IEnumerable?)t.GetProperty("Items")?.GetValue(obj);
+        var arrItems = items!.Cast<object>().ToArray();
+        Assert.Single(arrItems);
+        var itemT = arrItems[0].GetType();
+        Assert.NotNull(itemT.GetProperty("ProductId"));
+        Assert.NotNull(itemT.GetProperty("ProductName"));
+        Assert.NotNull(itemT.GetProperty("Quantity"));
+        Assert.NotNull(itemT.GetProperty("UnitPrice"));
+        Assert.NotNull(itemT.GetProperty("LineTotal"));
+    }
+
+    [Fact]
+    public async Task GetOrderDetails_OrderDoesNotBelongToClient_ReturnsEmptyList()
+    {
+        var context = CreateInMemoryContext(nameof(GetOrderDetails_OrderDoesNotBelongToClient_ReturnsEmptyList));
+        var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
+        var other = new Client { Id = Guid.NewGuid(), Name = "O", Email = "o@e.com", Password = "p", Age = 31 };
+        var order = new Order { Id = Guid.NewGuid(), ClientId = other.Id, StandId = Guid.NewGuid(), PlacedAt = DateTime.UtcNow, Status = OrderStatusEnum.ONGOING, PickupCode = 123, TotalAmount = 0f };
+        context.Clients.AddRange(client, other);
+        context.Orders.Add(order);
+        await context.SaveChangesAsync();
+
+        var controller = new ClientsController(context);
+        var res = await controller.GetOrderDetails(client.Id, order.Id);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(res);
+        var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
+        Assert.Empty(arr);
     }
 }

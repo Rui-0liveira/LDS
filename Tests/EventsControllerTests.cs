@@ -32,11 +32,7 @@ public class EventsControllerTests
         context.Stands.AddRange(stand1, stand2);
         await context.SaveChangesAsync();
 
-    var mockHub = new Moq.Mock<Microsoft.AspNetCore.SignalR.IHubContext<API.Hubs.NotificationsHub>>();
-    var clientsMock = new Moq.Mock<Microsoft.AspNetCore.SignalR.IHubClients>();
-    clientsMock.Setup(c => c.All).Returns(Moq.Mock.Of<Microsoft.AspNetCore.SignalR.IClientProxy>());
-    mockHub.SetupGet(h => h.Clients).Returns(clientsMock.Object);
-    var controller = new StandsController(context, mockHub.Object);
+    var controller = new StandsController(context, null!);
         var result = await controller.GetAll();
 
         var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
