@@ -175,6 +175,7 @@ public class ClientsControllerTests
             ClientId = client.Id,
             EventId = ev.Id,
             Items = new[] { new OrderItemDto { ProductId = product.Id, Quantity = 2 } },
+            PickupCode = "ABC123",
             ClientLat = 0,
             ClientLng = 0
         };
