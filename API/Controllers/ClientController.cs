@@ -127,7 +127,7 @@ public class ClientsController : ControllerBase
             StandId = standId,
             PlacedAt = DateTime.UtcNow,
             Status = OrderStatusEnum.ONGOING,
-            //PickupCode = new Random().Next(100000, 999999)
+            PickupCode = new Random().Next(100000, 999999).ToString()
         };
 
         float total = 0f;
