@@ -6,6 +6,8 @@ using Xunit;
 using API.Data;
 using API.Models;
 using API.Controllers;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel;
 
 namespace API.Tests;
 
@@ -24,7 +26,7 @@ public class EventsControllerTests
     public async Task Stands_GetAll_ReturnsAllStandsForEvent()
     {
         var context = CreateInMemoryContext(nameof(Stands_GetAll_ReturnsAllStandsForEvent));
-        var ev = new Event { Id = Guid.NewGuid(), Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 100, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 100, Center = new Location { Lat = 0f, Lng = 0f } } };
         var stand1 = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0f, Lng = 0f }, Event = ev, EventId = ev.Id };
         var stand2 = new Stand { Id = Guid.NewGuid(), Name = "S2", Email = "s2@e.com", Password = "p", Status = StandStatusEnum.CLOSED, Type = StandTypeEnum.FOOD_TRUCK, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
 
@@ -44,7 +46,7 @@ public class EventsControllerTests
     public async Task CreateStand_HappyPath()
     {
         var context = CreateInMemoryContext(nameof(CreateStand_HappyPath));
-        var ev = new Event { Id = Guid.NewGuid(), Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 1000, Center = new Location { Lat = 0.0f, Lng = 0.0f } } };
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p",Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 1000, Center = new Location { Lat = 0.0f, Lng = 0.0f } } };
         context.Events.Add(ev);
         await context.SaveChangesAsync();
 
