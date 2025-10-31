@@ -13,10 +13,8 @@ public class Ticket
     public string? CloseMessage { get; set; }
     public TicketTypeEnum TicketType { get; set; }
 
-    public Guid ClientId { get; set; }
-    public Client Client { get; set; } = null!;
     public Guid? CreatedById { get; set; }   
-    public Admin? CreatedBy { get; set; }
+    public Client? CreatedBy { get; set; }
     public Guid? ClosedById { get; set; }    
     public Admin? ClosedBy { get; set; }
 }

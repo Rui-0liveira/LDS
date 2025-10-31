@@ -11,7 +11,7 @@ public class Order
     public int? QueuePosition { get; set; }
     public int? EtaMinutes { get; set; }
     public DateTime PlacedAt { get; set; }
-    public int PickupCode { get; set; }
+    public string PickupCode { get; set; } = null!;
     public float TotalAmount { get; set; }
     public Guid ClientId { get; set; }     
     public Client Client { get; set; } = null!;

@@ -60,24 +60,6 @@ public class AuthController : ControllerBase
             idAdmin = userId.ToString();
         }
 
-        if (userType == "Admin")
-        {
-            var adminEntity = _ctx.Admins.FirstOrDefault(a => a.Id == userId);
-            if (adminEntity != null)
-            {
-                if (adminEntity.Role.ToString().Equals("EVENT", StringComparison.OrdinalIgnoreCase))
-                {
-                    roles.Add("EventAdmin");
-
-                    var ea = _ctx.EventAdmins.FirstOrDefault(e => e.UserId == userId);
-                    if (ea != null)
-                    {
-                        idAdmin = ea.EventId.ToString();
-                    }
-                }
-            }
-        }
-
         var access = _jwt.GenerateAccessToken(userId, roles, email, idAdmin);
         var refresh = _jwt.GenerateRefreshToken();
 
@@ -116,20 +98,6 @@ public class AuthController : ControllerBase
         if (existing.UserType == "Stand")
         {
             idAdmin = existing.UserId.ToString();
-        }
-
-        if (existing.UserType == "Admin")
-        {
-            var adminEntity = _ctx.Admins.FirstOrDefault(a => a.Id == existing.UserId);
-            if (adminEntity != null && adminEntity.Role.ToString().Equals("EVENT", StringComparison.OrdinalIgnoreCase))
-            {
-                roles.Add("EventAdmin");
-                var ea = _ctx.EventAdmins.FirstOrDefault(e => e.UserId == existing.UserId);
-                if (ea != null)
-                {
-                    idAdmin = ea.EventId.ToString();
-                }
-            }
         }
 
         var access = _jwt.GenerateAccessToken(existing.UserId, roles, "", idAdmin);
