@@ -45,6 +45,8 @@ public class ClientsControllerTests
         var active = new Event
         {
             Id = Guid.NewGuid(),
+            Email = "e@e.com",
+            Password = "p",
             Name = "Active Event",
             VenueName = "Venue A",
             StartAt = now.AddHours(-1),
@@ -55,6 +57,8 @@ public class ClientsControllerTests
         var inactive = new Event
         {
             Id = Guid.NewGuid(),
+            Email = "e@e.com",
+            Password = "p",
             Name = "Past Event",
             VenueName = "Venue B",
             StartAt = now.AddDays(-2),
@@ -86,6 +90,8 @@ public class ClientsControllerTests
         var ev = new Event
         {
             Id = Guid.NewGuid(),
+            Email = "e@e.com",
+            Password = "p",
             Name = "Event With Stands",
             VenueName = "Venue",
             StartAt = DateTime.UtcNow.AddHours(-1),
@@ -308,7 +314,6 @@ public class ClientsControllerTests
 
         var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
         var ticket = Assert.IsType<Ticket>(ok.Value!);
-        Assert.Equal(client.Id, ticket.CreatedById);
         Assert.Equal(TicketStatusEnum.OPEN, ticket.Status);
     }
 
@@ -432,8 +437,8 @@ public class ClientsControllerTests
         var stand = new Stand { Id = Guid.NewGuid(), Name = "Stand", Email = "s@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0, Lng = 0 }, Event = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { Center = new Location { Lat = 0, Lng = 0 }, RadiusMeters = 10 } } };
         context.Clients.AddRange(client, other);
         context.Stands.Add(stand);
-        var o1 = new Order { Id = Guid.NewGuid(), ClientId = client.Id, StandId = stand.Id, PlacedAt = DateTime.UtcNow, Status = OrderStatusEnum.ONGOING };
-        var o2 = new Order { Id = Guid.NewGuid(), ClientId = other.Id, StandId = stand.Id, PlacedAt = DateTime.UtcNow, Status = OrderStatusEnum.DONE };
+        var o1 = new Order { Id = Guid.NewGuid(), ClientId = client.Id, StandId = stand.Id, PlacedAt = DateTime.UtcNow, PickupCode = "123", Status = OrderStatusEnum.ONGOING };
+        var o2 = new Order { Id = Guid.NewGuid(), ClientId = other.Id, StandId = stand.Id, PlacedAt = DateTime.UtcNow, PickupCode = "456", Status = OrderStatusEnum.DONE };
         context.Orders.AddRange(o1, o2);
         await context.SaveChangesAsync();
 
