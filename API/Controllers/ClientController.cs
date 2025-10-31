@@ -51,7 +51,6 @@ public class ClientsController : ControllerBase
 
         var events = eventsEntities.Select(e => new
         {
-            e.Id,
             e.Name,
             e.VenueName,
             e.StartAt,
@@ -183,17 +182,17 @@ public class ClientsController : ControllerBase
         if (existingClient != null)
             return Conflict("Email is already in use.");
 
-        if (dto.Email.Length > 25)
+        if (dto.Email.Length > 256)
         {
-            return BadRequest("Email must not exceed 25 characters.");
+            return BadRequest("Email must not exceed 256 characters.");
         }
-        if (dto.Name.Length > 50)
+        if (dto.Name.Length > 256)
         {
-            return BadRequest("Name must not exceed 50 characters.");
+            return BadRequest("Name must not exceed 256 characters.");
         }
-        if (dto.Password.Length > 25)
+        if (dto.Password.Length > 256)
         {
-            return BadRequest("Password must not exceed 25 characters.");
+            return BadRequest("Password must not exceed 256 characters.");
         }
 
         if (!int.TryParse(dto.Age, out var parsedAge))
@@ -230,8 +229,8 @@ public class ClientsController : ControllerBase
         if (client == null)
             return NotFound();
 
-        if (dto.OpenMessage.Length > 250)
-            return BadRequest("The opnening message must not exceed 250 characteres");
+        if (dto.OpenMessage.Length > 1000)
+            return BadRequest("The opnening message must not exceed 1000 characteres");
 
         var ticket = new Ticket
         {
@@ -330,9 +329,13 @@ public class ClientsController : ControllerBase
             return BadRequest("This client alright reviewed this stand");
         }
 
-        if(dto.Score < 0 || dto.Score > 5)
+        if (dto.Score < 0 || dto.Score > 5)
         {
             return BadRequest("The score must be between 0 and 5");
+        }
+        if(string.IsNullOrEmpty(dto.Body) || dto.Body.Length > 1000)
+        {
+            return BadRequest("The body of the review must not exced 1000 chars");
         }
 
         var rating = new Rating
