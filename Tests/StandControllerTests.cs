@@ -7,6 +7,7 @@ using Xunit;
 using API.Data;
 using API.Models;
 using API.Controllers;
+using System.ComponentModel.DataAnnotations;
 
 namespace API.Tests;
 
@@ -124,7 +125,7 @@ public class StandControllerTests
     public async Task EditInfo_Email25Chars_Returns200()
     {
         var context = CreateInMemoryContext(nameof(EditInfo_Email25Chars_Returns200));
-        var ev = new Event { Id = Guid.NewGuid(), Name = "E2", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E2", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10, Center = new Location { Lat = 0f, Lng = 0f } } };
         var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "old@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0f, Lng = 0f }, Event = ev, EventId = ev.Id };
         context.Events.Add(ev);
         context.Stands.Add(stand);
