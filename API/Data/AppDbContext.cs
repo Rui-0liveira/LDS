@@ -18,7 +18,6 @@ namespace API.Data
         public DbSet<Rating> Ratings => Set<Rating>();
         public DbSet<Ticket> Tickets => Set<Ticket>();
         public DbSet<FeedPost> FeedPosts => Set<FeedPost>();
-        public DbSet<EventAdmin> EventAdmins => Set<EventAdmin>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
 
@@ -29,28 +28,29 @@ namespace API.Data
             m.Entity<Admin>().UseTpcMappingStrategy();
             m.Entity<Client>().UseTpcMappingStrategy();
             m.Entity<Stand>().UseTpcMappingStrategy();
+            m.Entity<Event>().UseTpcMappingStrategy();
 
-            // ---------- ADMIN (TPT) ----------
+            // ---------- ADMIN ----------
             m.Entity<Admin>(e =>
             {
                 e.ToTable("admins");
                 e.HasKey(x => x.Id);
-                e.Property(x => x.Name).IsRequired().HasMaxLength(50);
-                e.Property(x => x.Email).IsRequired().HasMaxLength(25);
+                e.Property(x => x.Name).IsRequired().HasMaxLength(256);
+                e.Property(x => x.Email).IsRequired().HasMaxLength(256);
                 e.HasIndex(x => x.Email).IsUnique();
-                e.Property(x => x.Password).IsRequired().HasMaxLength(25);
+                e.Property(x => x.Password).IsRequired().HasMaxLength(256);
                 e.Property(x => x.Role).HasConversion<string>().HasMaxLength(5).IsRequired();
             });
 
-            // ---------- CLIENT (TPT) ----------
+            // ---------- CLIENT ----------
             m.Entity<Client>(e =>
             {
                 e.ToTable("clients");
                 e.HasKey(x => x.Id);
-                e.Property(x => x.Name).IsRequired().HasMaxLength(50);
-                e.Property(x => x.Email).IsRequired().HasMaxLength(25);
+                e.Property(x => x.Name).IsRequired().HasMaxLength(256);
+                e.Property(x => x.Email).IsRequired().HasMaxLength(256);
                 e.HasIndex(x => x.Email).IsUnique();
-                e.Property(x => x.Password).IsRequired().HasMaxLength(25);
+                e.Property(x => x.Password).IsRequired().HasMaxLength(256);
                 e.Property(x => x.Age).IsRequired();
             });
 
@@ -59,8 +59,11 @@ namespace API.Data
             {
                 e.ToTable("events");
                 e.HasKey(x => x.Id);
-                e.Property(x => x.Name).IsRequired().HasMaxLength(50);
-                e.Property(x => x.VenueName).IsRequired().HasMaxLength(20);
+                e.Property(x => x.Name).IsRequired().HasMaxLength(256);
+                e.Property(x => x.Email).IsRequired().HasMaxLength(256);
+                e.HasIndex(x => x.Email).IsUnique();
+                e.Property(x => x.Password).IsRequired().HasMaxLength(256);
+                e.Property(x => x.VenueName).IsRequired().HasMaxLength(256);
                 e.Property(x => x.StartAt).IsRequired();
                 e.Property(x => x.EndAt).IsRequired();
 
@@ -80,15 +83,15 @@ namespace API.Data
                  .OnDelete(DeleteBehavior.Cascade);
             });
 
-            // ---------- STAND (TPT a partir de User) ----------
+            // ---------- STAND ----------
             m.Entity<Stand>(e =>
             {
                 e.ToTable("stands");
                 e.HasKey(x => x.Id);
-                e.Property(x => x.Name).IsRequired().HasMaxLength(50);
-                e.Property(x => x.Email).IsRequired().HasMaxLength(25);
+                e.Property(x => x.Name).IsRequired().HasMaxLength(256);
+                e.Property(x => x.Email).IsRequired().HasMaxLength(256);
                 e.HasIndex(x => new { x.EventId, x.Email }).IsUnique();
-                e.Property(x => x.Password).IsRequired().HasMaxLength(25);
+                e.Property(x => x.Password).IsRequired().HasMaxLength(256);
                 e.Property(x => x.Status).HasConversion<string>().HasMaxLength(10).IsRequired();
                 e.Property(x => x.Type).HasConversion<string>().HasMaxLength(15).IsRequired();
                 e.Property(x => x.Grade);
@@ -111,8 +114,8 @@ namespace API.Data
             {
                 e.ToTable("products");
                 e.HasKey(x => x.Id);
-                e.Property(x => x.Name).IsRequired().HasMaxLength(50);
-                e.Property(x => x.Description).IsRequired().HasMaxLength(100);
+                e.Property(x => x.Name).IsRequired().HasMaxLength(256);
+                e.Property(x => x.Description).IsRequired().HasMaxLength(1000);
                 e.Property(x => x.Price).IsRequired();
                 e.Property(x => x.IsActive).IsRequired();
                 e.Property(x => x.ProductType).HasConversion<string>().HasMaxLength(10).IsRequired();
@@ -128,7 +131,7 @@ namespace API.Data
                 e.Property(x => x.QueuePosition);
                 e.Property(x => x.EtaMinutes);
                 e.Property(x => x.PlacedAt).IsRequired();
-                e.Property(x => x.PickupCode).IsRequired();
+                e.Property(x => x.PickupCode).IsRequired().HasMaxLength(6);
                 e.Property(x => x.TotalAmount).IsRequired();
 
                 e.HasOne(o => o.Client).WithMany().HasForeignKey(o => o.ClientId).OnDelete(DeleteBehavior.Restrict);
@@ -138,7 +141,7 @@ namespace API.Data
                 e.HasOne(o => o.Payment).WithOne(p => p.Order).HasForeignKey<Payment>(p => p.OrderId).OnDelete(DeleteBehavior.Cascade);
             });
 
-            // ---------- ORDER ITEM (tabela de junção com payload) ----------
+            // ---------- ORDER ITEM ----------
             m.Entity<OrderItem>(e =>
             {
                 e.ToTable("order_items");
@@ -157,8 +160,8 @@ namespace API.Data
                 e.HasKey(x => x.Id);
                 e.Property(x => x.Amount).IsRequired();
                 e.Property(x => x.Status).HasConversion<string>().HasMaxLength(15).IsRequired();
-                e.Property(x => x.StripePaymentIntentId).HasMaxLength(25);
-                e.Property(x => x.StripeChargeId).HasMaxLength(25);
+                e.Property(x => x.StripePaymentIntentId).HasMaxLength(256);
+                e.Property(x => x.StripeChargeId).HasMaxLength(256);
                 e.HasIndex(x => x.StripePaymentIntentId);
                 e.HasIndex(x => x.StripeChargeId);
             });
@@ -178,7 +181,7 @@ namespace API.Data
             {
                 e.ToTable("feed_posts");
                 e.HasKey(x => x.Id);
-                e.Property(x => x.Text).IsRequired().HasMaxLength(250);
+                e.Property(x => x.Text).IsRequired().HasMaxLength(1000);
                 e.Property(x => x.CreatedAt).IsRequired();
             });
 
@@ -190,33 +193,12 @@ namespace API.Data
                 e.Property(x => x.Status).HasConversion<string>().HasMaxLength(5).IsRequired();
                 e.Property(x => x.CreatedAt).IsRequired();
                 e.Property(x => x.ClosedAt);
-                e.Property(x => x.OpenMessage).IsRequired().HasMaxLength(250);
-                e.Property(x => x.CloseMessage).HasMaxLength(250);
+                e.Property(x => x.OpenMessage).IsRequired().HasMaxLength(1000);
+                e.Property(x => x.CloseMessage).HasMaxLength(1000);
                 e.Property(x => x.TicketType).HasConversion<string>().HasMaxLength(5).IsRequired();
 
-                e.HasOne(t => t.Client).WithMany().HasForeignKey(t => t.ClientId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(t => t.CreatedBy).WithMany().HasForeignKey(t => t.CreatedById).OnDelete(DeleteBehavior.NoAction);
                 e.HasOne(t => t.ClosedBy).WithMany().HasForeignKey(t => t.ClosedById).OnDelete(DeleteBehavior.NoAction);
-            });
-
-            // ---------- EVENT ADMIN (tabela associativa N:N) ----------
-            m.Entity<EventAdmin>(e =>
-            {
-                e.ToTable("event_admins");
-
-                // chave primária composta
-                e.HasKey(x => new { x.EventId, x.UserId });
-
-                // relações
-                e.HasOne(ea => ea.Event)
-                    .WithMany()
-                    .HasForeignKey(ea => ea.EventId)
-                    .OnDelete(DeleteBehavior.Cascade);
-
-                e.HasOne(ea => ea.Admin)
-                    .WithMany()
-                    .HasForeignKey(ea => ea.UserId)
-                    .OnDelete(DeleteBehavior.Cascade);
             });
 
             // ---------- REFRESH TOKENS ----------

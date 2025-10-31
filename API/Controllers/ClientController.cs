@@ -127,7 +127,7 @@ public class ClientsController : ControllerBase
             StandId = standId,
             PlacedAt = DateTime.UtcNow,
             Status = OrderStatusEnum.ONGOING,
-            PickupCode = new Random().Next(100000, 999999)
+            //PickupCode = new Random().Next(100000, 999999)
         };
 
         float total = 0f;
@@ -239,9 +239,13 @@ public class ClientsController : ControllerBase
             CreatedAt = DateTime.Now,
             OpenMessage = dto.OpenMessage,
             TicketType = dto.TicketType,
-            ClientId = clientId,
             CreatedById = dto.CreatedById
         };
+
+        if(ticket.TicketType == TicketTypeEnum.EVENT)
+        {
+            ticket.ClosedById = dto.ClosedById;
+        }
 
         _context.Tickets.Add(ticket);
         await _context.SaveChangesAsync();
@@ -258,7 +262,7 @@ public class ClientsController : ControllerBase
 
         var tickets = await _context.Tickets
             .AsNoTracking()
-            .Where(t => t.ClientId == clientId)
+            .Where(t => t.CreatedById == clientId)
             .Select(t => new
             {
                 t.Id,
@@ -278,7 +282,7 @@ public class ClientsController : ControllerBase
             return NotFound("Client not found");
 
         var ticket = await _context.Tickets.AsNoTracking()
-            .Where(t => t.Id == ticketId && t.ClientId == clientId)
+            .Where(t => t.Id == ticketId && t.CreatedById == clientId)
             .Select(t => new
             {
                 t.Id,

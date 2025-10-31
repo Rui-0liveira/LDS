@@ -6,5 +6,6 @@ public class TicketCretateDto
     public string OpenMessage { get; set; } = null!;
     public TicketTypeEnum TicketType { get; set; }
     public Guid? CreatedById { get; set; }
+    public Guid? ClosedById { get; set; }
 }
 
