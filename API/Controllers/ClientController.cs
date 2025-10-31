@@ -364,6 +364,7 @@ public class ClientsController : ControllerBase
             _context.Stands.Update(stand);
             await _context.SaveChangesAsync();
         }
+    }
 
     [HttpGet("{clinetId}/list_all_orders")]
     public async Task<IActionResult> GetAllOrdersClient([FromRoute] Guid clinetId)
