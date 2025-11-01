@@ -37,8 +37,8 @@ public class EventsController : ControllerBase
         return Ok(events);
     }
 
-    [HttpPost("{eventId}/stands")]
-    public async Task<IActionResult> CreateStand(Guid eventId, [FromBody] StandCreateDto dto)
+    [HttpPost("{eventId}/create_new_stand")]
+    public async Task<IActionResult> CreateStand([FromRoute]Guid eventId, [FromBody] StandCreateDto dto)
     {
         var ev = await _context.Events
             .AsNoTracking()
@@ -62,29 +62,22 @@ public class EventsController : ControllerBase
 
         if (existing != null)
         {
-            if (existing.Email == (dto.Email ?? ""))
-                return Conflict(new { message = "A stand with the same email already exists for this event" });
-            return Conflict(new { message = "A stand with the same name already exists for this event" });
+            return BadRequest("A stand with that Email or Name already exists");
         }
 
-
-        StandStatusEnum status = StandStatusEnum.CLOSED;
-        if (!string.IsNullOrWhiteSpace(dto.Status))
+        if (!ModelState.IsValid)
         {
-            if (!Enum.TryParse<StandStatusEnum>(dto.Status, true, out status))
-                return BadRequest(new { message = "Invalid status value" });
+            return BadRequest(ModelState);
         }
 
         var stand = new Stand
         {
-            Id = dto.Id ?? Guid.NewGuid(),
+            Id =  Guid.NewGuid(),
             Name = dto.Name,
-            Email = dto.Email ?? $"{Guid.NewGuid():N}@example.invalid",
-            Password = dto.Password ?? Guid.NewGuid().ToString(),
-            Status = status,
-            Grade = dto.Grade,
+            Email = dto.Email,
+            Password = dto.Password,
+            Status = StandStatusEnum.CLOSED,
             Type = dto.Type,
-            AverageDeliveryTime = dto.AverageDeliveryTime,
             Location = new Location { Lat = dto.Location_Lat, Lng = dto.Location_Lng },
             EventId = eventId,
             Event = null!
@@ -121,4 +114,36 @@ public class EventsController : ControllerBase
     }
 
     private static double ToRadians(double deg) => deg * (Math.PI / 180);
+
+
+    [HttpPost("{eventId}/close_ticket_of_event/{ticketId}")]
+    public async Task<IActionResult>CloseTicketOfEvent([FromRoute] Guid eventId, [FromRoute] Guid ticketId, [FromBody] TicketCloseDto dto)
+    {
+        var events = await _context.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Id == eventId);
+        if (events == null)
+            return BadRequest("Event not found");
+
+        var ticket = await _context.Tickets.AsNoTracking()
+            .Where(t => t.Id == ticketId && t.ClosedById == eventId)
+            .FirstOrDefaultAsync();
+
+        if (ticket == null)
+            return BadRequest("Ticket not found");
+
+        if (ticket.ClosedAt != null)
+            return BadRequest(new { message = "Ticket already closed." });
+        
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        ticket.ClosedAt = DateTime.UtcNow;
+        ticket.CloseMessage = dto.CloseMessage;
+
+        _context.Tickets.Update(ticket);
+        await _context.SaveChangesAsync();
+
+        return Ok();
+    }
 }

@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using API.Data;
 using API.Models;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Mvc.Rendering;
+
 
 namespace API.Controllers;
 
@@ -49,7 +51,6 @@ public class ClientsController : ControllerBase
 
         var events = eventsEntities.Select(e => new
         {
-            e.Id,
             e.Name,
             e.VenueName,
             e.StartAt,
@@ -126,7 +127,7 @@ public class ClientsController : ControllerBase
             StandId = standId,
             PlacedAt = DateTime.UtcNow,
             Status = OrderStatusEnum.ONGOING,
-            PickupCode = new Random().Next(100000, 999999)
+            PickupCode = new Random().Next(100000, 999999).ToString()
         };
 
         float total = 0f;
@@ -174,29 +175,9 @@ public class ClientsController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] ClientCreateDto dto)
     {
-        var existingClient = await _context.Clients
-            .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Email == dto.Email);
-
-        if (existingClient != null)
-            return Conflict("Email is already in use.");
-
-        if (dto.Email.Length > 25)
+        if (!ModelState.IsValid)
         {
-            return BadRequest("Email must not exceed 25 characters.");
-        }
-        if (dto.Name.Length > 50)
-        {
-            return BadRequest("Name must not exceed 50 characters.");
-        }
-        if (dto.Password.Length > 25)
-        {
-            return BadRequest("Password must not exceed 25 characters.");
-        }
-
-        if (!int.TryParse(dto.Age, out var parsedAge))
-        {
-            return BadRequest("Age must be a valid integer.");
+            return BadRequest(ModelState);
         }
 
         var client = new Client
@@ -204,7 +185,7 @@ public class ClientsController : ControllerBase
             Id = Guid.NewGuid(),
             Name = dto.Name,
             Email = dto.Email,
-            Age = parsedAge,
+            Age = dto.Age,
             Password = dto.Password
         };
 
@@ -222,14 +203,16 @@ public class ClientsController : ControllerBase
     }
 
     [HttpPost("{clientId}/open_ticket")]
-    public async Task<IActionResult> OpenTicket([FromRoute] Guid clientId, [FromBody] TicketCretateDto dto)
+    public async Task<IActionResult> OpenTicket([FromRoute] Guid clientId, [FromBody] TicketCreateDto dto)
     {
         var client = await _context.Clients.FirstOrDefaultAsync(c => c.Id == clientId);
         if (client == null)
             return NotFound();
 
-        if (dto.OpenMessage.Length > 250)
-            return BadRequest("The opnening message must not exceed 250 characteres");
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
 
         var ticket = new Ticket
         {
@@ -238,9 +221,13 @@ public class ClientsController : ControllerBase
             CreatedAt = DateTime.Now,
             OpenMessage = dto.OpenMessage,
             TicketType = dto.TicketType,
-            ClientId = clientId,
-            CreatedById = dto.CreatedById
+            CreatedById = clientId
         };
+
+        if(ticket.TicketType == TicketTypeEnum.EVENT)
+        {
+            ticket.ClosedById = dto.ClosedById;
+        }
 
         _context.Tickets.Add(ticket);
         await _context.SaveChangesAsync();
@@ -249,7 +236,7 @@ public class ClientsController : ControllerBase
     }
 
     [HttpGet("{clientId}/list_all_tickets")]
-    public async Task<IActionResult> GetAllClietTickets([FromRoute] Guid clientId)
+    public async Task<IActionResult> GetAllClientTickets([FromRoute] Guid clientId)
     {
         var client = await _context.Clients.AsNoTracking().AnyAsync(c => c.Id == clientId);
         if (!client)
@@ -257,7 +244,7 @@ public class ClientsController : ControllerBase
 
         var tickets = await _context.Tickets
             .AsNoTracking()
-            .Where(t => t.ClientId == clientId)
+            .Where(t => t.CreatedById == clientId)
             .Select(t => new
             {
                 t.Id,
@@ -274,10 +261,10 @@ public class ClientsController : ControllerBase
     {
         var client = await _context.Clients.AsNoTracking().AnyAsync(c => c.Id == clientId);
         if (!client)
-            return NotFound();
+            return NotFound("Client not found");
 
         var ticket = await _context.Tickets.AsNoTracking()
-            .Where(t => t.Id == ticketId && t.ClientId == clientId)
+            .Where(t => t.Id == ticketId && t.CreatedById == clientId)
             .Select(t => new
             {
                 t.Id,
@@ -288,12 +275,135 @@ public class ClientsController : ControllerBase
                 CloseByName = t.ClosedBy != null ? t.ClosedBy.Name : null,
                 t.ClosedAt,
                 t.CloseMessage
-            }).FirstOrDefaultAsync();
+            }).ToListAsync();
 
         if (ticket == null)
-            return NotFound();
-        
+            return NotFound("Ticket not found");
+
         return Ok(ticket);
     }
 
+
+    [HttpPost("{clientId}/rate_stand/{standId}")]
+    public async Task<IActionResult> RateStand([FromRoute] Guid clientId, [FromRoute] Guid standId, [FromBody] StandRatingDto dto)
+    {
+
+        var client = await _context.Clients.AsNoTracking().FirstOrDefaultAsync(c => c.Id == clientId);
+        if (client == null)
+        {
+            return NotFound("client not found");
+        }
+        var stand = await _context.Stands.AsNoTracking().FirstOrDefaultAsync(s => s.Id == standId);
+        if (stand == null)
+        {
+            return NotFound("stand not found");
+        }
+
+        var hasOrder = await _context.Orders.AsTracking().FirstOrDefaultAsync(o => o.ClientId == clientId && o.StandId == standId);
+        if (hasOrder == null)
+        {
+            return NotFound("This client doesnt have any order in this stand");
+        }
+
+        var hasrating = await _context.Ratings.AsTracking().FirstOrDefaultAsync(r => r.UserId == clientId && r.StandId == standId);
+        if (hasrating != null)
+        {
+            return BadRequest("This client alright reviewed this stand");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        var rating = new Rating
+        {
+            Score = dto.Score,
+            Body = dto.Body,
+            UserId = clientId,
+            StandId = standId
+        };
+
+        _context.Add(rating);
+        await _context.SaveChangesAsync();
+        UpdateStandRating(standId, rating.Score);
+        return Ok(rating);
+
+    }
+
+    public async void UpdateStandRating(Guid standId, int Score)
+    {
+        var ratings = await _context.Ratings.AsNoTracking().Where(r => r.StandId == standId).ToListAsync();
+        int sum = 0;
+        int count = 0;
+        foreach (var rating in ratings)
+        {
+            sum += rating.Score;
+            count++;
+        }
+        float average = sum / count;
+        var stand = await _context.Stands.AsNoTracking().FirstOrDefaultAsync(s => s.Id == standId);
+        if (stand != null)
+        {
+            stand.Grade = average;
+            _context.Stands.Update(stand);
+            await _context.SaveChangesAsync();
+        }
+    }
+
+    [HttpGet("{clinetId}/list_all_orders")]
+    public async Task<IActionResult> GetAllOrdersClient([FromRoute] Guid clinetId)
+    {
+        var client = await _context.Clients.FirstOrDefaultAsync(c => c.Id == clinetId);
+        if (client == null)
+            return NotFound("Client not found");
+
+        var orders = await _context.Orders.AsNoTracking()
+            .Where(o => o.ClientId == clinetId)
+            .Select(o => new
+            {
+                StandName = o.Stand != null ? o.Stand.Name : null,
+                ClientName = o.Client != null ? o.Client.Name : null,
+                o.Status,
+                o.PlacedAt
+            }).ToListAsync();
+
+        if (orders == null)
+            return NotFound("Orders not found");
+
+        return Ok(orders);
+    }
+
+    [HttpGet("{clientId}/view_order/{orderId}")]
+    public async Task<IActionResult> GetOrderDetails([FromRoute] Guid clientId, [FromRoute] Guid orderId)
+    {
+        var client = await _context.Clients.AsNoTracking().AnyAsync(c => c.Id == clientId);
+        if (!client)
+            return NotFound("Client not found");
+
+        var order = await _context.Orders.AsNoTracking()
+            .Where(o => o.Id == orderId && o.ClientId == clientId)
+            .Select(o => new
+            {
+                StandName = o.Stand != null ? o.Stand.Name : null,
+                ClientName = o.Client != null ? o.Client.Name : null,
+                o.PickupCode,
+                o.Status,
+                o.PlacedAt,
+                o.TotalAmount,
+                Items = o.Items.Select(i => new
+                {
+                    i.ProductId,
+                    ProductName = i.Product != null ? i.Product.Name : null,
+                    i.Quantity,
+                    UnitPrice = i.Product != null ? i.Product.Price : 0f,
+                    i.LineTotal
+                }).ToList()
+            }).ToListAsync();
+
+        if (order == null)
+            return NotFound("Order not found");
+
+        return Ok(order);
+    }
 }
