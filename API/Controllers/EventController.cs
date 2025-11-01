@@ -65,6 +65,11 @@ public class EventsController : ControllerBase
             return BadRequest("A stand with that Email or Name already exists");
         }
 
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
         var stand = new Stand
         {
             Id =  Guid.NewGuid(),

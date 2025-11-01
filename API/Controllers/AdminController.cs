@@ -40,20 +40,25 @@ public class AdminsController : ControllerBase
     [HttpPost("add_event")]
     public async Task<IActionResult> CreateEvent([FromBody] EventCreateDto dto)
     {
-        var events = await _context.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Email == dto.Email);
-        if (events != null)
-            return BadRequest("Email is already in use");
+        // var events = await _context.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Email == dto.Email);
+        // if (events != null)
+        //     return BadRequest("Email is already in use");
 
-        if (string.IsNullOrWhiteSpace(dto.Email) || dto.Email.Length > 256)
-            return BadRequest("Email is required and must be <= 256 chars.");
-        if (string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length > 256)
-            return BadRequest("Password is required and must be <= 256 chars.");
-        if (string.IsNullOrWhiteSpace(dto.Name) || dto.Name.Length > 256)
-            return BadRequest("Name is required and must be <= 256 chars.");
-        if (string.IsNullOrWhiteSpace(dto.VenueName) || dto.VenueName.Length > 256)
-            return BadRequest("VenueName is required and must be <= 256 chars.");
-        if (dto.EndAt <= dto.StartAt)
-            return BadRequest("The end of the event must be after the start.");
+        // if (string.IsNullOrWhiteSpace(dto.Email) || dto.Email.Length > 256)
+        //     return BadRequest("Email is required and must be <= 256 chars.");
+        // if (string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length > 256)
+        //     return BadRequest("Password is required and must be <= 256 chars.");
+        // if (string.IsNullOrWhiteSpace(dto.Name) || dto.Name.Length > 256)
+        //     return BadRequest("Name is required and must be <= 256 chars.");
+        // if (string.IsNullOrWhiteSpace(dto.VenueName) || dto.VenueName.Length > 256)
+        //     return BadRequest("VenueName is required and must be <= 256 chars.");
+        // if (dto.EndAt <= dto.StartAt)
+        //     return BadRequest("The end of the event must be after the start.");
+
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
 
         var ev = new Event
         {
@@ -105,20 +110,25 @@ public class AdminsController : ControllerBase
         var ev = await _context.Events.FirstOrDefaultAsync(e => e.Id == id);
         if (ev == null) return NotFound();
 
-        var events = await _context.Events.AsNoTracking().FirstOrDefaultAsync(ev => ev.Email == dto.Email);
-        if (events != null)
-            return BadRequest("The new email is already in use");
+        // var events = await _context.Events.AsNoTracking().FirstOrDefaultAsync(ev => ev.Email == dto.Email);
+        // if (events != null)
+        //     return BadRequest("The new email is already in use");
 
-        if (string.IsNullOrWhiteSpace(dto.Email) || dto.Email.Length > 256)
-            return BadRequest("Email is required and must be <= 256 chars.");
-        if (string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length > 256)
-            return BadRequest("Password is required and must be <= 256 chars.");
-        if (string.IsNullOrWhiteSpace(dto.Name) || dto.Name.Length > 256)
-            return BadRequest("Name is required and must be <= 256 chars.");
-        if (string.IsNullOrWhiteSpace(dto.VenueName) || dto.VenueName.Length > 256)
-            return BadRequest("VenueName is required and must be <= 20 chars.");
-        if (dto.EndAt <= dto.StartAt)
-            return BadRequest("The end of the event must be after the start.");
+        // if (string.IsNullOrWhiteSpace(dto.Email) || dto.Email.Length > 256)
+        //     return BadRequest("Email is required and must be <= 256 chars.");
+        // if (string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length > 256)
+        //     return BadRequest("Password is required and must be <= 256 chars.");
+        // if (string.IsNullOrWhiteSpace(dto.Name) || dto.Name.Length > 256)
+        //     return BadRequest("Name is required and must be <= 256 chars.");
+        // if (string.IsNullOrWhiteSpace(dto.VenueName) || dto.VenueName.Length > 256)
+        //     return BadRequest("VenueName is required and must be <= 20 chars.");
+        // if (dto.EndAt <= dto.StartAt)
+        //     return BadRequest("The end of the event must be after the start.");
+
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
 
         ev.Email = dto.Email;
         ev.Password = dto.Password;
@@ -138,30 +148,15 @@ public class AdminsController : ControllerBase
     [HttpPost("add_client")]
     public async Task<IActionResult> CreateClient([FromBody] ClientCreateDto dto)
     {
-
-        var existingClient = await _context.Clients
-            .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Email == dto.Email);
-
-        if (existingClient != null)
-            return Conflict("Email is already in use.");
-
-        if (dto.Email.Length > 256)
-            return BadRequest("Email must not exceed 256 characters.");
-        if (dto.Name.Length > 256)
-            return BadRequest("Name must not exceed 256 characters.");
-        if (dto.Password.Length > 256)
-            return BadRequest("Password must not exceed 256 characters.");
-
-        if (!int.TryParse(dto.Age, out var parsedAge))
-            return BadRequest("Age must be a valid integer");
+        if(!ModelState.IsValid)
+            return BadRequest(ModelState);
 
         var client = new Client
         {
             Name = dto.Name,
             Email = dto.Email,
             Password = dto.Password,
-            Age = parsedAge
+            Age = dto.Age
         };
 
         _context.Clients.Add(client);
@@ -187,12 +182,6 @@ public class AdminsController : ControllerBase
     [HttpPost("add_admin")]
     public async Task<IActionResult> CreateAdmin([FromBody] AdminCreateDto dto)
     {
-        var existingAdmin = await _context.Admins
-            .AsNoTracking()
-            .FirstOrDefaultAsync(a => a.Email == dto.Email);
-        if (existingAdmin != null)
-            return Conflict("Email is already in use.");
-
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
 
@@ -297,8 +286,10 @@ public class AdminsController : ControllerBase
         if (ticket.ClosedById != null)
             return BadRequest(new { message = "Ticket already closed." });
 
-        if (dto.CloseMessage.Length > 1000)
-            return BadRequest("The closing message must not exceed 1000 characteres");
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
 
         ticket.ClosedById = adminId;
         ticket.ClosedAt = DateTime.Now;
