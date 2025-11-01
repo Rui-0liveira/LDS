@@ -51,7 +51,6 @@ public class ClientsController : ControllerBase
 
         var events = eventsEntities.Select(e => new
         {
-            e.Id,
             e.Name,
             e.VenueName,
             e.StartAt,
@@ -176,29 +175,9 @@ public class ClientsController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] ClientCreateDto dto)
     {
-        var existingClient = await _context.Clients
-            .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Email == dto.Email);
-
-        if (existingClient != null)
-            return Conflict("Email is already in use.");
-
-        if (dto.Email.Length > 25)
+        if (!ModelState.IsValid)
         {
-            return BadRequest("Email must not exceed 25 characters.");
-        }
-        if (dto.Name.Length > 50)
-        {
-            return BadRequest("Name must not exceed 50 characters.");
-        }
-        if (dto.Password.Length > 25)
-        {
-            return BadRequest("Password must not exceed 25 characters.");
-        }
-
-        if (!int.TryParse(dto.Age, out var parsedAge))
-        {
-            return BadRequest("Age must be a valid integer.");
+            return BadRequest(ModelState);
         }
 
         var client = new Client
@@ -206,7 +185,7 @@ public class ClientsController : ControllerBase
             Id = Guid.NewGuid(),
             Name = dto.Name,
             Email = dto.Email,
-            Age = parsedAge,
+            Age = dto.Age,
             Password = dto.Password
         };
 
@@ -224,14 +203,16 @@ public class ClientsController : ControllerBase
     }
 
     [HttpPost("{clientId}/open_ticket")]
-    public async Task<IActionResult> OpenTicket([FromRoute] Guid clientId, [FromBody] TicketCretateDto dto)
+    public async Task<IActionResult> OpenTicket([FromRoute] Guid clientId, [FromBody] TicketCreateDto dto)
     {
         var client = await _context.Clients.FirstOrDefaultAsync(c => c.Id == clientId);
         if (client == null)
             return NotFound();
 
-        if (dto.OpenMessage.Length > 250)
-            return BadRequest("The opnening message must not exceed 250 characteres");
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
 
         var ticket = new Ticket
         {
@@ -240,7 +221,7 @@ public class ClientsController : ControllerBase
             CreatedAt = DateTime.Now,
             OpenMessage = dto.OpenMessage,
             TicketType = dto.TicketType,
-            CreatedById = dto.CreatedById
+            CreatedById = clientId
         };
 
         if(ticket.TicketType == TicketTypeEnum.EVENT)
@@ -330,9 +311,9 @@ public class ClientsController : ControllerBase
             return BadRequest("This client alright reviewed this stand");
         }
 
-        if(dto.Score < 0 || dto.Score > 5)
+        if (!ModelState.IsValid)
         {
-            return BadRequest("The score must be between 0 and 5");
+            return BadRequest(ModelState);
         }
 
         var rating = new Rating

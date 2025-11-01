@@ -53,28 +53,35 @@ public class StandsController : ControllerBase
         if (stand == null)
             return NotFound();
 
-        if (dto.Email != null && dto.Email.Length > 25)
-            return BadRequest("Email must not exceed 25 characters.");
-        if (dto.Name != null && dto.Name.Length > 50)
-            return BadRequest("Name must not exceed 50 characters.");
-        if (dto.Password != null && dto.Password.Length > 25)
-            return BadRequest("Password must not exceed 25 characters.");
+        // var validateemail = await _context.Stands.AsNoTracking().FirstOrDefaultAsync(st => st.Email == dto.Email);
+        // if (validateemail != null)
+        //     return BadRequest("The new email is already in use");
 
-        if (!string.IsNullOrEmpty(dto.Email) && dto.Email != stand.Email)
+        // if (dto.Email != null && dto.Email.Length > 256)
+        //     return BadRequest("Email must not exceed 256 characters.");
+        // if (dto.Name != null && dto.Name.Length > 256)
+        //     return BadRequest("Name must not exceed 256 characters.");
+        // if (dto.Password != null && dto.Password.Length > 256)
+        //     return BadRequest("Password must not exceed 256 characters.");
+
+        // if (!string.IsNullOrEmpty(dto.Email) && dto.Email != stand.Email)
+        // {
+        //     var existing = await _context.Stands.AsNoTracking()
+        //         .FirstOrDefaultAsync(s => s.EventId == stand.EventId && s.Email == dto.Email);
+        //     if (existing != null)
+        //         return Conflict("Email is already in use for this event.");
+        //     stand.Email = dto.Email;
+        // }
+
+        if (!ModelState.IsValid)
         {
-            var existing = await _context.Stands.AsNoTracking()
-                .FirstOrDefaultAsync(s => s.EventId == stand.EventId && s.Email == dto.Email);
-            if (existing != null)
-                return Conflict("Email is already in use for this event.");
-            stand.Email = dto.Email;
+            return BadRequest(ModelState);
         }
 
         if (!string.IsNullOrEmpty(dto.Name))
             stand.Name = dto.Name;
-
         if (!string.IsNullOrEmpty(dto.Password))
             stand.Password = dto.Password;
-
         if (dto.Type.HasValue)
             stand.Type = dto.Type.Value;
 
@@ -98,15 +105,20 @@ public class StandsController : ControllerBase
         if (stand == null)
             return NotFound();
 
-        if (dto.Name.Length > 50)
-            return BadRequest("Name must not exceed 50 characters.");
-        if (dto.Description.Length > 100)
-            return BadRequest("Description must not exceed 100 characters.");
+        // if (dto.Name.Length > 256)
+        //     return BadRequest("Name must not exceed 256 characters.");
+        // if (dto.Description.Length > 1000)
+        //     return BadRequest("Description must not exceed 1000 characters.");
 
-        var existing = await _context.Products.AsNoTracking()
-            .FirstOrDefaultAsync(p => p.StandId == standId && p.Name == dto.Name);
-        if (existing != null)
-            return Conflict("A product with that name already exists for this stand.");
+        // var existing = await _context.Products.AsNoTracking()
+        //     .FirstOrDefaultAsync(p => p.StandId == standId && p.Name == dto.Name);
+        // if (existing != null)
+        //     return Conflict("A product with that name already exists for this stand.");
+
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
 
         var product = new Product
         {
@@ -114,7 +126,7 @@ public class StandsController : ControllerBase
             Name = dto.Name,
             Description = dto.Description,
             Price = dto.Price,
-            IsActive = dto.IsActive,
+            IsActive = true,
             ProductType = dto.ProductType,
             StandId = standId
         };
@@ -211,19 +223,25 @@ public class StandsController : ControllerBase
     [HttpPost("{standId}/open_close")]
     public async Task<IActionResult> OpenOrCloseBody([FromRoute] Guid standId, [FromBody] StandUpdateStatusDto dto)
     {
-        if (dto is null) return BadRequest("Body inválido.");
-        if (dto.Status is not StandStatusEnum.OPEN and not StandStatusEnum.CLOSED)
-            return BadRequest("Apenas OPEN e CLOSED são permitidos neste endpoint.");
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
 
         return await ChangeStandStatusAsync(standId, dto.Status);
     }
 
-    [HttpPost("{orderId}/change_status")]
-    public async Task<IActionResult> ChangeOrderStatus([FromRoute] Guid orderId, [FromBody] ChangeOrderStatusDto dto)
+    [HttpPost("{standId}/change_status/{orderId}")]
+    public async Task<IActionResult> ChangeOrderStatus([FromRoute] Guid standId ,[FromRoute] Guid orderId, [FromBody] ChangeOrderStatusDto dto)
     {
-        var order = await _context.Orders.FirstOrDefaultAsync(o => o.Id == orderId);
+        var order = await _context.Orders.FirstOrDefaultAsync(o => o.Id == orderId && o.StandId == standId);
         if (order == null)
-            return NotFound("Order not found");
+            return NotFound("Order not found in this stand");
+
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
 
         order.Status = dto.Status;
         await _context.SaveChangesAsync();
@@ -248,8 +266,10 @@ public class StandsController : ControllerBase
         if (!stand)
             return NotFound("Stand not found");
 
-        if (dto.Text.Length > 250)
-            return BadRequest("The post text must not exceed 250 characters");
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
 
         var post = new FeedPost
         {
@@ -272,17 +292,19 @@ public class StandsController : ControllerBase
         if (!stand)
             return NotFound("Stand not found");
 
-    var post = await _context.FeedPosts.FirstOrDefaultAsync(fp => fp.Id == postId && fp.StandId == standId);
+        var post = await _context.FeedPosts.FirstOrDefaultAsync(fp => fp.Id == postId && fp.StandId == standId);
         if (post == null)
-            return NotFound("Post not found");
+            return NotFound("Post not found in this stand");
 
-        if (dto.Text.Length > 250)
-            return BadRequest("The post text must not exceed 250 characteres");
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
 
         if (!string.IsNullOrEmpty(dto.Text))
             post.Text = dto.Text;
 
-    post.CreatedAt = DateTime.UtcNow;
+        post.CreatedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync();
 
