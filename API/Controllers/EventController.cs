@@ -114,4 +114,36 @@ public class EventsController : ControllerBase
     }
 
     private static double ToRadians(double deg) => deg * (Math.PI / 180);
+
+
+    [HttpPost("{eventId}/close_ticket_of_event/{ticketId}")]
+    public async Task<IActionResult>CloseTicketOfEvent([FromRoute] Guid eventId, [FromRoute] Guid ticketId, [FromBody] TicketCloseDto dto)
+    {
+        var events = await _context.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Id == eventId);
+        if (events == null)
+            return BadRequest("Event not found");
+
+        var ticket = await _context.Tickets.AsNoTracking()
+            .Where(t => t.Id == ticketId && t.ClosedById == eventId)
+            .FirstOrDefaultAsync();
+
+        if (ticket == null)
+            return BadRequest("Ticket not found");
+
+        if (ticket.ClosedAt != null)
+            return BadRequest(new { message = "Ticket already closed." });
+        
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        ticket.ClosedAt = DateTime.UtcNow;
+        ticket.CloseMessage = dto.CloseMessage;
+
+        _context.Tickets.Update(ticket);
+        await _context.SaveChangesAsync();
+
+        return Ok();
+    }
 }

@@ -283,7 +283,7 @@ public class AdminsController : ControllerBase
         if (ticket == null)
             return NotFound();
 
-        if (ticket.ClosedById != null)
+        if (ticket.ClosedAt != null)
             return BadRequest(new { message = "Ticket already closed." });
 
         if (!ModelState.IsValid)
