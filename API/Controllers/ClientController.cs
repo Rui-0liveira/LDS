@@ -94,83 +94,7 @@ public class ClientsController : ControllerBase
         return Ok(stands);
     }
 
-    // POST: api/clients/create_order
-    // Create an order as a client; validates client is inside event geofence before creating
-    [HttpPost("create_order")]
-    public async Task<IActionResult> CreateOrder([FromBody] OrderCreateDto dto)
-    {
-        // basic existence checks
-        var client = await _context.Clients.FindAsync(dto.ClientId);
-        if (client == null) return NotFound(new { message = "Client not found." });
 
-        var ev = await _context.Events.Include(e => e.Geofence).FirstOrDefaultAsync(e => e.Id == dto.EventId);
-        if (ev == null) return NotFound(new { message = "Event not found." });
-
-        // geofence validation
-        var distanceMeters = HaversineDistanceMeters(ev.Geofence.Center.Lat, ev.Geofence.Center.Lng, dto.ClientLat, dto.ClientLng);
-        if (distanceMeters > ev.Geofence.RadiusMeters)
-            return BadRequest(new { message = "Client is outside the event geofence." });
-
-        // determine stand: if provided use it, otherwise infer from first product
-        Guid standId = Guid.Empty;
-        if (dto.StandId.HasValue)
-        {
-            var stand = await _context.Stands.FindAsync(dto.StandId.Value);
-            if (stand == null) return NotFound(new { message = "Stand not found." });
-            standId = stand.Id;
-        }
-
-        var order = new Order
-        {
-            Id = Guid.NewGuid(),
-            ClientId = dto.ClientId,
-            EventId = dto.EventId,
-            StandId = standId,
-            PlacedAt = DateTime.UtcNow,
-            Status = OrderStatusEnum.ONGOING,
-            PickupCode = new Random().Next(100000, 999999).ToString()
-        };
-
-        float total = 0f;
-        foreach (var it in dto.Items)
-        {
-            var product = await _context.Products.FindAsync(it.ProductId);
-            if (product == null) return NotFound(new { message = $"Product {it.ProductId} not found." });
-            if (!product.IsActive) return BadRequest(new { message = $"Product {product.Name} is not active." });
-            if (standId == Guid.Empty) standId = product.StandId;
-
-            var lineTotal = product.Price * it.Quantity;
-            total += lineTotal;
-
-            order.Items.Add(new OrderItem { Order = order, ProductId = product.Id, Quantity = it.Quantity, LineTotal = lineTotal });
-        }
-
-        if (order.StandId == Guid.Empty) order.StandId = standId;
-        order.TotalAmount = total;
-
-        _context.Orders.Add(order);
-        await _context.SaveChangesAsync();
-
-        // simple QR payload: JSON with order id and pickup code, encoded as base64
-        var qrObj = new { OrderId = order.Id, PickupCode = order.PickupCode };
-        var qrJson = System.Text.Json.JsonSerializer.Serialize(qrObj);
-        var qrBase64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(qrJson));
-
-        var result = new { order.Id, order.PickupCode, Qr = qrBase64 };
-        var uri = $"/api/clients/orders/{order.Id}";
-        return Created(uri, result);
-    }
-
-    private static double HaversineDistanceMeters(double lat1, double lon1, double lat2, double lon2)
-    {
-        static double ToRad(double deg) => deg * Math.PI / 180.0;
-        var R = 6371000.0; // earth metres
-        var dLat = ToRad(lat2 - lat1);
-        var dLon = ToRad(lon2 - lon1);
-        var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) + Math.Cos(ToRad(lat1)) * Math.Cos(ToRad(lat2)) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
-        var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
-        return R * c;
-    }
 
     // POST: api/clients/register
     [HttpPost("register")]
@@ -243,7 +167,7 @@ public class ClientsController : ControllerBase
             CreatedById = dto.CreatedById
         };
 
-        if(ticket.TicketType == TicketTypeEnum.EVENT)
+        if (ticket.TicketType == TicketTypeEnum.EVENT)
         {
             ticket.ClosedById = dto.ClosedById;
         }
@@ -330,7 +254,7 @@ public class ClientsController : ControllerBase
             return BadRequest("This client alright reviewed this stand");
         }
 
-        if(dto.Score < 0 || dto.Score > 5)
+        if (dto.Score < 0 || dto.Score > 5)
         {
             return BadRequest("The score must be between 0 and 5");
         }
@@ -425,4 +349,112 @@ public class ClientsController : ControllerBase
 
         return Ok(order);
     }
+
+    // POST: api/clients/create_order
+    [HttpPost("create_order")]
+    public async Task<IActionResult> CreateOrder([FromBody] OrderCreateDto dto)
+    {
+        if (dto == null || dto.Items == null || dto.Items.Length == 0)
+            return BadRequest("Order must contain at least one item.");
+
+        var client = await _context.Clients.FirstOrDefaultAsync(c => c.Id == dto.ClientId);
+        if (client == null)
+            return NotFound("Client not found.");
+
+        var ev = await _context.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Id == dto.EventId);
+        if (ev == null)
+            return NotFound("Event not found.");
+
+        // Check geofence
+        double distanceMeters = HaversineDistanceMeters(dto.ClientLat, dto.ClientLng, ev.Geofence.Center.Lat, ev.Geofence.Center.Lng);
+        if (distanceMeters > ev.Geofence.RadiusMeters)
+            return BadRequest("Client is outside the event geofence.");
+
+        var productIds = dto.Items.Select(i => i.ProductId).ToList();
+        var products = await _context.Products
+            .Where(p => productIds.Contains(p.Id))
+            .Include(p => p.Stand)
+            .ToListAsync();
+
+        if (products.Count == 0)
+            return NotFound("No products found for the provided ids.");
+
+        var distinctStands = products.Select(p => p.StandId).Distinct().ToList();
+        if (distinctStands.Count > 1)
+            return BadRequest("All products in an order must belong to the same stand.");
+
+        var standId = distinctStands.First();
+        var stand = products.First().Stand;
+        if (stand == null)
+            return NotFound("Stand not found for the products.");
+
+        // Build items from dto (use provided quantities)
+        var items = new List<OrderItem>();
+        float totalAmount = 0f;
+        foreach (var itemDto in dto.Items)
+        {
+            var prod = products.FirstOrDefault(p => p.Id == itemDto.ProductId);
+            if (prod == null)
+                return NotFound($"Product {itemDto.ProductId} not found.");
+
+            var qty = itemDto.Quantity <= 0 ? 1 : itemDto.Quantity;
+            var lineTotal = prod.Price * qty;
+            totalAmount += lineTotal;
+            items.Add(new OrderItem
+            {
+                ProductId = prod.Id,
+                Quantity = qty,
+                LineTotal = lineTotal
+            });
+        }
+
+        // Generate 6-digit pickup code (numeric)
+        var rng = new Random();
+        var pickupCode = rng.Next(0, 1000000).ToString("D6");
+
+        var order = new Order
+        {
+            Id = Guid.NewGuid(),
+            ClientId = dto.ClientId,
+            StandId = standId,
+            EventId = dto.EventId,
+            PlacedAt = DateTime.UtcNow,
+            Status = OrderStatusEnum.ONGOING,
+            PickupCode = pickupCode,
+            TotalAmount = totalAmount,
+            Items = items
+        };
+
+        foreach (var it in order.Items)
+        {
+            it.OrderId = order.Id;
+            it.Order = order;
+        }
+
+        _context.Orders.Add(order);
+        await _context.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetOrderDetails), new { clientId = order.ClientId, orderId = order.Id }, new
+        {
+            order.Id,
+            order.PickupCode,
+            order.Status,
+            order.PlacedAt,
+            order.TotalAmount,
+            StandName = stand.Name,
+            Items = order.Items.Select(i => new { i.ProductId, i.Quantity, i.LineTotal }).ToList()
+        });
+    }
+
+    private static double HaversineDistanceMeters(double lat1, double lon1, double lat2, double lon2)
+    {
+        double R = 6371000; // Earth radius in meters
+        double dLat = ToRadians(lat2 - lat1);
+        double dLon = ToRadians(lon2 - lon1);
+        double a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) + Math.Cos(ToRadians(lat1)) * Math.Cos(ToRadians(lat2)) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+        double c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+        return R * c;
+    }
+
+    private static double ToRadians(double deg) => deg * (Math.PI / 180.0);
 }
