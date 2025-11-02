@@ -51,27 +51,7 @@ public class StandsController : ControllerBase
     {
         var stand = await _context.Stands.Include(s => s.Event).FirstOrDefaultAsync(s => s.Id == standId);
         if (stand == null)
-            return NotFound();
-
-        // var validateemail = await _context.Stands.AsNoTracking().FirstOrDefaultAsync(st => st.Email == dto.Email);
-        // if (validateemail != null)
-        //     return BadRequest("The new email is already in use");
-
-        // if (dto.Email != null && dto.Email.Length > 256)
-        //     return BadRequest("Email must not exceed 256 characters.");
-        // if (dto.Name != null && dto.Name.Length > 256)
-        //     return BadRequest("Name must not exceed 256 characters.");
-        // if (dto.Password != null && dto.Password.Length > 256)
-        //     return BadRequest("Password must not exceed 256 characters.");
-
-        // if (!string.IsNullOrEmpty(dto.Email) && dto.Email != stand.Email)
-        // {
-        //     var existing = await _context.Stands.AsNoTracking()
-        //         .FirstOrDefaultAsync(s => s.EventId == stand.EventId && s.Email == dto.Email);
-        //     if (existing != null)
-        //         return Conflict("Email is already in use for this event.");
-        //     stand.Email = dto.Email;
-        // }
+            return NotFound("Stand not found");
 
         if (!ModelState.IsValid)
         {
@@ -84,6 +64,8 @@ public class StandsController : ControllerBase
             stand.Password = dto.Password;
         if (dto.Type.HasValue)
             stand.Type = dto.Type.Value;
+        if (!string.IsNullOrEmpty(dto.Email))
+            stand.Email = dto.Email;
 
         await _context.SaveChangesAsync();
 
@@ -104,16 +86,6 @@ public class StandsController : ControllerBase
         var stand = await _context.Stands.FirstOrDefaultAsync(s => s.Id == standId);
         if (stand == null)
             return NotFound();
-
-        // if (dto.Name.Length > 256)
-        //     return BadRequest("Name must not exceed 256 characters.");
-        // if (dto.Description.Length > 1000)
-        //     return BadRequest("Description must not exceed 1000 characters.");
-
-        // var existing = await _context.Products.AsNoTracking()
-        //     .FirstOrDefaultAsync(p => p.StandId == standId && p.Name == dto.Name);
-        // if (existing != null)
-        //     return Conflict("A product with that name already exists for this stand.");
 
         if (!ModelState.IsValid)
         {

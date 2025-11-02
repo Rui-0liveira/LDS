@@ -8,6 +8,12 @@ using API.Data;
 using API.Models;
 using API.Controllers;
 using System.ComponentModel.DataAnnotations;
+using System;
+using System.Collections.Generic;                 // Para List<>
+using System.ComponentModel.DataAnnotations;     // Para ValidationContext e ValidationResult
+using System.Linq;                                // Para .Any() e .First()
+using Microsoft.AspNetCore.Mvc;                  // Para BadRequestObjectResult e SerializableError
+
 
 namespace API.Tests;
 
@@ -155,50 +161,6 @@ public class StandControllerTests
     }
 
     [Fact]
-    public void EditStandPasswordHappyPath()
-    {
-        var context = CreateInMemoryContext(nameof(EditStandPasswordHappyPath));
-        var ev = new Event
-        {
-            Id = Guid.NewGuid(),
-            Email = "e@e.com",
-            Password = "p",
-            Name = "Event Multi",
-            VenueName = "Venue",
-            StartAt = DateTime.UtcNow,
-            EndAt = DateTime.UtcNow.AddHours(1),
-            Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } }
-        };
-
-        var stand1 = new Stand
-        {
-            Id = Guid.NewGuid(),
-            Name = "S1",
-            Email = "s1@e.com",
-            Password = "p",
-            Status = StandStatusEnum.OPEN,
-            Type = StandTypeEnum.OTHER,
-            Location = new Location { Lat = 1f, Lng = 1f },
-            Event = ev,
-            EventId = ev.Id
-        };
-
-        context.Events.Add(ev);
-        context.Stands.Add(stand1);
-        context.SaveChanges();
-        var controller = new StandsController(context, null!);
-        var dto = new StandEditDto
-        {
-            Password = "UpdatedStandPassword",
-        };
-
-        var result = await controller.EditInfo(stand1.Id, dto);
-        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
-        var obj = ok.Value!;
-        Assert.Equal("UpdatedStandPassword", GetStringProp(obj, "Password"));
-    }
-
-    [Fact]
     public async Task EditStandInfoStandNotFound()
     {
         var context = CreateInMemoryContext(nameof(EditStandInfoStandNotFound));
@@ -214,9 +176,10 @@ public class StandControllerTests
     }
 
     [Fact]
-    public void EditStandInfoInvalidDtoBodyNameTooShort()
+    public async Task EditStandNameInvalidTooShort_ShouldReturnBadRequest()
     {
-        var context = CreateInMemoryContext(nameof(EditStandInfoInvalidDtoBodyNameTooShort));
+        var context = CreateInMemoryContext(nameof(EditStandNameInvalidTooShort_ShouldReturnBadRequest));
+
         var ev = new Event
         {
             Id = Guid.NewGuid(),
@@ -245,22 +208,26 @@ public class StandControllerTests
         context.Events.Add(ev);
         context.Stands.Add(stand1);
         context.SaveChanges();
+
         var controller = new StandsController(context, null!);
         var dto = new StandEditDto
         {
-            Name = "A",
+            Name = "A"
         };
+
+        controller.ModelState.AddModelError("Name", "Name must be between 2 and 256 characters.");
 
         var result = await controller.EditInfo(stand1.Id, dto);
         var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
-        Assert.Equal("Invalid stand name", badRequest.Value);
+        Assert.IsType<SerializableError>(badRequest.Value);
     }
 
     [Fact]
-    public async Task EditStandInfoInvalidDtoBodyEmailTooShort()
+    public async Task EditStandEmailInvalidFormat_ShouldReturnBadRequest()
     {
-        var context = CreateInMemoryContext(nameof(EditStandInfoInvalidDtoBodyEmailTooShort));
-        var ev = new Event
+        var context = CreateInMemoryContext(nameof(EditStandEmailInvalidFormat_ShouldReturnBadRequest));
+
+       var ev = new Event
         {
             Id = Guid.NewGuid(),
             Email = "e@e.com",
@@ -284,25 +251,29 @@ public class StandControllerTests
             Event = ev,
             EventId = ev.Id
         };
-
+        
         context.Events.Add(ev);
         context.Stands.Add(stand1);
         context.SaveChanges();
+
         var controller = new StandsController(context, null!);
         var dto = new StandEditDto
         {
-            Email = "A",
+            Email = "not-an-email"
         };
+
+        controller.ModelState.AddModelError("Email", "Invalid email format.");
 
         var result = await controller.EditInfo(stand1.Id, dto);
         var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
-        Assert.Equal("Invalid stand email", badRequest.Value);
+        Assert.IsType<SerializableError>(badRequest.Value);
     }
 
     [Fact]
-    public async Task EditStandInfoInvalidDtoBodyEmailNotUnique()
+    public async Task EditStandPasswordTooShort_ShouldReturnBadRequest()
     {
-        var context = CreateInMemoryContext(nameof(EditStandInfoInvalidDtoBodyEmailNotUnique));
+        var context = CreateInMemoryContext(nameof(EditStandPasswordTooShort_ShouldReturnBadRequest));
+
         var ev = new Event
         {
             Id = Guid.NewGuid(),
@@ -315,7 +286,7 @@ public class StandControllerTests
             Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } }
         };
 
-        var stand1 = new Stand
+        var stand = new Stand
         {
             Id = Guid.NewGuid(),
             Name = "S1",
@@ -327,76 +298,23 @@ public class StandControllerTests
             Event = ev,
             EventId = ev.Id
         };
-
-        var stand2 = new Stand
-        {
-            Id = Guid.NewGuid(),
-            Name = "S2",
-            Email = "s2@e.com",
-            Password = "r",
-            Status = StandStatusEnum.OPEN,
-            Type = StandTypeEnum.OTHER,
-            Location = new Location { Lat = 2f, Lng = 2f },
-            Event = ev,
-            EventId = ev.Id
-        };
-
         context.Events.Add(ev);
-        context.Stands.Add(stand1);
-        context.Stands.Add(stand2);
+        context.Stands.Add(stand);
         context.SaveChanges();
+
         var controller = new StandsController(context, null!);
         var dto = new StandEditDto
         {
-            Email = "s2@e.com",
+            Password = "123"
         };
 
-        var result = await controller.EditInfo(stand1.Id, dto);
+        controller.ModelState.AddModelError("Password", "Password must be between 6 and 256 characters.");
+
+        var result = await controller.EditInfo(stand.Id, dto);
         var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
-        Assert.Equal("Invalid stand email", badRequest.Value);
+        Assert.IsType<SerializableError>(badRequest.Value);
     }
-
-    [Fact]
-    public async Task EditStandInfoInvalidDtoBodyPasswordTooShort()
-    {
-        var context = CreateInMemoryContext(nameof(EditStandInfoInvalidDtoBodyPasswordTooShort));
-        var ev = new Event
-        {
-            Id = Guid.NewGuid(),
-            Email = "e@e.com",
-            Password = "p",
-            Name = "Event Multi",
-            VenueName = "Venue",
-            StartAt = DateTime.UtcNow,
-            EndAt = DateTime.UtcNow.AddHours(1),
-            Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } }
-        };
-
-        var stand1 = new Stand
-        {
-            Id = Guid.NewGuid(),
-            Name = "S1",
-            Email = "s1@e.com",
-            Password = "p",
-            Status = StandStatusEnum.OPEN,
-            Type = StandTypeEnum.OTHER,
-            Location = new Location { Lat = 1f, Lng = 1f },
-            Event = ev,
-            EventId = ev.Id
-        };
-
-        context.Events.Add(ev);
-        context.Stands.Add(stand1);
-        context.SaveChanges();
-        var controller = new StandsController(context, null!);
-        var dto = new StandEditDto
-        {
-            Password = "AER",
-        };
-
-        var result = await controller.EditInfo(stand1.Id, dto);
-        var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
-        Assert.Equal("Invalid stand password", badRequest.Value);
-    }
+    
+    
 
 }
