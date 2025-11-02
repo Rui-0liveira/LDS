@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using API.Data;
 using API.Models;
 using API.Hubs;
+using API.Controllers.DTO;
 using Microsoft.AspNetCore.SignalR;
 
 
@@ -24,7 +25,7 @@ public class StandsController : ControllerBase
     // Backwards-compatible constructor for tests or simple construction where hub notifications are not needed
     public StandsController(AppDbContext context) : this(context, new API.Hubs.NoopHubContext<NotificationsHub>()) { }
 
-//------------------------Endpoints---------------------------
+    //------------------------Endpoints---------------------------
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
@@ -191,7 +192,7 @@ public class StandsController : ControllerBase
 
         if (product == null)
             return NotFound("Product not found");
-        
+
         return Ok(product);
     }
 
@@ -232,7 +233,7 @@ public class StandsController : ControllerBase
     }
 
     [HttpPost("{standId}/change_status/{orderId}")]
-    public async Task<IActionResult> ChangeOrderStatus([FromRoute] Guid standId ,[FromRoute] Guid orderId, [FromBody] ChangeOrderStatusDto dto)
+    public async Task<IActionResult> ChangeOrderStatus([FromRoute] Guid standId, [FromRoute] Guid orderId, [FromBody] ChangeOrderStatusDto dto)
     {
         var order = await _context.Orders.FirstOrDefaultAsync(o => o.Id == orderId && o.StandId == standId);
         if (order == null)
@@ -255,6 +256,45 @@ public class StandsController : ControllerBase
         });
 
         Console.WriteLine($"[NOTIFICAÇÃO] Pedido #{order.Id} mudou para {order.Status}");
+
+        return Ok(order);
+    }
+
+    [HttpPost("{standId}/validate_pickup")]
+    public async Task<IActionResult> ValidatePickupCode([FromRoute] Guid standId, [FromBody] StandValidatePickupDto dto)
+    {
+        var order = await _context.Orders
+            .Include(o => o.Payment)
+            .FirstOrDefaultAsync(o => o.Id == dto.OrderId && o.StandId == standId);
+
+        if (order == null)
+            return NotFound("Order not found in this stand");
+
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        if (order.PickupCode != dto.PickupCode)
+            return BadRequest("Invalid pickup code");
+
+        if (order.Status == OrderStatusEnum.DELIVERED)
+            return BadRequest("Order already delivered");
+
+        // mark delivered and clear queue info
+        order.Status = OrderStatusEnum.DELIVERED;
+        order.QueuePosition = null;
+        order.EtaMinutes = null;
+
+        await _context.SaveChangesAsync();
+
+        await _hubContext.Clients.All.SendAsync("ReceiveNotification", new
+        {
+            orderId = order.Id,
+            newStatus = order.Status.ToString(),
+            message = $"O pedido #{order.Id} foi entregue/levantado",
+            timestamp = DateTime.UtcNow
+        });
+
+       // Console.WriteLine($"[NOTIFICAÇÃO] Pedido #{order.Id} foi entregue/levantado");
 
         return Ok(order);
     }
@@ -348,7 +388,7 @@ public class StandsController : ControllerBase
 
         return Ok(posts);
     }
-    
-    
+
+
 
 }
