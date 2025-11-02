@@ -180,15 +180,6 @@ public class ClientsController : ControllerBase
             return BadRequest(ModelState);
         }
 
-        var emailExists = await _context.Clients.AnyAsync(c => c.Email == dto.Email) ||
-                          await _context.Stands.AnyAsync(s => s.Email == dto.Email) ||
-                          await _context.Admins.AnyAsync(a => a.Email == dto.Email) ||
-                          await _context.Events.AnyAsync(e => e.Email == dto.Email);
-        if (emailExists)
-        {
-            return BadRequest("Email already in use.");
-        }
-
         using var sha256 = System.Security.Cryptography.SHA256.Create();
         var bytes = System.Text.Encoding.UTF8.GetBytes(dto.Password);
         var hashBytes = sha256.ComputeHash(bytes);

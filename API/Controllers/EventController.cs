@@ -70,12 +70,17 @@ public class EventsController : ControllerBase
             return BadRequest(ModelState);
         }
 
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        var bytes = System.Text.Encoding.UTF8.GetBytes(dto.Password);
+        var hashBytes = sha256.ComputeHash(bytes);
+        var hashedPassword = BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
+
         var stand = new Stand
         {
             Id =  Guid.NewGuid(),
             Name = dto.Name,
             Email = dto.Email,
-            Password = dto.Password,
+            Password = hashedPassword,
             Status = StandStatusEnum.CLOSED,
             Type = dto.Type,
             Location = new Location { Lat = dto.Location_Lat, Lng = dto.Location_Lng },
