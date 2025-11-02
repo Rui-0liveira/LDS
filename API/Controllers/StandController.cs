@@ -389,6 +389,25 @@ public class StandsController : ControllerBase
         return Ok(posts);
     }
 
+    [HttpGet("{standId}/list_all_stand_ratings")]
+    public async Task<IActionResult> ListAllStandRatings([FromRoute] Guid standId)
+    {
+        var stand = await _context.Stands.FirstOrDefaultAsync(s => s.Id == standId);
+        if (stand == null)
+            return NotFound("Stand not found");
 
+        var ratings = await _context.Ratings.AsNoTracking()
+            .Where(r => r.StandId == standId)
+            .Select(r => new
+            {
+                r.Score,
+                r.Body
+            }).ToListAsync();
+
+        if (ratings.Count == 0)
+            return NotFound("Ratings not found");
+        
+        return Ok(ratings);
+    }
 
 }

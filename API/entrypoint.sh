@@ -7,6 +7,9 @@ set -euo pipefail
 : "${RETRIES:=60}"
 : "${SLEEP:=2}"
 
+export Stripe__SecretKey="sk_test_51NE7lEL2Px3rKgrlhxonCPZ1wMMyZk5j3Ch7qJRopjWsBHuy6HQU9NCnxwWiwJ44BiaR3Mh1BDAxss2EeatNWnoW00lHsMlR71"
+
+
 echo "Waiting for database at ${DB_HOST}:${DB_PORT}..."
 
 i=0
