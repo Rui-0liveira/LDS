@@ -125,7 +125,7 @@ public class StandControllerTests
     [Fact]
     public void EditStandNameHappyPath()
     {
-        var context = CreateInMemoryContext(nameof(GetAll_ReturnsMultipleStands));
+        var context = CreateInMemoryContext(nameof(EditStandNameHappyPath));
 
         var ev = new Event
         {
@@ -156,7 +156,7 @@ public class StandControllerTests
         context.Stands.Add(stand1);
         context.SaveChanges();
         var controller = new StandsController(context, null!);
-        var dto = new StandEditInfoDto
+        var dto = new StandEditDto
         {
             Name = "Updated Stand Name",
         };
@@ -170,7 +170,7 @@ public class StandControllerTests
     [Fact]
     public void EditStandEmailHappyPath()
     {
-        var context = CreateInMemoryContext(nameof(GetAll_ReturnsMultipleStands));
+        var context = CreateInMemoryContext(nameof(EditStandEmailHappyPath));
         var ev = new Event
         {
             Id = Guid.NewGuid(),
@@ -200,7 +200,7 @@ public class StandControllerTests
         context.Stands.Add(stand1);
         context.SaveChanges();
         var controller = new StandsController(context, null!);
-        var dto = new StandEditInfoDto
+        var dto = new StandEditDto
         {
             Email = "Updated Stand Email",
         };
@@ -214,7 +214,7 @@ public class StandControllerTests
     [Fact]
     public void EditStandPasswordHappyPath()
     {
-        var context = CreateInMemoryContext(nameof(GetAll_ReturnsMultipleStands));
+        var context = CreateInMemoryContext(nameof(EditStandPasswordHappyPath));
         var ev = new Event
         {
             Id = Guid.NewGuid(),
@@ -244,7 +244,7 @@ public class StandControllerTests
         context.Stands.Add(stand1);
         context.SaveChanges();
         var controller = new StandsController(context, null!);
-        var dto = new StandEditInfoDto
+        var dto = new StandEditDto
         {
             Password = "Updated Stand Password",
         };
@@ -258,7 +258,7 @@ public class StandControllerTests
     [Fact]
     public void EditStandTypeHappyPath()
     {
-        var context = CreateInMemoryContext(nameof(GetAll_ReturnsMultipleStands));
+        var context = CreateInMemoryContext(nameof(EditStandTypeHappyPath));
         var ev = new Event
         {
             Id = Guid.NewGuid(),
@@ -288,7 +288,7 @@ public class StandControllerTests
         context.Stands.Add(stand1);
         context.SaveChanges();
         var controller = new StandsController(context, null!);
-        var dto = new StandEditInfoDto
+        var dto = new StandEditDto
         {
             Type = StandTypeEnum.FOOD_TRUCK,
         };
@@ -302,9 +302,9 @@ public class StandControllerTests
     [Fact]
     public void EditStandInfoStandNotFound()
     {
-        var context = CreateInMemoryContext(nameof(GetAll_ReturnsMultipleStands));
+        var context = CreateInMemoryContext(nameof(EditStandInfoStandNotFound));
         var controller = new StandsController(context, null!);
-        var dto = new StandEditInfoDto
+        var dto = new StandEditDto
         {
             Name = "Updated Stand Name",
         };
@@ -317,7 +317,7 @@ public class StandControllerTests
     [Fact]
     public void EditStandInfoInvalidDtoBodyNameTooShort()
     {
-        var context = CreateInMemoryContext(nameof(GetAll_ReturnsMultipleStands));
+        var context = CreateInMemoryContext(nameof(EditStandInfoInvalidDtoBodyNameTooShort));
         var ev = new Event
         {
             Id = Guid.NewGuid(),
@@ -347,7 +347,7 @@ public class StandControllerTests
         context.Stands.Add(stand1);
         context.SaveChanges();
         var controller = new StandsController(context, null!);
-        var dto = new StandEditInfoDto
+        var dto = new StandEditDto
         {
             Name = "A",
         };
@@ -360,7 +360,7 @@ public class StandControllerTests
     [Fact]
     public void EditStandInfoInvalidDtoBodyEmailTooShort()
     {
-        var context = CreateInMemoryContext(nameof(GetAll_ReturnsMultipleStands));
+        var context = CreateInMemoryContext(nameof(EditStandInfoInvalidDtoBodyEmailTooShort));
         var ev = new Event
         {
             Id = Guid.NewGuid(),
@@ -390,7 +390,7 @@ public class StandControllerTests
         context.Stands.Add(stand1);
         context.SaveChanges();
         var controller = new StandsController(context, null!);
-        var dto = new StandEditInfoDto
+        var dto = new StandEditDto
         {
             Email = "A",
         };
@@ -403,7 +403,7 @@ public class StandControllerTests
     [Fact]
     public void EditStandInfoInvalidDtoBodyEmailNotUnique()
     {
-        var context = CreateInMemoryContext(nameof(GetAll_ReturnsMultipleStands));
+        var context = CreateInMemoryContext(nameof(EditStandInfoInvalidDtoBodyEmailNotUnique));
         var ev = new Event
         {
             Id = Guid.NewGuid(),
@@ -447,7 +447,7 @@ public class StandControllerTests
         context.Stands.Add(stand2);
         context.SaveChanges();
         var controller = new StandsController(context, null!);
-        var dto = new StandEditInfoDto
+        var dto = new StandEditDto
         {
             Email = "s2@e.com",
         };
@@ -460,7 +460,7 @@ public class StandControllerTests
     [Fact]
     public void EditStandInfoInvalidDtoBodyPasswordTooShort()
     {
-        var context = CreateInMemoryContext(nameof(GetAll_ReturnsMultipleStands));
+        var context = CreateInMemoryContext(nameof(EditStandInfoInvalidDtoBodyPasswordTooShort));
         var ev = new Event
         {
             Id = Guid.NewGuid(),
@@ -490,7 +490,7 @@ public class StandControllerTests
         context.Stands.Add(stand1);
         context.SaveChanges();
         var controller = new StandsController(context, null!);
-        var dto = new StandEditInfoDto
+        var dto = new StandEditDto
         {
             Password = "AER",
         };
@@ -503,7 +503,7 @@ public class StandControllerTests
     [Fact]
     public void EditStandInfoInvalidDtoBodyNonExistentType()
     {
-        var context = CreateInMemoryContext(nameof(GetAll_ReturnsMultipleStands));
+        var context = CreateInMemoryContext(nameof(EditStandInfoInvalidDtoBodyNonExistentType));
         var ev = new Event
         {
             Id = Guid.NewGuid(),
@@ -533,7 +533,7 @@ public class StandControllerTests
         context.Stands.Add(stand1);
         context.SaveChanges();
         var controller = new StandsController(context, null!);
-        var dto = new StandEditInfoDto
+        var dto = new StandEditDto
         {
             Type = StandTypeEnum.FOOD_STAND,
         };
