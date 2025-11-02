@@ -253,6 +253,9 @@ public class ClientsController : ControllerBase
                 t.Status,
             }).ToListAsync();
 
+        if (tickets.Count == 0)
+            return NotFound ("No tickets found");
+
         return Ok(tickets);
     }
 
@@ -277,7 +280,7 @@ public class ClientsController : ControllerBase
                 t.CloseMessage
             }).ToListAsync();
 
-        if (ticket == null)
+        if (ticket.Count == 0)
             return NotFound("Ticket not found");
 
         return Ok(ticket);
@@ -351,6 +354,28 @@ public class ClientsController : ControllerBase
         }
     }
 
+    [HttpGet("{clinetId}/list_all_client_ratings")]
+    public async Task<IActionResult> ListAllClientRatings([FromRoute] Guid clinetId)
+    {
+        var client = await _context.Clients.FirstOrDefaultAsync(c => c.Id == clinetId);
+        if (client == null)
+            return NotFound("Client not found");
+
+        var ratings = await _context.Ratings.AsNoTracking()
+            .Where(r => r.UserId == clinetId)
+            .Select(r => new
+            {
+                r.Stand.Name,
+                r.Score,
+                r.Body
+            }).ToListAsync();
+
+        if (ratings.Count == 0)
+            return NotFound("Ratings not found");
+
+        return Ok(ratings);
+    } 
+
     [HttpGet("{clinetId}/list_all_orders")]
     public async Task<IActionResult> GetAllOrdersClient([FromRoute] Guid clinetId)
     {
@@ -368,7 +393,7 @@ public class ClientsController : ControllerBase
                 o.PlacedAt
             }).ToListAsync();
 
-        if (orders == null)
+        if (orders.Count == 0)
             return NotFound("Orders not found");
 
         return Ok(orders);
@@ -401,9 +426,33 @@ public class ClientsController : ControllerBase
                 }).ToList()
             }).ToListAsync();
 
-        if (order == null)
+        if (order.Count == 0)
             return NotFound("Order not found");
 
         return Ok(order);
+    }
+
+    [HttpGet("{clientId}/get_orders_in_progress")]
+    public async Task<IActionResult> GetOrdersInProgress([FromRoute] Guid clientId)
+    {
+        var client = await _context.Clients.AsNoTracking().FirstOrDefaultAsync(c => c.Id == clientId);
+        if (client == null)
+            return NotFound("Client not found");
+
+        var orders = await _context.Orders.AsNoTracking()
+            .Where(o => o.ClientId == clientId && o.Status == OrderStatusEnum.ONGOING)
+            .Select(o => new
+            {
+                o.Id,
+                o.Stand.Name,
+                o.QueuePosition,
+                o.EtaMinutes
+            }).ToListAsync();
+
+        if (orders.Count == 0)
+            return NotFound("There are no orders in progress");
+        
+        
+        return Ok(orders);
     }
 }
