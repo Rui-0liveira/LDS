@@ -51,12 +51,12 @@ public class AuthController : ControllerBase
             return await IssueTokens(stand.Id, "Stand", stand.Email);
         }
 
-        /* //POR ALGUMA RAZAO ISTO ESTA A ESTOURAR
-        var event = _ctx.Events.FirstOrDefault(e => e.Email == dto.Email && e.Password == hashedPassword);
-        if (event != null)
+
+        var events = _ctx.Events.FirstOrDefault(e => e.Email == dto.Email && e.Password == hashedPassword);
+        if (events != null)
         {
-            return await IssueTokens(event.Id, "Event", event.Email);
-        } */
+            return await IssueTokens(events.Id, "Event", events.Email);
+        }
 
         return Unauthorized();
     }
