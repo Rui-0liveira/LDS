@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 
 public class ChangeOrderStatusDto
 {
-    [Required(ErrorMessage = "O status é obrigatório.")]
-    [EnumDataType(typeof(OrderStatusEnum), ErrorMessage = "Status de pedido inválido.")]
+    [Required(ErrorMessage = "Status is required.")]
+    [EnumDataType(typeof(OrderStatusEnum), ErrorMessage = "Invalid order status.")]
     public OrderStatusEnum Status { get; set; }
 }

@@ -5,21 +5,21 @@ public class AdminCreateDto
 {
     public Guid? Id { get; set; }
 
-    [Required(ErrorMessage = "O nome é obrigatório.")]
-    [StringLength(256, MinimumLength = 1, ErrorMessage = "O nome deve ter entre 1 e 256 caracteres.")]
+    [Required(ErrorMessage = "Name is required.")]
+    [StringLength(256, MinimumLength = 1, ErrorMessage = "Name must be between 1 and 256 characters.")]
     public string Name { get; set; } = null!;
 
-    [Required(ErrorMessage = "O email é obrigatório.")]
-    [EmailAddress(ErrorMessage = "Formato de email inválido.")]
-    [StringLength(256, MinimumLength = 1, ErrorMessage = "O email deve ter entre 1 e 256 caracteres.")]
+    [Required(ErrorMessage = "Email is required.")]
+    [EmailAddress(ErrorMessage = "Invalid email format.")]
+    [StringLength(256, MinimumLength = 1, ErrorMessage = "Email must be between 1 and 256 characters.")]
     [UniqueEmail]
     public string Email { get; set; } = null!;
 
-    [Required(ErrorMessage = "A password é obrigatória.")]
-    [StringLength(256, MinimumLength = 6, ErrorMessage = "A password deve ter entre 6 e 256 caracteres.")]
+    [Required(ErrorMessage = "Password is required.")]
+    [StringLength(256, MinimumLength = 6, ErrorMessage = "Password must be between 6 and 256 characters.")]
     public string Password { get; set; } = null!;
 
-    [Required(ErrorMessage = "O papel (role) é obrigatório.")]
-    [RegularExpression("^(APP|EVENT)$", ErrorMessage = "O papel deve ser 'APP' ou 'EVENT'.")]
+    [Required(ErrorMessage = "Role is required.")]
+    [RegularExpression("^(APP|EVENT)$", ErrorMessage = "Role must be 'APP' or 'EVENT'.")]
     public string Role { get; set; } = null!;
 }

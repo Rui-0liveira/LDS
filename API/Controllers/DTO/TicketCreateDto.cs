@@ -3,12 +3,12 @@ using System.ComponentModel.DataAnnotations;
 
 public class TicketCreateDto
 {
-    [Required(ErrorMessage = "A mensagem de abertura é obrigatória.")]
-    [StringLength(1000, MinimumLength = 2, ErrorMessage = "A mensagem de abertura deve ter entre 2 e 1000 caracteres.")]
+    [Required(ErrorMessage = "Open message is required.")]
+    [StringLength(1000, MinimumLength = 2, ErrorMessage = "Open message must be between 2 and 1000 characters.")]
     public string OpenMessage { get; set; } = null!;
 
-    [Required(ErrorMessage = "O tipo de ticket é obrigatório.")]
-    [EnumDataType(typeof(TicketTypeEnum), ErrorMessage = "Tipo de ticket inválido.")]
+    [Required(ErrorMessage = "Ticket type is required.")]
+    [EnumDataType(typeof(TicketTypeEnum), ErrorMessage = "Invalid ticket type.")]
     public TicketTypeEnum TicketType { get; set; }
 
     public Guid? ClosedById { get; set; }

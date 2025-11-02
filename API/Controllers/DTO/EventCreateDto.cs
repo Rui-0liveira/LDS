@@ -4,38 +4,38 @@ using System;
 using System.ComponentModel.DataAnnotations;
 public class EventCreateDto
 {
-    [Required(ErrorMessage = "O email é obrigatório.")]
-    [EmailAddress(ErrorMessage = "Formato de email inválido.")]
-    [StringLength(256, ErrorMessage = "O email deve ter no máximo 256 caracteres.")]
+    [Required(ErrorMessage = "Email is required.")]
+    [EmailAddress(ErrorMessage = "Invalid email format.")]
+    [StringLength(256, ErrorMessage = "Email must be at most 256 characters.")]
     [UniqueEmail]
     public string Email { get; set; } = null!;
 
-    [Required(ErrorMessage = "A password é obrigatória.")]
-    [StringLength(256, ErrorMessage = "A password deve ter no máximo 256 caracteres.")]
+    [Required(ErrorMessage = "Password is required.")]
+    [StringLength(256, ErrorMessage = "Password must be at most 256 characters.")]
     public string Password { get; set; } = null!;
 
-    [Required(ErrorMessage = "O nome é obrigatório.")]
-    [StringLength(256, MinimumLength = 2, ErrorMessage = "O nome deve ter entre 2 e 256 caracteres.")]
+    [Required(ErrorMessage = "Name is required.")]
+    [StringLength(256, MinimumLength = 2, ErrorMessage = "Name must be between 2 and 256 characters.")]
     public string Name { get; set; } = null!;
 
-    [Required(ErrorMessage = "O nome do local é obrigatório.")]
-    [StringLength(256, MinimumLength = 2, ErrorMessage = "O nome do local deve ter entre 2 e 256 caracteres.")]
+    [Required(ErrorMessage = "Venue name is required.")]
+    [StringLength(256, MinimumLength = 2, ErrorMessage = "Venue name must be between 2 and 256 characters.")]
     public string VenueName { get; set; } = null!;
 
-    [Required(ErrorMessage = "A data de início é obrigatória.")]
+    [Required(ErrorMessage = "Start date is required.")]
     public DateTime StartAt { get; set; }
 
-    [Required(ErrorMessage = "A data de fim é obrigatória.")]
-    [DateGreaterThan("StartAt", ErrorMessage = "A data de fim deve ser posterior à data de início.")]
+    [Required(ErrorMessage = "End date is required.")]
+    [DateGreaterThan("StartAt", ErrorMessage = "End date must be after start date.")]
     public DateTime EndAt { get; set; }
 
-    [Range(-90, 90, ErrorMessage = "A latitude deve estar entre -90 e 90.")]
+    [Range(-90, 90, ErrorMessage = "Latitude must be between -90 and 90.")]
     public double CenterLat { get; set; }
 
-    [Range(-180, 180, ErrorMessage = "A longitude deve estar entre -180 e 180.")]
+    [Range(-180, 180, ErrorMessage = "Longitude must be between -180 and 180.")]
     public double CenterLng { get; set; }
 
-    [Range(1, 10000, ErrorMessage = "O raio deve estar entre 1 e 10.000 metros.")]
+    [Range(1, 10000, ErrorMessage = "Radius must be between 1 and 10,000 meters.")]
     public double RadiusMeters { get; set; }
 }
 
@@ -53,12 +53,12 @@ public class DateGreaterThanAttribute : ValidationAttribute
         var currentValue = (DateTime?)value;
         var property = validationContext.ObjectType.GetProperty(_comparisonProperty);
         if (property == null)
-            return new ValidationResult($"Propriedade {_comparisonProperty} não encontrada.");
+            return new ValidationResult($"Property {_comparisonProperty} not found.");
 
         var comparisonValue = (DateTime?)property.GetValue(validationContext.ObjectInstance);
 
         if (currentValue != null && comparisonValue != null && currentValue <= comparisonValue)
-            return new ValidationResult(ErrorMessage ?? "A data final deve ser posterior à data inicial.");
+            return new ValidationResult(ErrorMessage ?? "End date must be after start date.");
 
         return ValidationResult.Success;
     }

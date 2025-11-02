@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations;
 
 public class CreateFeedPostDto
 {
-    [Required(ErrorMessage = "O texto é obrigatório.")]
-    [StringLength(1000, MinimumLength = 2, ErrorMessage = "O texto deve ter entre 2 e 1000 caracteres.")]
+    [Required(ErrorMessage = "Text is required.")]
+    [StringLength(1000, MinimumLength = 2, ErrorMessage = "Text must be between 2 and 1000 characters.")]
     public string Text { get; set; } = null!;
 
 }
