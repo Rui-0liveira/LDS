@@ -71,6 +71,7 @@ public class StandControllerTests
     }
 
 
+    //------------------------ Testes Edit Stand Info -----------------------------------\\
     [Fact]
     public async Task EditStandNameHappyPath()
     {
@@ -227,7 +228,7 @@ public class StandControllerTests
     {
         var context = CreateInMemoryContext(nameof(EditStandEmailInvalidFormat_ShouldReturnBadRequest));
 
-       var ev = new Event
+        var ev = new Event
         {
             Id = Guid.NewGuid(),
             Email = "e@e.com",
@@ -251,7 +252,7 @@ public class StandControllerTests
             Event = ev,
             EventId = ev.Id
         };
-        
+
         context.Events.Add(ev);
         context.Stands.Add(stand1);
         context.SaveChanges();
@@ -314,7 +315,534 @@ public class StandControllerTests
         var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
         Assert.IsType<SerializableError>(badRequest.Value);
     }
-    
-    
+
+    //--------------------------- Testes Create New Product ----------------------------\\
+
+    [Fact]
+    public async Task CreateProductHappyPath()
+    {
+        var context = CreateInMemoryContext(nameof(CreateProductHappyPath));
+
+        var ev = new Event
+        {
+            Id = Guid.NewGuid(),
+            Email = "e@e.com",
+            Password = "p",
+            Name = "Event Multi",
+            VenueName = "Venue",
+            StartAt = DateTime.UtcNow,
+            EndAt = DateTime.UtcNow.AddHours(1),
+            Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } }
+        };
+
+        var stand = new Stand
+        {
+            Id = Guid.NewGuid(),
+            Name = "S1",
+            Email = "s1@e.com",
+            Password = "p",
+            Status = StandStatusEnum.OPEN,
+            Type = StandTypeEnum.OTHER,
+            Location = new Location { Lat = 1f, Lng = 1f },
+            Event = ev,
+            EventId = ev.Id
+        };
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.SaveChanges();
+
+        var controller = new StandsController(context, null!);
+        var dto = new ProductCreateDto
+        {
+            Name = "beer",
+            Description = "A refreshing beverage",
+            Price = 5.99F,
+            ProductType = ProductTypeEnum.ALCOHOL
+        };
+
+        var result = await controller.CreateProduct(stand.Id, dto);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var obj = ok.Value!;
+
+        var productsForStand = context.Products.Where(p => p.StandId == stand.Id).ToList();
+        Assert.Single(productsForStand);
+
+        var product = productsForStand.Single();
+        Assert.Equal("beer", product.Name);
+        Assert.Equal("A refreshing beverage", product.Description);
+        Assert.Equal(5.99, product.Price, 2);
+        Assert.Equal(ProductTypeEnum.ALCOHOL, product.ProductType);
+        Assert.Equal(stand.Id, product.StandId);
+    }
+
+    [Fact]
+    public async Task CreateProductStandNotFound()
+    {
+        var context = CreateInMemoryContext(nameof(CreateProductStandNotFound));
+
+        var controller = new StandsController(context, null!);
+        var dto = new ProductCreateDto
+        {
+            Name = "beer",
+            Description = "A refreshing beverage",
+            Price = 5.99F,
+            ProductType = ProductTypeEnum.ALCOHOL
+        };
+
+        var result = await controller.CreateProduct(Guid.NewGuid(), dto);
+        var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
+        Assert.Equal("Stand not found", notFound.Value);
+    }
+
+    [Fact]
+    public async Task CreateProduct_NameIsRequired_ShouldReturnBadRequest()
+    {
+        var context = CreateInMemoryContext(nameof(CreateProduct_NameIsRequired_ShouldReturnBadRequest));
+
+        var ev = new Event
+        {
+            Id = Guid.NewGuid(),
+            Email = "e@e.com",
+            Password = "p",
+            Name = "Event Multi",
+            VenueName = "Venue",
+            StartAt = DateTime.UtcNow,
+            EndAt = DateTime.UtcNow.AddHours(1),
+            Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } }
+        };
+
+        var stand = new Stand
+        {
+            Id = Guid.NewGuid(),
+            Name = "S1",
+            Email = "s1@e.com",
+            Password = "p",
+            Status = StandStatusEnum.OPEN,
+            Type = StandTypeEnum.OTHER,
+            Location = new Location { Lat = 1f, Lng = 1f },
+            Event = ev,
+            EventId = ev.Id
+        };
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.SaveChanges();
+
+        var controller = new StandsController(context, null!);
+        var dto = new ProductCreateDto
+        {
+            Name = "",
+            Description = "desc",
+            Price = 1.0f,
+            ProductType = ProductTypeEnum.FOOD
+        };
+
+        controller.ModelState.AddModelError("Name", "Name is required.");
+
+        var result = await controller.CreateProduct(stand.Id, dto);
+        var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.IsType<SerializableError>(badRequest.Value);
+    }
+
+    [Fact]
+    public async Task CreateProduct_NameTooShort_ShouldReturnBadRequest()
+    {
+        var context = CreateInMemoryContext(nameof(CreateProduct_NameTooShort_ShouldReturnBadRequest));
+
+        var ev = new Event
+        {
+            Id = Guid.NewGuid(),
+            Email = "e@e.com",
+            Password = "p",
+            Name = "Event Multi",
+            VenueName = "Venue",
+            StartAt = DateTime.UtcNow,
+            EndAt = DateTime.UtcNow.AddHours(1),
+            Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } }
+        };
+
+        var stand = new Stand
+        {
+            Id = Guid.NewGuid(),
+            Name = "S1",
+            Email = "s1@e.com",
+            Password = "p",
+            Status = StandStatusEnum.OPEN,
+            Type = StandTypeEnum.OTHER,
+            Location = new Location { Lat = 1f, Lng = 1f },
+            Event = ev,
+            EventId = ev.Id
+        };
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.SaveChanges();
+
+        var controller = new StandsController(context, null!);
+        var dto = new ProductCreateDto
+        {
+            Name = "A",
+            Description = "desc",
+            Price = 1.0f,
+            ProductType = ProductTypeEnum.FOOD
+        };
+
+        controller.ModelState.AddModelError("Name", "Name must be between 2 and 256 characters.");
+
+        var result = await controller.CreateProduct(stand.Id, dto);
+        var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.IsType<SerializableError>(badRequest.Value);
+    }
+
+    [Fact]
+    public async Task CreateProduct_DescriptionTooLong_ShouldReturnBadRequest()
+    {
+        var context = CreateInMemoryContext(nameof(CreateProduct_DescriptionTooLong_ShouldReturnBadRequest));
+
+        var ev = new Event
+        {
+            Id = Guid.NewGuid(),
+            Email = "e@e.com",
+            Password = "p",
+            Name = "Event Multi",
+            VenueName = "Venue",
+            StartAt = DateTime.UtcNow,
+            EndAt = DateTime.UtcNow.AddHours(1),
+            Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } }
+        };
+
+        var stand = new Stand
+        {
+            Id = Guid.NewGuid(),
+            Name = "S1",
+            Email = "s1@e.com",
+            Password = "p",
+            Status = StandStatusEnum.OPEN,
+            Type = StandTypeEnum.OTHER,
+            Location = new Location { Lat = 1f, Lng = 1f },
+            Event = ev,
+            EventId = ev.Id
+        };
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.SaveChanges();
+
+        var controller = new StandsController(context, null!);
+        var longDesc = new string('x', 1001);
+        var dto = new ProductCreateDto
+        {
+            Name = "Valid Name",
+            Description = longDesc,
+            Price = 1.0f,
+            ProductType = ProductTypeEnum.FOOD
+        };
+
+        controller.ModelState.AddModelError("Description", "Description must not exceed 1000 characters.");
+
+        var result = await controller.CreateProduct(stand.Id, dto);
+        var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.IsType<SerializableError>(badRequest.Value);
+    }
+
+    [Fact]
+    public async Task CreateProduct_PriceOutOfRange_ShouldReturnBadRequest()
+    {
+        var context = CreateInMemoryContext(nameof(CreateProduct_PriceOutOfRange_ShouldReturnBadRequest));
+
+        var ev = new Event
+        {
+            Id = Guid.NewGuid(),
+            Email = "e@e.com",
+            Password = "p",
+            Name = "Event Multi",
+            VenueName = "Venue",
+            StartAt = DateTime.UtcNow,
+            EndAt = DateTime.UtcNow.AddHours(1),
+            Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } }
+        };
+
+        var stand = new Stand
+        {
+            Id = Guid.NewGuid(),
+            Name = "S1",
+            Email = "s1@e.com",
+            Password = "p",
+            Status = StandStatusEnum.OPEN,
+            Type = StandTypeEnum.OTHER,
+            Location = new Location { Lat = 1f, Lng = 1f },
+            Event = ev,
+            EventId = ev.Id
+        };
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.SaveChanges();
+
+        var controller = new StandsController(context, null!);
+        var dto = new ProductCreateDto
+        {
+            Name = "Valid Name",
+            Description = "Valid desc",
+            Price = 0.0f,
+            ProductType = ProductTypeEnum.FOOD
+        };
+
+        controller.ModelState.AddModelError("Price", "Price must be between 0.01 and 10,000.");
+
+        var result = await controller.CreateProduct(stand.Id, dto);
+        var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.IsType<SerializableError>(badRequest.Value);
+    }
+
+    [Fact]
+    public async Task CreateProduct_ProductTypeInvalid_ShouldReturnBadRequest()
+    {
+        var context = CreateInMemoryContext(nameof(CreateProduct_ProductTypeInvalid_ShouldReturnBadRequest));
+
+        var ev = new Event
+        {
+            Id = Guid.NewGuid(),
+            Email = "e@e.com",
+            Password = "p",
+            Name = "Event Multi",
+            VenueName = "Venue",
+            StartAt = DateTime.UtcNow,
+            EndAt = DateTime.UtcNow.AddHours(1),
+            Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } }
+        };
+
+        var stand = new Stand
+        {
+            Id = Guid.NewGuid(),
+            Name = "S1",
+            Email = "s1@e.com",
+            Password = "p",
+            Status = StandStatusEnum.OPEN,
+            Type = StandTypeEnum.OTHER,
+            Location = new Location { Lat = 1f, Lng = 1f },
+            Event = ev,
+            EventId = ev.Id
+        };
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.SaveChanges();
+
+        var controller = new StandsController(context, null!);
+        var dto = new ProductCreateDto
+        {
+            Name = "Valid Name",
+            Description = "Valid desc",
+            Price = 1.0f,
+            ProductType = ProductTypeEnum.FOOD
+        };
+
+        controller.ModelState.AddModelError("ProductType", "Invalid product type.");
+
+        var result = await controller.CreateProduct(stand.Id, dto);
+        var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.IsType<SerializableError>(badRequest.Value);
+    }
+
+    [Fact]
+    public async Task CreateProduct_MultipleModelErrors_ShouldReturnBadRequestWithAllErrors()
+    {
+        var context = CreateInMemoryContext(nameof(CreateProduct_MultipleModelErrors_ShouldReturnBadRequestWithAllErrors));
+
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event Multi", VenueName = "Venue", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.SaveChanges();
+
+        var controller = new StandsController(context, null!);
+        var dto = new ProductCreateDto
+        {
+            Name = "A",
+            Description = "",
+            Price = -5.0f,
+            ProductType = ProductTypeEnum.FOOD
+        };
+
+        controller.ModelState.AddModelError("Name", "Name must be between 2 and 256 characters.");
+        controller.ModelState.AddModelError("Description", "Description is required.");
+        controller.ModelState.AddModelError("Price", "Price must be between 0.01 and 10,000.");
+
+        var result = await controller.CreateProduct(stand.Id, dto);
+        var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+
+        var errors = Assert.IsType<SerializableError>(badRequest.Value);
+
+        Assert.True(errors.ContainsKey("Name"));
+        Assert.True(errors.ContainsKey("Description"));
+        Assert.True(errors.ContainsKey("Price"));
+    }
+
+    //--------------- Testes ver Menu ------------------------\\
+    [Fact]
+    public async Task ViewStandMenuHappyPath()
+    {
+        var context = CreateInMemoryContext(nameof(CreateProduct_MultipleModelErrors_ShouldReturnBadRequestWithAllErrors));
+
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event Multi", VenueName = "Venue", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.SaveChanges();
+
+        var controller = new StandsController(context, null!);
+        var dto = new ProductCreateDto { Name = "beer", Description = "A refreshing beverage", Price = 5.99F, ProductType = ProductTypeEnum.ALCOHOL };
+
+        var product = await controller.CreateProduct(stand.Id, dto);
+        var createOk = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(product);
+
+        var viewResult = await controller.ViewStandMenu(stand.Id);
+
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(viewResult);
+        var value = ok.Value;
+
+        var products = Assert.IsAssignableFrom<IEnumerable<object>>(value);
+        var productList = products.ToList();
+        Assert.Single(productList);
+
+        var productObj = productList.Single();
+        var prodType = productObj.GetType();
+
+        var idProp = prodType.GetProperty("Id");
+        var nameProp = prodType.GetProperty("Name");
+        var priceProp = prodType.GetProperty("Price");
+
+        Assert.NotNull(idProp);
+        Assert.NotNull(nameProp);
+        Assert.NotNull(priceProp);
+
+        var returnedName = nameProp.GetValue(productObj) as string;
+        var returnedPriceObj = priceProp.GetValue(productObj);
+        var returnedPrice = Convert.ToDouble(returnedPriceObj);
+
+        Assert.Equal(dto.Name, returnedName);
+        Assert.Equal((double)dto.Price, returnedPrice, 2);
+    }
+
+//---------------------- Testes Change Stand Status ---------------------\\
+    [Fact]
+    public async Task OpenOrCloseBodyHappyPathChangesStatus()
+    {
+        var context = CreateInMemoryContext(nameof(OpenOrCloseBodyHappyPathChangesStatus));
+
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.SaveChanges();
+
+        var controller = CreateStandController(context);
+        var dto = new StandUpdateStatusDto { Status = StandStatusEnum.CLOSED };
+
+        var result = await controller.OpenOrCloseBody(stand.Id, dto);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var obj = ok.Value!;
+
+        Assert.Equal(stand.Id, GetGuidProp(obj, "Id"));
+        Assert.Equal("S1", GetStringProp(obj, "Name"));
+        var current = obj.GetType().GetProperty("CurrentStatus")!.GetValue(obj)!.ToString();
+        Assert.Equal(StandStatusEnum.CLOSED.ToString(), current);
+    }
+
+    [Fact]
+    public async Task OpenOrCloseBodyStandNotFound_ReturnsNotFound()
+    {
+        var context = CreateInMemoryContext(nameof(OpenOrCloseBodyStandNotFound_ReturnsNotFound));
+        var controller = CreateStandController(context);
+        var dto = new StandUpdateStatusDto { Status = StandStatusEnum.CLOSED };
+
+        var result = await controller.OpenOrCloseBody(Guid.NewGuid(), dto);
+        var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
+        Assert.Equal("Stand not found.", notFound.Value);
+    }
+
+//--------------------- Testes Change Order Status -----------------------\\
+    [Fact]
+    public async Task OpenOrCloseBodyInvalidModelState_ReturnsBadRequest()
+    {
+        var context = CreateInMemoryContext(nameof(OpenOrCloseBodyInvalidModelState_ReturnsBadRequest));
+
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.SaveChanges();
+
+        var controller = CreateStandController(context);
+        var dto = new StandUpdateStatusDto { Status = StandStatusEnum.CLOSED };
+        controller.ModelState.AddModelError("Status", "Invalid status");
+
+        var result = await controller.OpenOrCloseBody(stand.Id, dto);
+        var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.IsType<SerializableError>(badRequest.Value);
+    }
+
+    [Fact]
+    public async Task ChangeOrderStatusHappyPath_UpdatesOrderAndReturnsOk()
+    {
+        var context = CreateInMemoryContext(nameof(ChangeOrderStatusHappyPath_UpdatesOrderAndReturnsOk));
+
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+
+        var order = new Order { Id = Guid.NewGuid(), Status = OrderStatusEnum.ONGOING, Stand = stand, StandId = stand.Id, ClientId = Guid.NewGuid(), PickupCode = "123", PlacedAt = DateTime.UtcNow, TotalAmount = 10.0f, Event = ev, EventId = ev.Id };
+
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.Orders.Add(order);
+        context.SaveChanges();
+
+        var controller = CreateStandController(context);
+        var dto = new ChangeOrderStatusDto { Status = OrderStatusEnum.DONE };
+
+        var result = await controller.ChangeOrderStatus(stand.Id, order.Id, dto);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var returned = Assert.IsType<Order>(ok.Value);
+
+        Assert.Equal(order.Id, returned.Id);
+        Assert.Equal(OrderStatusEnum.DONE, returned.Status);
+    }
+
+    [Fact]
+    public async Task ChangeOrderStatusOrderNotFound_ReturnsNotFound()
+    {
+        var context = CreateInMemoryContext(nameof(ChangeOrderStatusOrderNotFound_ReturnsNotFound));
+        var controller = CreateStandController(context);
+        var dto = new ChangeOrderStatusDto { Status = OrderStatusEnum.DONE };
+
+        var result = await controller.ChangeOrderStatus(Guid.NewGuid(), Guid.NewGuid(), dto);
+        var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
+        Assert.Equal("Order not found in this stand", notFound.Value);
+    }
+
+    [Fact]
+    public async Task ChangeOrderStatusInvalidModelState_ReturnsBadRequest()
+    {
+        var context = CreateInMemoryContext(nameof(ChangeOrderStatusInvalidModelState_ReturnsBadRequest));
+
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+
+        var order = new Order { Id = Guid.NewGuid(), Status = OrderStatusEnum.ONGOING, Stand = stand, StandId = stand.Id, ClientId = Guid.NewGuid(), PickupCode = "123", PlacedAt = DateTime.UtcNow, TotalAmount = 10.0f, Event = ev, EventId = ev.Id };
+
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.Orders.Add(order);
+        context.SaveChanges();
+
+        var controller = CreateStandController(context);
+        var dto = new ChangeOrderStatusDto { Status = OrderStatusEnum.DONE };
+        controller.ModelState.AddModelError("Status", "Invalid status");
+
+        var result = await controller.ChangeOrderStatus(stand.Id, order.Id, dto);
+        var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.IsType<SerializableError>(badRequest.Value);
+    }
 
 }
+

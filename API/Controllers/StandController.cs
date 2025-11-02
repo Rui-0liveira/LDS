@@ -85,7 +85,7 @@ public class StandsController : ControllerBase
     {
         var stand = await _context.Stands.FirstOrDefaultAsync(s => s.Id == standId);
         if (stand == null)
-            return NotFound();
+            return NotFound("Stand not found");
 
         if (!ModelState.IsValid)
         {
@@ -117,8 +117,7 @@ public class StandsController : ControllerBase
             product.StandId
         };
 
-        var uri = $"/api/stands/{standId}/products/{product.Id}";
-        return Created(uri, result);
+        return Ok(result);
     }
 
     [HttpGet("{standId}/view_stand_menu")]
