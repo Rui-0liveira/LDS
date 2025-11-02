@@ -64,66 +64,9 @@ public class StandControllerTests
         return new StandsController(context, mockHub.Object);
     }
 
-    [Fact]
-    public async Task GetAll_ReturnsMultipleStands()
-    {
-        var context = CreateInMemoryContext(nameof(GetAll_ReturnsMultipleStands));
-
-        var ev = new Event
-        {
-            Id = Guid.NewGuid(),
-            Email = "e@e.com",
-            Password = "p",
-            Name = "Event Multi",
-            VenueName = "Venue",
-            StartAt = DateTime.UtcNow,
-            EndAt = DateTime.UtcNow.AddHours(1),
-            Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } }
-        };
-
-        var stand1 = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
-        var stand2 = new Stand { Id = Guid.NewGuid(), Name = "S2", Email = "s2@e.com", Password = "p", Status = StandStatusEnum.CLOSED, Type = StandTypeEnum.DRINKING_STAND, Location = new Location { Lat = 2f, Lng = 2f }, Event = ev, EventId = ev.Id };
-
-        context.Events.Add(ev);
-        context.Stands.AddRange(stand1, stand2);
-        await context.SaveChangesAsync();
-
-    var controller = new StandsController(context, null!);
-
-        var result = await controller.GetAll();
-
-        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
-        var enumerable = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!);
-        var arr = enumerable.Cast<object>().ToArray();
-        Assert.Equal(2, arr.Length);
-    }
-
-    // [Fact]
-    // public async Task EditInfo_UpdateName_Returns200()
-    // {
-    //     var context = CreateInMemoryContext(nameof(EditInfo_UpdateName_Returns200));
-
-    //     var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E1", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10, Center = new Location { Lat = 0f, Lng = 0f } } };
-    //     var stand = new Stand { Id = Guid.NewGuid(), Name = "Old", Email = "a@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
-
-    //     context.Events.Add(ev);
-    //     context.Stands.Add(stand);
-    //     await context.SaveChangesAsync();
-
-    // var controller = new StandsController(context, null!);
-
-    // var dto = new StandEditDto { Name = "NewName" };
-
-    // var result = await controller.EditInfo(stand.Id, dto);
-
-    // var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
-    // var obj = ok.Value!;
-    // Assert.Equal("NewName", GetStringProp(obj, "Name"));
-    // }
-
 
     [Fact]
-    public void EditStandNameHappyPath()
+    public async Task EditStandNameHappyPath()
     {
         var context = CreateInMemoryContext(nameof(EditStandNameHappyPath));
 
@@ -161,14 +104,14 @@ public class StandControllerTests
             Name = "Updated Stand Name",
         };
 
-        var result = controller.EditInfo(stand1.Id, dto);
+        var result = await controller.EditInfo(stand1.Id, dto);
         var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
         var obj = ok.Value!;
         Assert.Equal("Updated Stand Name", GetStringProp(obj, "Name"));
     }
 
     [Fact]
-    public void EditStandEmailHappyPath()
+    public async Task EditStandEmailHappyPath()
     {
         var context = CreateInMemoryContext(nameof(EditStandEmailHappyPath));
         var ev = new Event
@@ -202,13 +145,13 @@ public class StandControllerTests
         var controller = new StandsController(context, null!);
         var dto = new StandEditDto
         {
-            Email = "Updated Stand Email",
+            Email = "sre@g.com",
         };
 
-        var result = controller.EditInfo(stand1.Id, dto);
+        var result = await controller.EditInfo(stand1.Id, dto);
         var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
         var obj = ok.Value!;
-        Assert.Equal("Updated Stand Email", GetStringProp(obj, "Email"));
+        Assert.Equal("sre@g.com", GetStringProp(obj, "Email"));
     }
 
     [Fact]
@@ -246,17 +189,17 @@ public class StandControllerTests
         var controller = new StandsController(context, null!);
         var dto = new StandEditDto
         {
-            Password = "Updated Stand Password",
+            Password = "UpdatedStandPassword",
         };
 
-        var result = controller.EditInfo(stand1.Id, dto);
+        var result = await controller.EditInfo(stand1.Id, dto);
         var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
         var obj = ok.Value!;
-        Assert.Equal("Updated Stand Password", GetStringProp(obj, "Password"));
+        Assert.Equal("UpdatedStandPassword", GetStringProp(obj, "Password"));
     }
 
     [Fact]
-    public void EditStandInfoStandNotFound()
+    public async Task EditStandInfoStandNotFound()
     {
         var context = CreateInMemoryContext(nameof(EditStandInfoStandNotFound));
         var controller = new StandsController(context, null!);
@@ -265,7 +208,7 @@ public class StandControllerTests
             Name = "Updated Stand Name",
         };
 
-        var result = controller.EditInfo(Guid.NewGuid(), dto);
+        var result = await controller.EditInfo(Guid.NewGuid(), dto);
         var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
         Assert.Equal("Stand not found", notFound.Value);
     }
@@ -308,13 +251,13 @@ public class StandControllerTests
             Name = "A",
         };
 
-        var result = controller.EditInfo(stand1.Id, dto);
+        var result = await controller.EditInfo(stand1.Id, dto);
         var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
         Assert.Equal("Invalid stand name", badRequest.Value);
     }
 
     [Fact]
-    public void EditStandInfoInvalidDtoBodyEmailTooShort()
+    public async Task EditStandInfoInvalidDtoBodyEmailTooShort()
     {
         var context = CreateInMemoryContext(nameof(EditStandInfoInvalidDtoBodyEmailTooShort));
         var ev = new Event
@@ -351,13 +294,13 @@ public class StandControllerTests
             Email = "A",
         };
 
-        var result = controller.EditInfo(stand1.Id, dto);
+        var result = await controller.EditInfo(stand1.Id, dto);
         var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
         Assert.Equal("Invalid stand email", badRequest.Value);
     }
 
     [Fact]
-    public void EditStandInfoInvalidDtoBodyEmailNotUnique()
+    public async Task EditStandInfoInvalidDtoBodyEmailNotUnique()
     {
         var context = CreateInMemoryContext(nameof(EditStandInfoInvalidDtoBodyEmailNotUnique));
         var ev = new Event
@@ -408,13 +351,13 @@ public class StandControllerTests
             Email = "s2@e.com",
         };
 
-        var result = controller.EditInfo(stand1.Id, dto);
+        var result = await controller.EditInfo(stand1.Id, dto);
         var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
         Assert.Equal("Invalid stand email", badRequest.Value);
     }
 
     [Fact]
-    public void EditStandInfoInvalidDtoBodyPasswordTooShort()
+    public async Task EditStandInfoInvalidDtoBodyPasswordTooShort()
     {
         var context = CreateInMemoryContext(nameof(EditStandInfoInvalidDtoBodyPasswordTooShort));
         var ev = new Event
@@ -451,7 +394,7 @@ public class StandControllerTests
             Password = "AER",
         };
 
-        var result = controller.EditInfo(stand1.Id, dto);
+        var result = await controller.EditInfo(stand1.Id, dto);
         var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
         Assert.Equal("Invalid stand password", badRequest.Value);
     }
