@@ -844,5 +844,283 @@ public class StandControllerTests
         Assert.IsType<SerializableError>(badRequest.Value);
     }
 
+    //---------------------- Testes CreateNewFeedPost ---------------------\\
+
+    [Fact]
+    public async Task CreateNewFeedPostHappyPath_CreatesPost()
+    {
+        var context = CreateInMemoryContext(nameof(CreateNewFeedPostHappyPath_CreatesPost));
+
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.SaveChanges();
+
+        var controller = CreateStandController(context);
+        var dto = new CreateFeedPostDto { Text = "Hello world" };
+
+        var result = await controller.CreateNewFeedPost(stand.Id, dto);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var post = Assert.IsType<FeedPost>(ok.Value);
+
+        Assert.Equal("Hello world", post.Text);
+        Assert.Equal(stand.Id, post.StandId);
+        Assert.True(post.CreatedAt <= DateTime.UtcNow);
+    }
+
+    [Fact]
+    public async Task CreateNewFeedPostStandNotFound_ReturnsNotFound()
+    {
+        var context = CreateInMemoryContext(nameof(CreateNewFeedPostStandNotFound_ReturnsNotFound));
+        var controller = CreateStandController(context);
+        var dto = new CreateFeedPostDto { Text = "Hello" };
+
+        var result = await controller.CreateNewFeedPost(Guid.NewGuid(), dto);
+        var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
+        Assert.Equal("Stand not found", notFound.Value);
+    }
+
+    [Fact]
+    public async Task CreateNewFeedPostInvalidModelState_ReturnsBadRequest()
+    {
+        var context = CreateInMemoryContext(nameof(CreateNewFeedPostInvalidModelState_ReturnsBadRequest));
+
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.SaveChanges();
+
+        var controller = CreateStandController(context);
+        var dto = new CreateFeedPostDto { Text = "Hello" };
+        controller.ModelState.AddModelError("Text", "Text is required");
+
+        var result = await controller.CreateNewFeedPost(stand.Id, dto);
+        var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.IsType<SerializableError>(badRequest.Value);
+    }
+
+    //---------------------- Testes EditPostFromFeed ---------------------\\
+
+    [Fact]
+    public async Task EditPostFromFeedHappyPath_UpdatesText()
+    {
+        var context = CreateInMemoryContext(nameof(EditPostFromFeedHappyPath_UpdatesText));
+
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+
+        var post = new FeedPost { Id = Guid.NewGuid(), Text = "Old", CreatedAt = DateTime.UtcNow.AddMinutes(-10), Stand = stand, StandId = stand.Id };
+
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.FeedPosts.Add(post);
+        context.SaveChanges();
+
+        var controller = CreateStandController(context);
+        var dto = new CreateFeedPostDto { Text = "New text" };
+
+        var result = await controller.EditPostFromFeed(stand.Id, post.Id, dto);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var returned = Assert.IsType<FeedPost>(ok.Value);
+
+        Assert.Equal(post.Id, returned.Id);
+        Assert.Equal("New text", returned.Text);
+    }
+
+    [Fact]
+    public async Task EditPostFromFeedStandNotFound_ReturnsNotFound()
+    {
+        var context = CreateInMemoryContext(nameof(EditPostFromFeedStandNotFound_ReturnsNotFound));
+        var controller = CreateStandController(context);
+        var dto = new CreateFeedPostDto { Text = "X" };
+
+        var result = await controller.EditPostFromFeed(Guid.NewGuid(), Guid.NewGuid(), dto);
+        var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
+        Assert.Equal("Stand not found", notFound.Value);
+    }
+
+    [Fact]
+    public async Task EditPostFromFeedPostNotFound_ReturnsNotFound()
+    {
+        var context = CreateInMemoryContext(nameof(EditPostFromFeedPostNotFound_ReturnsNotFound));
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.SaveChanges();
+
+        var controller = CreateStandController(context);
+        var dto = new CreateFeedPostDto { Text = "X" };
+
+        var result = await controller.EditPostFromFeed(stand.Id, Guid.NewGuid(), dto);
+        var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
+        Assert.Equal("Post not found in this stand", notFound.Value);
+    }
+
+    [Fact]
+    public async Task EditPostFromFeedInvalidModelState_ReturnsBadRequest()
+    {
+        var context = CreateInMemoryContext(nameof(EditPostFromFeedInvalidModelState_ReturnsBadRequest));
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+        var post = new FeedPost { Id = Guid.NewGuid(), Text = "Old", CreatedAt = DateTime.UtcNow.AddMinutes(-10), Stand = stand, StandId = stand.Id };
+
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.FeedPosts.Add(post);
+        context.SaveChanges();
+
+        var controller = CreateStandController(context);
+        var dto = new CreateFeedPostDto { Text = "New" };
+        controller.ModelState.AddModelError("Text", "Invalid");
+
+        var result = await controller.EditPostFromFeed(stand.Id, post.Id, dto);
+        var badRequest = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.IsType<SerializableError>(badRequest.Value);
+    }
+
+    //---------------------- Testes DeletePostFromFeed ---------------------\\
+
+    [Fact]
+    public async Task DeletePostFromFeedHappyPath_DeletesPost()
+    {
+        var context = CreateInMemoryContext(nameof(DeletePostFromFeedHappyPath_DeletesPost));
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+        var post = new FeedPost { Id = Guid.NewGuid(), Text = "To delete", CreatedAt = DateTime.UtcNow, Stand = stand, StandId = stand.Id };
+
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.FeedPosts.Add(post);
+        context.SaveChanges();
+
+        var controller = CreateStandController(context);
+
+        var result = await controller.DeletePostFromFeed(stand.Id, post.Id);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        Assert.Equal("Delete successfull", ok.Value);
+
+        var exists = context.FeedPosts.Any(fp => fp.Id == post.Id);
+        Assert.False(exists);
+    }
+
+    [Fact]
+    public async Task DeletePostFromFeedStandNotFound_ReturnsNotFound()
+    {
+        var context = CreateInMemoryContext(nameof(DeletePostFromFeedStandNotFound_ReturnsNotFound));
+        var controller = CreateStandController(context);
+
+        var result = await controller.DeletePostFromFeed(Guid.NewGuid(), Guid.NewGuid());
+        var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
+        Assert.Equal("Stand not found", notFound.Value);
+    }
+
+    [Fact]
+    public async Task DeletePostFromFeedPostNotFound_ReturnsNotFound()
+    {
+        var context = CreateInMemoryContext(nameof(DeletePostFromFeedPostNotFound_ReturnsNotFound));
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.SaveChanges();
+
+        var controller = CreateStandController(context);
+
+        var result = await controller.DeletePostFromFeed(stand.Id, Guid.NewGuid());
+        var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
+        Assert.Equal("Post not found", notFound.Value);
+    }
+
+    //---------------------- Testes GetFeedFromStand ---------------------\\
+
+    [Fact]
+    public async Task GetFeedFromStand_HappyPath_ReturnsPosts()
+    {
+        var context = CreateInMemoryContext(nameof(GetFeedFromStand_HappyPath_ReturnsPosts));
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+        var post = new FeedPost { Id = Guid.NewGuid(), Text = "P1", CreatedAt = DateTime.UtcNow, Stand = stand, StandId = stand.Id };
+
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.FeedPosts.Add(post);
+        context.SaveChanges();
+
+        var controller = CreateStandController(context);
+
+        var result = await controller.GetFeedFromStand(stand.Id);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var list = Assert.IsAssignableFrom<IEnumerable<object>>(ok.Value);
+        Assert.Single(list);
+    }
+
+    [Fact]
+    public async Task GetFeedFromStandStandNotFound_ReturnsNotFound()
+    {
+        var context = CreateInMemoryContext(nameof(GetFeedFromStandStandNotFound_ReturnsNotFound));
+        var controller = CreateStandController(context);
+
+        var result = await controller.GetFeedFromStand(Guid.NewGuid());
+        var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
+        Assert.Equal("Stand not found", notFound.Value);
+    }
+
+    //---------------------- Testes ListAllStandRatings ---------------------\\
+
+    [Fact]
+    public async Task ListAllStandRatingsHappyPath_ReturnsRatings()
+    {
+        var context = CreateInMemoryContext(nameof(ListAllStandRatingsHappyPath_ReturnsRatings));
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+        var rating = new Rating { Score = 5, Body = "Great", UserId = Guid.NewGuid(), Stand = stand, StandId = stand.Id };
+
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.Ratings.Add(rating);
+        context.SaveChanges();
+
+        var controller = CreateStandController(context);
+
+        var result = await controller.ListAllStandRatings(stand.Id);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var list = Assert.IsAssignableFrom<IEnumerable<object>>(ok.Value);
+        Assert.Single(list);
+    }
+
+    [Fact]
+    public async Task ListAllStandRatingsStandNotFound_ReturnsNotFound()
+    {
+        var context = CreateInMemoryContext(nameof(ListAllStandRatingsStandNotFound_ReturnsNotFound));
+        var controller = CreateStandController(context);
+
+        var result = await controller.ListAllStandRatings(Guid.NewGuid());
+        var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
+        Assert.Equal("Stand not found", notFound.Value);
+    }
+
+    [Fact]
+    public async Task ListAllStandRatingsNoRatings_ReturnsNotFound()
+    {
+        var context = CreateInMemoryContext(nameof(ListAllStandRatingsNoRatings_ReturnsNotFound));
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "Event", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } } };
+        var stand = new Stand { Id = Guid.NewGuid(), Name = "S1", Email = "s1@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 1f, Lng = 1f }, Event = ev, EventId = ev.Id };
+        context.Events.Add(ev);
+        context.Stands.Add(stand);
+        context.SaveChanges();
+
+        var controller = CreateStandController(context);
+
+        var result = await controller.ListAllStandRatings(stand.Id);
+        var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
+        Assert.Equal("Ratings not found", notFound.Value);
+    }
+
+
 }
 
