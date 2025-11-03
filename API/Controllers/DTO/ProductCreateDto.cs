@@ -1,11 +1,11 @@
 namespace API.Models;
+
 using System.ComponentModel.DataAnnotations;
 
 public class ProductCreateDto
 {
     [Required(ErrorMessage = "Name is required.")]
     [StringLength(256, MinimumLength = 2, ErrorMessage = "Name must be between 2 and 256 characters.")]
-    [UniqueProductName]
     public string Name { get; set; } = null!;
 
     [Required(ErrorMessage = "Description is required.")]

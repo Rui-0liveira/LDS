@@ -15,6 +15,7 @@ public class StandsController : ControllerBase
     private readonly AppDbContext _context;
     private readonly IHubContext<NotificationsHub> _hubContext;
 
+    [ActivatorUtilitiesConstructor]
     public StandsController(AppDbContext context, IHubContext<NotificationsHub> hubContext)
     {
         _context = context;
@@ -24,7 +25,7 @@ public class StandsController : ControllerBase
     // Backwards-compatible constructor for tests or simple construction where hub notifications are not needed
     public StandsController(AppDbContext context) : this(context, new API.Hubs.NoopHubContext<NotificationsHub>()) { }
 
-//------------------------Endpoints---------------------------
+    //------------------------Endpoints---------------------------
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
@@ -105,15 +106,15 @@ public class StandsController : ControllerBase
         if (stand == null)
             return NotFound();
 
-        // if (dto.Name.Length > 256)
-        //     return BadRequest("Name must not exceed 256 characters.");
-        // if (dto.Description.Length > 1000)
-        //     return BadRequest("Description must not exceed 1000 characters.");
+        if (dto.Name.Length > 256)
+            return BadRequest("Name must not exceed 256 characters.");
+        if (dto.Description.Length > 1000)
+            return BadRequest("Description must not exceed 1000 characters.");
 
-        // var existing = await _context.Products.AsNoTracking()
-        //     .FirstOrDefaultAsync(p => p.StandId == standId && p.Name == dto.Name);
-        // if (existing != null)
-        //     return Conflict("A product with that name already exists for this stand.");
+        var existing = await _context.Products.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.StandId == standId && p.Name == dto.Name);
+        if (existing != null)
+            return Conflict("A product with that name already exists for this stand.");
 
         if (!ModelState.IsValid)
         {
@@ -191,7 +192,7 @@ public class StandsController : ControllerBase
 
         if (product == null)
             return NotFound("Product not found");
-        
+
         return Ok(product);
     }
 
@@ -232,7 +233,7 @@ public class StandsController : ControllerBase
     }
 
     [HttpPost("{standId}/change_status/{orderId}")]
-    public async Task<IActionResult> ChangeOrderStatus([FromRoute] Guid standId ,[FromRoute] Guid orderId, [FromBody] ChangeOrderStatusDto dto)
+    public async Task<IActionResult> ChangeOrderStatus([FromRoute] Guid standId, [FromRoute] Guid orderId, [FromBody] ChangeOrderStatusDto dto)
     {
         var order = await _context.Orders.FirstOrDefaultAsync(o => o.Id == orderId && o.StandId == standId);
         if (order == null)
@@ -366,7 +367,7 @@ public class StandsController : ControllerBase
 
         if (ratings.Count == 0)
             return NotFound("Ratings not found");
-        
+
         return Ok(ratings);
     }
 
