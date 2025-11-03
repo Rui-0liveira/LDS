@@ -167,6 +167,55 @@ public class EventsControllerTests
         Assert.Contains("Invalid coordinates", bad.Value?.ToString());
     }
 
+    [Fact]
+    public async Task CreateStand_DuplicateEmail_ReturnsBadRequest()
+    {
+        var context = CreateInMemoryContext(nameof(CreateStand_DuplicateEmail_ReturnsBadRequest));
+        var ev = new Event
+        {
+            Id = Guid.NewGuid(),
+            Email = "e@e.com",
+            Password = "p",
+            Name = "E",
+            VenueName = "V",
+            StartAt = DateTime.UtcNow,
+            EndAt = DateTime.UtcNow.AddHours(1),
+            Geofence = new Geofence { RadiusMeters = 10000, Center = new Location { Lat = 0, Lng = 0 } }
+        };
+
+        var existing = new Stand
+        {
+            Id = Guid.NewGuid(),
+            Name = "OtherName",
+            Email = "duplicate@e.com",
+            Password = "p",
+            Status = StandStatusEnum.OPEN,
+            Type = StandTypeEnum.OTHER,
+            Location = new Location { Lat = 0, Lng = 0 },
+            Event = ev,
+            EventId = ev.Id
+        };
+
+        context.Events.Add(ev);
+        context.Stands.Add(existing);
+        await context.SaveChangesAsync();
+
+        var controller = new EventsController(context);
+        var dto = new StandCreateDto
+        {
+            Name = "NewName",
+            Email = "duplicate@e.com", 
+            Password = "secret",
+            Type = StandTypeEnum.OTHER,
+            Location_Lat = 0,
+            Location_Lng = 0
+        };
+
+        var result = await controller.CreateStand(ev.Id, dto);
+        var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.Equal("A stand with that Email or Name already exists", bad.Value);
+    }
+
     // ------------------ CloseTicketOfEvent tests ------------------
     [Fact]
     public async Task CloseTicketOfEventHappyPath_ClosesTicket()
