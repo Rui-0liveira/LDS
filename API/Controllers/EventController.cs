@@ -45,26 +45,6 @@ public class EventsController : ControllerBase
             .Select(e => new { e.Id, e.Name, e.Geofence })
             .FirstOrDefaultAsync(e => e.Id == eventId);
 
-        if (ev == null)
-            return NotFound(new { message = "Event not found" });
-
-        if (!IsValidLatitude(dto.Location_Lat) || !IsValidLongitude(dto.Location_Lng))
-            return BadRequest(new { message = "Invalid coordinates" });
-
-        var distanceMeters = HaversineDistanceMeters(dto.Location_Lat, dto.Location_Lng, ev.Geofence.Center.Lat, ev.Geofence.Center.Lng);
-        if (distanceMeters > ev.Geofence.RadiusMeters)
-            return BadRequest(new { message = "Location is outside event geofence" });
-
-        var existing = await _context.Stands
-            .AsNoTracking()
-            .Where(s => s.EventId == eventId && (s.Email == (dto.Email ?? "") || s.Name == dto.Name))
-            .FirstOrDefaultAsync();
-
-        if (existing != null)
-        {
-            return BadRequest("A stand with that Email or Name already exists");
-        }
-
         if (!ModelState.IsValid)
         {
             return BadRequest(ModelState);

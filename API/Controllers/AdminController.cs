@@ -95,21 +95,6 @@ public class AdminsController : ControllerBase
         var ev = await _context.Events.FirstOrDefaultAsync(e => e.Id == id);
         if (ev == null) return NotFound();
 
-        // var events = await _context.Events.AsNoTracking().FirstOrDefaultAsync(ev => ev.Email == dto.Email);
-        // if (events != null)
-        //     return BadRequest("The new email is already in use");
-
-        // if (string.IsNullOrWhiteSpace(dto.Email) || dto.Email.Length > 256)
-        //     return BadRequest("Email is required and must be <= 256 chars.");
-        // if (string.IsNullOrWhiteSpace(dto.Password) || dto.Password.Length > 256)
-        //     return BadRequest("Password is required and must be <= 256 chars.");
-        // if (string.IsNullOrWhiteSpace(dto.Name) || dto.Name.Length > 256)
-        //     return BadRequest("Name is required and must be <= 256 chars.");
-        // if (string.IsNullOrWhiteSpace(dto.VenueName) || dto.VenueName.Length > 256)
-        //     return BadRequest("VenueName is required and must be <= 20 chars.");
-        // if (dto.EndAt <= dto.StartAt)
-        //     return BadRequest("The end of the event must be after the start.");
-
         if (!ModelState.IsValid)
         {
             return BadRequest(ModelState);

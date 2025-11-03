@@ -54,37 +54,14 @@ public class StandsController : ControllerBase
         if (stand == null)
             return NotFound();
 
-        // var validateemail = await _context.Stands.AsNoTracking().FirstOrDefaultAsync(st => st.Email == dto.Email);
-        // if (validateemail != null)
-        //     return BadRequest("The new email is already in use");
-
-        // if (dto.Email != null && dto.Email.Length > 256)
-        //     return BadRequest("Email must not exceed 256 characters.");
-        // if (dto.Name != null && dto.Name.Length > 256)
-        //     return BadRequest("Name must not exceed 256 characters.");
-        // if (dto.Password != null && dto.Password.Length > 256)
-        //     return BadRequest("Password must not exceed 256 characters.");
-
-        // if (!string.IsNullOrEmpty(dto.Email) && dto.Email != stand.Email)
-        // {
-        //     var existing = await _context.Stands.AsNoTracking()
-        //         .FirstOrDefaultAsync(s => s.EventId == stand.EventId && s.Email == dto.Email);
-        //     if (existing != null)
-        //         return Conflict("Email is already in use for this event.");
-        //     stand.Email = dto.Email;
-        // }
-
         if (!ModelState.IsValid)
         {
             return BadRequest(ModelState);
         }
 
-        if (!string.IsNullOrEmpty(dto.Name))
-            stand.Name = dto.Name;
-        if (!string.IsNullOrEmpty(dto.Password))
-            stand.Password = dto.Password;
-        if (dto.Type.HasValue)
-            stand.Type = dto.Type.Value;
+        stand.Name = dto.Name;
+        stand.Password = dto.Password;
+        stand.Type = dto.Type.Value;
 
         await _context.SaveChangesAsync();
 
@@ -105,11 +82,6 @@ public class StandsController : ControllerBase
         var stand = await _context.Stands.FirstOrDefaultAsync(s => s.Id == standId);
         if (stand == null)
             return NotFound();
-
-        if (dto.Name.Length > 256)
-            return BadRequest("Name must not exceed 256 characters.");
-        if (dto.Description.Length > 1000)
-            return BadRequest("Description must not exceed 1000 characters.");
 
         var existing = await _context.Products.AsNoTracking()
             .FirstOrDefaultAsync(p => p.StandId == standId && p.Name == dto.Name);
