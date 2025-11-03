@@ -44,9 +44,9 @@ public class EventsControllerTests
 
     // ------------------ CreateStand tests ------------------
     [Fact]
-    public async Task CreateStand_HappyPath_CreatesStand()
+    public async Task CreateStandHappyPath_CreatesStand()
     {
-        var context = CreateInMemoryContext(nameof(CreateStand_HappyPath_CreatesStand));
+        var context = CreateInMemoryContext(nameof(CreateStandHappyPath_CreatesStand));
         var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10000, Center = new Location { Lat = 0, Lng = 0 } } };
 
         context.Events.Add(ev);
@@ -59,16 +59,15 @@ public class EventsControllerTests
         var created = Assert.IsType<Microsoft.AspNetCore.Mvc.CreatedResult>(result);
         var value = created.Value!;
 
-        // verify stand persisted
         var stands = context.Stands.Where(s => s.EventId == ev.Id).ToList();
         Assert.Single(stands);
         Assert.Equal("NewStand", stands.Single().Name);
     }
 
     [Fact]
-    public async Task CreateStand_EventNotFound_ReturnsNotFound()
+    public async Task CreateStandEventNotFound_ReturnsNotFound()
     {
-        var context = CreateInMemoryContext(nameof(CreateStand_EventNotFound_ReturnsNotFound));
+        var context = CreateInMemoryContext(nameof(CreateStandEventNotFound_ReturnsNotFound));
         var controller = new EventsController(context);
         var dto = new StandCreateDto { Name = "S", Email = "s@e.com", Password = "p", Type = StandTypeEnum.OTHER, Location_Lat = 0, Location_Lng = 0 };
 
@@ -78,9 +77,9 @@ public class EventsControllerTests
     }
 
     [Fact]
-    public async Task CreateStand_LocationOutsideGeofence_ReturnsBadRequest()
+    public async Task CreateStandLocationOutsideGeofence_ReturnsBadRequest()
     {
-        var context = CreateInMemoryContext(nameof(CreateStand_LocationOutsideGeofence_ReturnsBadRequest));
+        var context = CreateInMemoryContext(nameof(CreateStandLocationOutsideGeofence_ReturnsBadRequest));
         var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10, Center = new Location { Lat = 0, Lng = 0 } } };
         context.Events.Add(ev);
         await context.SaveChangesAsync();
@@ -94,9 +93,9 @@ public class EventsControllerTests
     }
 
     [Fact]
-    public async Task CreateStand_DuplicateStand_ReturnsBadRequest()
+    public async Task CreateStandDuplicateStand_ReturnsBadRequest()
     {
-        var context = CreateInMemoryContext(nameof(CreateStand_DuplicateStand_ReturnsBadRequest));
+        var context = CreateInMemoryContext(nameof(CreateStandDuplicateStand_ReturnsBadRequest));
         var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10000, Center = new Location { Lat = 0, Lng = 0 } } };
         var existing = new Stand { Id = Guid.NewGuid(), Name = "Dup", Email = "dup@e.com", Password = "p", Status = StandStatusEnum.CLOSED, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0, Lng = 0 }, Event = ev, EventId = ev.Id };
         context.Events.Add(ev);
@@ -112,9 +111,9 @@ public class EventsControllerTests
     }
 
     [Fact]
-    public async Task CreateStand_InvalidModelState_ReturnsBadRequest()
+    public async Task CreateStandInvalidModelState_ReturnsBadRequest()
     {
-        var context = CreateInMemoryContext(nameof(CreateStand_InvalidModelState_ReturnsBadRequest));
+        var context = CreateInMemoryContext(nameof(CreateStandInvalidModelState_ReturnsBadRequest));
         var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10000, Center = new Location { Lat = 0, Lng = 0 } } };
         context.Events.Add(ev);
         await context.SaveChangesAsync();
@@ -130,9 +129,9 @@ public class EventsControllerTests
 
     // ------------------ CloseTicketOfEvent tests ------------------
     [Fact]
-    public async Task CloseTicketOfEvent_HappyPath_ClosesTicket()
+    public async Task CloseTicketOfEventHappyPath_ClosesTicket()
     {
-        var context = CreateInMemoryContext(nameof(CloseTicketOfEvent_HappyPath_ClosesTicket));
+        var context = CreateInMemoryContext(nameof(CloseTicketOfEventHappyPath_ClosesTicket));
         var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 1000, Center = new Location { Lat = 0, Lng = 0 } } };
         var ticket = new Ticket { Id = Guid.NewGuid(), ClosedById = ev.Id, ClosedAt = null, CloseMessage = null, OpenMessage = "open" };
         context.Events.Add(ev);
@@ -152,9 +151,9 @@ public class EventsControllerTests
     }
 
     [Fact]
-    public async Task CloseTicketOfEvent_EventNotFound_ReturnsBadRequest()
+    public async Task CloseTicketOfEventEventNotFound_ReturnsBadRequest()
     {
-        var context = CreateInMemoryContext(nameof(CloseTicketOfEvent_EventNotFound_ReturnsBadRequest));
+        var context = CreateInMemoryContext(nameof(CloseTicketOfEventEventNotFound_ReturnsBadRequest));
         var controller = new EventsController(context);
         var dto = new TicketCloseDto { CloseMessage = "X" };
 
@@ -164,9 +163,9 @@ public class EventsControllerTests
     }
 
     [Fact]
-    public async Task CloseTicketOfEvent_TicketNotFound_ReturnsBadRequest()
+    public async Task CloseTicketOfEventTicketNotFound_ReturnsBadRequest()
     {
-        var context = CreateInMemoryContext(nameof(CloseTicketOfEvent_TicketNotFound_ReturnsBadRequest));
+        var context = CreateInMemoryContext(nameof(CloseTicketOfEventTicketNotFound_ReturnsBadRequest));
         var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 1000, Center = new Location { Lat = 0, Lng = 0 } } };
         context.Events.Add(ev);
         await context.SaveChangesAsync();
@@ -180,9 +179,9 @@ public class EventsControllerTests
     }
 
     [Fact]
-    public async Task CloseTicketOfEvent_AlreadyClosed_ReturnsBadRequest()
+    public async Task CloseTicketOfEventAlreadyClosed_ReturnsBadRequest()
     {
-        var context = CreateInMemoryContext(nameof(CloseTicketOfEvent_AlreadyClosed_ReturnsBadRequest));
+        var context = CreateInMemoryContext(nameof(CloseTicketOfEventAlreadyClosed_ReturnsBadRequest));
         var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 1000, Center = new Location { Lat = 0, Lng = 0 } } };
         var ticket = new Ticket { Id = Guid.NewGuid(), ClosedById = ev.Id, ClosedAt = DateTime.UtcNow.AddHours(-1), CloseMessage = "old", OpenMessage = "open" };
         context.Events.Add(ev);
@@ -199,9 +198,9 @@ public class EventsControllerTests
     }
 
     [Fact]
-    public async Task CloseTicketOfEvent_InvalidModelState_ReturnsBadRequest()
+    public async Task CloseTicketOfEventInvalidModelState_ReturnsBadRequest()
     {
-        var context = CreateInMemoryContext(nameof(CloseTicketOfEvent_InvalidModelState_ReturnsBadRequest));
+        var context = CreateInMemoryContext(nameof(CloseTicketOfEventInvalidModelState_ReturnsBadRequest));
         var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 1000, Center = new Location { Lat = 0, Lng = 0 } } };
         var ticket = new Ticket { Id = Guid.NewGuid(), ClosedById = ev.Id, ClosedAt = null, CloseMessage = null, OpenMessage = "open" };
         context.Events.Add(ev);
