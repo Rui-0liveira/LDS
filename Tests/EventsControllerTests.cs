@@ -34,13 +34,26 @@ public class EventsControllerTests
         context.Stands.AddRange(stand1, stand2);
         await context.SaveChangesAsync();
 
-    var controller = new StandsController(context, null!);
+        var controller = new StandsController(context, null!);
         var result = await controller.GetAll();
 
         var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
         var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
         Assert.Equal(2, arr.Length);
     }
+
+    [Fact]
+    public async Task StandsGetAll_ReturnsEmptyWhenNoStands()
+    {
+        var context = CreateInMemoryContext(nameof(StandsGetAll_ReturnsEmptyWhenNoStands));
+        var controller = new StandsController(context, null!);
+
+        var result = await controller.GetAll();
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
+        Assert.Empty(arr);
+    }
+
 
     // ------------------ CreateStand tests ------------------
     [Fact]
@@ -72,8 +85,8 @@ public class EventsControllerTests
         var dto = new StandCreateDto { Name = "S", Email = "s@e.com", Password = "p", Type = StandTypeEnum.OTHER, Location_Lat = 0, Location_Lng = 0 };
 
         var result = await controller.CreateStand(Guid.NewGuid(), dto);
-    var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
-    Assert.Contains("Event not found", notFound.Value?.ToString());
+        var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
+        Assert.Contains("Event not found", notFound.Value?.ToString());
     }
 
     [Fact]
@@ -88,8 +101,8 @@ public class EventsControllerTests
         var dto = new StandCreateDto { Name = "FarStand", Email = "far@e.com", Password = "p", Type = StandTypeEnum.OTHER, Location_Lat = 1.0, Location_Lng = 1.0 };
 
         var result = await controller.CreateStand(ev.Id, dto);
-    var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
-    Assert.Contains("Location is outside event geofence", bad.Value?.ToString());
+        var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.Contains("Location is outside event geofence", bad.Value?.ToString());
     }
 
     [Fact]
@@ -127,6 +140,33 @@ public class EventsControllerTests
         Assert.IsType<Microsoft.AspNetCore.Mvc.SerializableError>(bad.Value);
     }
 
+    [Fact]
+    public async Task CreateStandInvalidCoordinates_ReturnsBadRequest()
+    {
+        var context = CreateInMemoryContext(nameof(CreateStandInvalidCoordinates_ReturnsBadRequest));
+        var ev = new Event
+        {
+            Id = Guid.NewGuid(),
+            Email = "e@e.com",
+            Password = "p",
+            Name = "E",
+            VenueName = "V",
+            StartAt = DateTime.UtcNow,
+            EndAt = DateTime.UtcNow.AddHours(1),
+            Geofence = new Geofence { RadiusMeters = 10000, Center = new Location { Lat = 0, Lng = 0 } }
+        };
+
+        context.Events.Add(ev);
+        await context.SaveChangesAsync();
+
+        var controller = new EventsController(context);
+        var dto = new StandCreateDto { Name = "BadLat", Email = "bad@e.com", Password = "secret", Type = StandTypeEnum.OTHER, Location_Lat = 120.0, Location_Lng = 0.0 };
+
+        var result = await controller.CreateStand(ev.Id, dto);
+        var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.Contains("Invalid coordinates", bad.Value?.ToString());
+    }
+
     // ------------------ CloseTicketOfEvent tests ------------------
     [Fact]
     public async Task CloseTicketOfEventHappyPath_ClosesTicket()
@@ -135,9 +175,9 @@ public class EventsControllerTests
         var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 1000, Center = new Location { Lat = 0, Lng = 0 } } };
         var ticket = new Ticket { Id = Guid.NewGuid(), ClosedById = ev.Id, ClosedAt = null, CloseMessage = null, OpenMessage = "open" };
         context.Events.Add(ev);
-    context.Tickets.Add(ticket);
-    await context.SaveChangesAsync();
-    context.Entry(ticket).State = EntityState.Detached;
+        context.Tickets.Add(ticket);
+        await context.SaveChangesAsync();
+        context.Entry(ticket).State = EntityState.Detached;
 
         var controller = new EventsController(context);
         var dto = new TicketCloseDto { CloseMessage = "Done" };
@@ -185,16 +225,16 @@ public class EventsControllerTests
         var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 1000, Center = new Location { Lat = 0, Lng = 0 } } };
         var ticket = new Ticket { Id = Guid.NewGuid(), ClosedById = ev.Id, ClosedAt = DateTime.UtcNow.AddHours(-1), CloseMessage = "old", OpenMessage = "open" };
         context.Events.Add(ev);
-    context.Tickets.Add(ticket);
-    await context.SaveChangesAsync();
-    context.Entry(ticket).State = EntityState.Detached;
+        context.Tickets.Add(ticket);
+        await context.SaveChangesAsync();
+        context.Entry(ticket).State = EntityState.Detached;
 
         var controller = new EventsController(context);
         var dto = new TicketCloseDto { CloseMessage = "X" };
 
         var result = await controller.CloseTicketOfEvent(ev.Id, ticket.Id, dto);
-    var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
-    Assert.Contains("Ticket already closed.", bad.Value?.ToString());
+        var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.Contains("Ticket already closed.", bad.Value?.ToString());
     }
 
     [Fact]
@@ -204,9 +244,9 @@ public class EventsControllerTests
         var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 1000, Center = new Location { Lat = 0, Lng = 0 } } };
         var ticket = new Ticket { Id = Guid.NewGuid(), ClosedById = ev.Id, ClosedAt = null, CloseMessage = null, OpenMessage = "open" };
         context.Events.Add(ev);
-    context.Tickets.Add(ticket);
-    await context.SaveChangesAsync();
-    context.Entry(ticket).State = EntityState.Detached;
+        context.Tickets.Add(ticket);
+        await context.SaveChangesAsync();
+        context.Entry(ticket).State = EntityState.Detached;
 
         var controller = new EventsController(context);
         var dto = new TicketCloseDto { CloseMessage = "X" };
@@ -217,5 +257,25 @@ public class EventsControllerTests
         Assert.IsType<Microsoft.AspNetCore.Mvc.SerializableError>(bad.Value);
     }
 
-    
+    [Fact]
+    public async Task CloseTicketOfEventTicketBelongsToDifferentEvent_ReturnsBadRequest()
+    {
+        var context = CreateInMemoryContext(nameof(CloseTicketOfEventTicketBelongsToDifferentEvent_ReturnsBadRequest));
+        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 1000, Center = new Location { Lat = 0, Lng = 0 } } };
+        var otherEvent = new Event { Id = Guid.NewGuid(), Email = "o@e.com", Password = "p", Name = "O", VenueName = "OV", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(2), Geofence = new Geofence { RadiusMeters = 1000, Center = new Location { Lat = 0, Lng = 0 } } };
+        var ticket = new Ticket { Id = Guid.NewGuid(), ClosedById = otherEvent.Id, ClosedAt = null, CloseMessage = null, OpenMessage = "open" };
+
+        context.Events.AddRange(ev, otherEvent);
+        context.Tickets.Add(ticket);
+        await context.SaveChangesAsync();
+
+        var controller = new EventsController(context);
+        var dto = new TicketCloseDto { CloseMessage = "Close attempt" };
+
+        var result = await controller.CloseTicketOfEvent(ev.Id, ticket.Id, dto);
+        var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
+        Assert.Equal("Ticket not found", bad.Value);
+    }
+
+
 }
