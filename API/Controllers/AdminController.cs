@@ -41,9 +41,8 @@ public class AdminsController : ControllerBase
     public async Task<IActionResult> CreateEvent([FromBody] EventCreateDto dto)
     {
         if (!ModelState.IsValid)
-        {
             return BadRequest(ModelState);
-        }
+        
 
         var ev = new Event
         {
@@ -96,9 +95,8 @@ public class AdminsController : ControllerBase
         if (ev == null) return NotFound();
 
         if (!ModelState.IsValid)
-        {
             return BadRequest(ModelState);
-        }
+        
 
         ev.Email = dto.Email;
         ev.Password = dto.Password;
