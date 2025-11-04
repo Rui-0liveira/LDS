@@ -7,7 +7,7 @@ using Stripe;
 namespace API.Controllers;
 
 [ApiController]
-[Route("orders")]
+[Route("api/[controller]")]
 public class OrdersController : ControllerBase
 {
     private readonly AppDbContext _db;
@@ -78,7 +78,7 @@ public class OrdersController : ControllerBase
         return Ok(new { clientSecret = pi.ClientSecret });
     }
 
-    // POST: api/clients/create_order
+    // POST: api/orders/create_order
     [HttpPost("create_order")]
     public async Task<IActionResult> CreateOrder([FromBody] OrderCreateDto dto)
     {
