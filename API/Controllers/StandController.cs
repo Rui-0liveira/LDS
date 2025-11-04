@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 using API.Data;
 using API.Models;
 using API.Hubs;
@@ -10,6 +11,7 @@ namespace API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Policy = "StandOwner")]
 public class StandsController : ControllerBase
 {
     private readonly AppDbContext _context;
@@ -27,6 +29,7 @@ public class StandsController : ControllerBase
 
     //------------------------Endpoints---------------------------
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> GetAll()
     {
         var stands = await _context.Stands
@@ -122,6 +125,7 @@ public class StandsController : ControllerBase
     }
 
     [HttpGet("{standId}/view_stand_menu")]
+    [AllowAnonymous]
     public async Task<IActionResult> ViewStandMenu([FromRoute] Guid standId)
     {
         var exists = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
@@ -143,6 +147,7 @@ public class StandsController : ControllerBase
     }
 
     [HttpGet("{standId}/view_product/{productId}")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetProductById([FromRoute] Guid standId, [FromRoute] Guid productId)
     {
         var stand = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
@@ -301,6 +306,7 @@ public class StandsController : ControllerBase
     }
 
     [HttpGet("view_feed/{standId}")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetFeedFromStand([FromRoute] Guid standId)
     {
         var stand = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
@@ -322,6 +328,7 @@ public class StandsController : ControllerBase
     }
 
     [HttpGet("{standId}/list_all_stand_ratings")]
+    [AllowAnonymous]
     public async Task<IActionResult> ListAllStandRatings([FromRoute] Guid standId)
     {
         var stand = await _context.Stands.FirstOrDefaultAsync(s => s.Id == standId);

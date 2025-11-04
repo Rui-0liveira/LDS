@@ -27,6 +27,12 @@ var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>() ?? 
 builder.Services.AddSingleton(jwtSettings);
 builder.Services.AddScoped<JwtService>();
 
+// Add HttpContextAccessor for authorization handlers
+builder.Services.AddHttpContextAccessor();
+
+// Add authorization handlers
+builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, API.Authorization.AdminIdMatchHandler>();
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -44,6 +50,26 @@ builder.Services.AddAuthentication(options =>
         ValidAudience = jwtSettings.Audience,
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Key))
     };
+});
+
+builder.Services.AddAuthorization(options =>
+{
+    // Require all users to be authenticated by default
+    options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+
+    // Policy for Event endpoints - requires Event role and matching eventId
+    options.AddPolicy("EventOwner", policy =>
+        policy.Requirements.Add(new API.Authorization.AdminIdMatchRequirement("eventId")));
+
+    // Policy for Stand endpoints - requires Stand role and matching standId
+    options.AddPolicy("StandOwner", policy =>
+        policy.Requirements.Add(new API.Authorization.AdminIdMatchRequirement("standId")));
+
+    // Policy for Admin-only endpoints
+    options.AddPolicy("AdminOnly", policy =>
+        policy.RequireRole("Admin"));
 });
 
 // configure Stripe API key from configuration (optional here; controller also ensures key)

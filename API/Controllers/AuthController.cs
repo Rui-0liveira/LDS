@@ -1,15 +1,17 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using API.Data;
 using API.Models;
 using API.Services;
-using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers;
 
 [ApiController]
 [Route("auth")]
+[AllowAnonymous]
 public class AuthController : ControllerBase
 {
     private readonly AppDbContext _ctx;
@@ -46,6 +48,12 @@ public class AuthController : ControllerBase
             return await IssueTokens(stand.Id, "Stand", stand.Email);
         }
 
+        var eventEntity = _ctx.Events.FirstOrDefault(e => e.Email == dto.Email && e.Password == dto.Password);
+        if (eventEntity != null)
+        {
+            return await IssueTokens(eventEntity.Id, "Event", eventEntity.Email);
+        }
+
         return Unauthorized();
     }
 
@@ -55,7 +63,7 @@ public class AuthController : ControllerBase
         string? idAdmin = null;
         if (!string.IsNullOrWhiteSpace(userType)) roles.Add(userType);
 
-        if (userType == "Stand")
+        if (userType == "Stand" || userType == "Admin" || userType == "Event")
         {
             idAdmin = userId.ToString();
         }
@@ -95,7 +103,7 @@ public class AuthController : ControllerBase
         string? idAdmin = null;
         if (!string.IsNullOrWhiteSpace(existing.UserType)) roles.Add(existing.UserType!);
 
-        if (existing.UserType == "Stand")
+        if (existing.UserType == "Stand" || existing.UserType == "Admin" || existing.UserType == "Event")
         {
             idAdmin = existing.UserId.ToString();
         }
