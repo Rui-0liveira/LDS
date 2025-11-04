@@ -17,7 +17,7 @@ public class UniqueEmailAttribute : ValidationAttribute
             dbContext.Clients.Any(u => u.Email == email) ||
             dbContext.Stands.Any(o => o.Email == email);
             if (exists)
-                return new ValidationResult("O email já está em uso.");
+                return new ValidationResult("Email already in use.");
         }
 
         return ValidationResult.Success;

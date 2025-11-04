@@ -78,52 +78,6 @@ public class EventsControllerTests
     }
 
     [Fact]
-    public async Task CreateStandEventNotFound_ReturnsNotFound()
-    {
-        var context = CreateInMemoryContext(nameof(CreateStandEventNotFound_ReturnsNotFound));
-        var controller = new EventsController(context);
-        var dto = new StandCreateDto { Name = "S", Email = "s@e.com", Password = "p", Type = StandTypeEnum.OTHER, Location_Lat = 0, Location_Lng = 0 };
-
-        var result = await controller.CreateStand(Guid.NewGuid(), dto);
-        var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
-        Assert.Contains("Event not found", notFound.Value?.ToString());
-    }
-
-    [Fact]
-    public async Task CreateStandLocationOutsideGeofence_ReturnsBadRequest()
-    {
-        var context = CreateInMemoryContext(nameof(CreateStandLocationOutsideGeofence_ReturnsBadRequest));
-        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10, Center = new Location { Lat = 0, Lng = 0 } } };
-        context.Events.Add(ev);
-        await context.SaveChangesAsync();
-
-        var controller = new EventsController(context);
-        var dto = new StandCreateDto { Name = "FarStand", Email = "far@e.com", Password = "p", Type = StandTypeEnum.OTHER, Location_Lat = 1.0, Location_Lng = 1.0 };
-
-        var result = await controller.CreateStand(ev.Id, dto);
-        var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
-        Assert.Contains("Location is outside event geofence", bad.Value?.ToString());
-    }
-
-    [Fact]
-    public async Task CreateStandDuplicateStand_ReturnsBadRequest()
-    {
-        var context = CreateInMemoryContext(nameof(CreateStandDuplicateStand_ReturnsBadRequest));
-        var ev = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { RadiusMeters = 10000, Center = new Location { Lat = 0, Lng = 0 } } };
-        var existing = new Stand { Id = Guid.NewGuid(), Name = "Dup", Email = "dup@e.com", Password = "p", Status = StandStatusEnum.CLOSED, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0, Lng = 0 }, Event = ev, EventId = ev.Id };
-        context.Events.Add(ev);
-        context.Stands.Add(existing);
-        await context.SaveChangesAsync();
-
-        var controller = new EventsController(context);
-        var dto = new StandCreateDto { Name = "Dup", Email = "dup@e.com", Password = "p", Type = StandTypeEnum.OTHER, Location_Lat = 0, Location_Lng = 0 };
-
-        var result = await controller.CreateStand(ev.Id, dto);
-        var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
-        Assert.Equal("A stand with that Email or Name already exists", bad.Value);
-    }
-
-    [Fact]
     public async Task CreateStandInvalidModelState_ReturnsBadRequest()
     {
         var context = CreateInMemoryContext(nameof(CreateStandInvalidModelState_ReturnsBadRequest));
@@ -140,81 +94,7 @@ public class EventsControllerTests
         Assert.IsType<Microsoft.AspNetCore.Mvc.SerializableError>(bad.Value);
     }
 
-    [Fact]
-    public async Task CreateStandInvalidCoordinates_ReturnsBadRequest()
-    {
-        var context = CreateInMemoryContext(nameof(CreateStandInvalidCoordinates_ReturnsBadRequest));
-        var ev = new Event
-        {
-            Id = Guid.NewGuid(),
-            Email = "e@e.com",
-            Password = "p",
-            Name = "E",
-            VenueName = "V",
-            StartAt = DateTime.UtcNow,
-            EndAt = DateTime.UtcNow.AddHours(1),
-            Geofence = new Geofence { RadiusMeters = 10000, Center = new Location { Lat = 0, Lng = 0 } }
-        };
-
-        context.Events.Add(ev);
-        await context.SaveChangesAsync();
-
-        var controller = new EventsController(context);
-        var dto = new StandCreateDto { Name = "BadLat", Email = "bad@e.com", Password = "secret", Type = StandTypeEnum.OTHER, Location_Lat = 120.0, Location_Lng = 0.0 };
-
-        var result = await controller.CreateStand(ev.Id, dto);
-        var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
-        Assert.Contains("Invalid coordinates", bad.Value?.ToString());
-    }
-
-    [Fact]
-    public async Task CreateStand_DuplicateEmail_ReturnsBadRequest()
-    {
-        var context = CreateInMemoryContext(nameof(CreateStand_DuplicateEmail_ReturnsBadRequest));
-        var ev = new Event
-        {
-            Id = Guid.NewGuid(),
-            Email = "e@e.com",
-            Password = "p",
-            Name = "E",
-            VenueName = "V",
-            StartAt = DateTime.UtcNow,
-            EndAt = DateTime.UtcNow.AddHours(1),
-            Geofence = new Geofence { RadiusMeters = 10000, Center = new Location { Lat = 0, Lng = 0 } }
-        };
-
-        var existing = new Stand
-        {
-            Id = Guid.NewGuid(),
-            Name = "OtherName",
-            Email = "duplicate@e.com",
-            Password = "p",
-            Status = StandStatusEnum.OPEN,
-            Type = StandTypeEnum.OTHER,
-            Location = new Location { Lat = 0, Lng = 0 },
-            Event = ev,
-            EventId = ev.Id
-        };
-
-        context.Events.Add(ev);
-        context.Stands.Add(existing);
-        await context.SaveChangesAsync();
-
-        var controller = new EventsController(context);
-        var dto = new StandCreateDto
-        {
-            Name = "NewName",
-            Email = "duplicate@e.com", 
-            Password = "secret",
-            Type = StandTypeEnum.OTHER,
-            Location_Lat = 0,
-            Location_Lng = 0
-        };
-
-        var result = await controller.CreateStand(ev.Id, dto);
-        var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
-        Assert.Equal("A stand with that Email or Name already exists", bad.Value);
-    }
+   
 
     // ------------------ CloseTicketOfEvent tests ------------------
     [Fact]

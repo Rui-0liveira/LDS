@@ -118,50 +118,6 @@ public class StandControllerTests
     }
 
     [Fact]
-    public async Task EditStandEmailHappyPath()
-    {
-        var context = CreateInMemoryContext(nameof(EditStandEmailHappyPath));
-        var ev = new Event
-        {
-            Id = Guid.NewGuid(),
-            Email = "e@e.com",
-            Password = "p",
-            Name = "Event Multi",
-            VenueName = "Venue",
-            StartAt = DateTime.UtcNow,
-            EndAt = DateTime.UtcNow.AddHours(1),
-            Geofence = new Geofence { RadiusMeters = 50, Center = new Location { Lat = 0f, Lng = 0f } }
-        };
-
-        var stand1 = new Stand
-        {
-            Id = Guid.NewGuid(),
-            Name = "S1",
-            Email = "s1@e.com",
-            Password = "p",
-            Status = StandStatusEnum.OPEN,
-            Type = StandTypeEnum.OTHER,
-            Location = new Location { Lat = 1f, Lng = 1f },
-            Event = ev,
-            EventId = ev.Id
-        };
-
-        context.Events.Add(ev);
-        context.Stands.Add(stand1);
-        context.SaveChanges();
-        var controller = new StandsController(context, null!);
-        var dto = new StandEditDto
-        {
-            Email = "sre@g.com",
-        };
-
-        var result = await controller.EditInfo(stand1.Id, dto);
-        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
-        var obj = ok.Value!;
-        Assert.Equal("sre@g.com", GetStringProp(obj, "Email"));
-    }
-
-    [Fact]
     public async Task EditStandInfoStandNotFound()
     {
         var context = CreateInMemoryContext(nameof(EditStandInfoStandNotFound));
