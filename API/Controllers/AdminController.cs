@@ -150,6 +150,7 @@ public class AdminsController : ControllerBase
 
     // endpoint para criar contas admin
     [HttpPost("add_admin")]
+    [AllowAnonymous]
     public async Task<IActionResult> CreateAdmin([FromBody] AdminCreateDto dto)
     {
         if (!ModelState.IsValid)
