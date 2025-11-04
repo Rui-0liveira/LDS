@@ -342,4 +342,55 @@ public class StandsController : ControllerBase
         return Ok(ratings);
     }
 
+    [HttpGet("{standId}/metrics")]
+    public async Task<IActionResult> GetStandMetrics([FromRoute] Guid standId)
+    {
+        var standExists = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
+
+        if (!standExists)
+            return NotFound("Stand not found");
+
+        var ordersQuery = _context.Orders.AsNoTracking().Where(o => o.StandId == standId);
+
+        var deliveredOrdersQuery = ordersQuery.Where(o => o.Status == OrderStatusEnum.DELIVERED);
+
+        var ordersCountTask = ordersQuery.CountAsync();
+
+        var totalRevenueTask = deliveredOrdersQuery.Select(o => (double?)o.TotalAmount).SumAsync();
+
+        var bestSellerTask = _context.OrderItems
+            .AsNoTracking()
+            .Where(oi => oi.Order.StandId == standId && oi.Order.Status == OrderStatusEnum.DELIVERED)
+            .GroupBy(oi => new { oi.ProductId, oi.Product.Name })
+            .Select(g => new
+            {
+                ProductId = g.Key.ProductId,
+                ProductName = g.Key.Name,
+                QuantitySold = g.Sum(x => x.Quantity),
+                Revenue = g.Sum(x => (double)x.LineTotal)
+            })
+            .OrderByDescending(x => x.QuantitySold)
+            .ThenByDescending(x => x.Revenue)
+            .FirstOrDefaultAsync();
+
+        await Task.WhenAll(ordersCountTask, totalRevenueTask, bestSellerTask);
+
+        var metrics = new StandMetricsDto
+        {
+            OrdersCount = ordersCountTask.Result,
+            TotalRevenue = totalRevenueTask.Result ?? 0.0,
+            BestSeller = bestSellerTask.Result == null
+                ? null
+                : new BestSellerDto
+                {
+                    ProductId = bestSellerTask.Result.ProductId,
+                    ProductName = bestSellerTask.Result.ProductName,
+                    QuantitySold = bestSellerTask.Result.QuantitySold,
+                    Revenue = bestSellerTask.Result.Revenue
+                }
+        };
+
+        return Ok(metrics);
+    }
+
 }
