@@ -52,16 +52,21 @@ public class StandsController : ControllerBase
     {
         var stand = await _context.Stands.Include(s => s.Event).FirstOrDefaultAsync(s => s.Id == standId);
         if (stand == null)
-            return NotFound();
+            return NotFound("Stand not found");
 
         if (!ModelState.IsValid)
         {
             return BadRequest(ModelState);
         }
 
-        stand.Name = dto.Name;
-        stand.Password = dto.Password;
-        stand.Type = dto.Type.Value;
+        if (!string.IsNullOrWhiteSpace(dto.Name))
+            stand.Name = dto.Name;
+
+        if (!string.IsNullOrEmpty(dto.Password))
+            stand.Password = dto.Password;
+
+        if (dto.Type.HasValue)
+            stand.Type = dto.Type.Value;
 
         await _context.SaveChangesAsync();
 
@@ -81,12 +86,7 @@ public class StandsController : ControllerBase
     {
         var stand = await _context.Stands.FirstOrDefaultAsync(s => s.Id == standId);
         if (stand == null)
-            return NotFound();
-
-        var existing = await _context.Products.AsNoTracking()
-            .FirstOrDefaultAsync(p => p.StandId == standId && p.Name == dto.Name);
-        if (existing != null)
-            return Conflict("A product with that name already exists for this stand.");
+            return NotFound("Stand not found");
 
         if (!ModelState.IsValid)
         {
@@ -118,8 +118,7 @@ public class StandsController : ControllerBase
             product.StandId
         };
 
-        var uri = $"/api/stands/{standId}/products/{product.Id}";
-        return Created(uri, result);
+        return Ok(result);
     }
 
     [HttpGet("{standId}/view_stand_menu")]
