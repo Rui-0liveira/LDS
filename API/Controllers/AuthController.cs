@@ -29,29 +29,35 @@ public class AuthController : ControllerBase
         if (dto == null || string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Password))
             return Unauthorized();
 
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        var bytes = System.Text.Encoding.UTF8.GetBytes(dto.Password);
+        var hashBytes = sha256.ComputeHash(bytes);
+        var hashedPassword = BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
+
         // try admin
-        var admin = _ctx.Admins.FirstOrDefault(a => a.Email == dto.Email && a.Password == dto.Password);
+        var admin = _ctx.Admins.FirstOrDefault(a => a.Email == dto.Email && a.Password == hashedPassword);
         if (admin != null)
         {
             return await IssueTokens(admin.Id, "Admin", admin.Email);
         }
 
-        var client = _ctx.Clients.FirstOrDefault(c => c.Email == dto.Email && c.Password == dto.Password);
+        var client = _ctx.Clients.FirstOrDefault(c => c.Email == dto.Email && c.Password == hashedPassword);
         if (client != null)
         {
             return await IssueTokens(client.Id, "Client", client.Email);
         }
 
-        var stand = _ctx.Stands.FirstOrDefault(s => s.Email == dto.Email && s.Password == dto.Password);
+        var stand = _ctx.Stands.FirstOrDefault(s => s.Email == dto.Email && s.Password == hashedPassword);
         if (stand != null)
         {
             return await IssueTokens(stand.Id, "Stand", stand.Email);
         }
 
-        var eventEntity = _ctx.Events.FirstOrDefault(e => e.Email == dto.Email && e.Password == dto.Password);
-        if (eventEntity != null)
+
+        var events = _ctx.Events.FirstOrDefault(e => e.Email == dto.Email && e.Password == hashedPassword);
+        if (events != null)
         {
-            return await IssueTokens(eventEntity.Id, "Event", eventEntity.Email);
+            return await IssueTokens(events.Id, "Event", events.Email);
         }
 
         return Unauthorized();
@@ -67,6 +73,7 @@ public class AuthController : ControllerBase
         {
             idAdmin = userId.ToString();
         }
+        
 
         var access = _jwt.GenerateAccessToken(userId, roles, email, idAdmin);
         var refresh = _jwt.GenerateRefreshToken();

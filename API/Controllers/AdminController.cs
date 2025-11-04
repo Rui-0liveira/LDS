@@ -46,10 +46,15 @@ public class AdminsController : ControllerBase
             return BadRequest(ModelState);
         
 
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        var bytes = System.Text.Encoding.UTF8.GetBytes(dto.Password);
+        var hashBytes = sha256.ComputeHash(bytes);
+        var hashedPassword = BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
+
         var ev = new Event
         {
             Email = dto.Email,
-            Password = dto.Password,
+            Password = hashedPassword,
             Name = dto.Name,
             VenueName = dto.VenueName,
             StartAt = dto.StartAt,
@@ -118,14 +123,21 @@ public class AdminsController : ControllerBase
     [HttpPost("add_client")]
     public async Task<IActionResult> CreateClient([FromBody] ClientCreateDto dto)
     {
-        if(!ModelState.IsValid)
+        if (!ModelState.IsValid)
+        {
             return BadRequest(ModelState);
+        }
 
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        var bytes = System.Text.Encoding.UTF8.GetBytes(dto.Password);
+        var hashBytes = sha256.ComputeHash(bytes);
+        var hashedPassword = BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
+        
         var client = new Client
         {
             Name = dto.Name,
             Email = dto.Email,
-            Password = dto.Password,
+            Password = hashedPassword,
             Age = dto.Age
         };
 
@@ -159,12 +171,17 @@ public class AdminsController : ControllerBase
         if (!Enum.TryParse<AdminRoleEnum>(dto.Role, true, out var parsedRole))
             return BadRequest("Invalid role.");
 
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        var bytes = System.Text.Encoding.UTF8.GetBytes(dto.Password);
+        var hashBytes = sha256.ComputeHash(bytes);
+        var hashedPassword = BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
+
         var admin = new Admin
         {
             Id = Guid.NewGuid(),
             Name = dto.Name,
             Email = dto.Email,
-            Password = dto.Password,
+            Password = hashedPassword,
             Role = parsedRole
         };
         _context.Admins.Add(admin);
