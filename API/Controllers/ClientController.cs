@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 using API.Data;
 using API.Models;
 
@@ -9,6 +10,7 @@ namespace API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "Client")]
 public class ClientsController : ControllerBase
 {
     private readonly AppDbContext _context;
@@ -37,6 +39,7 @@ public class ClientsController : ControllerBase
 
     // GET: api/clients/get_available_events
     [HttpGet("get_available_events")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetAvailableEvents()
     {
         // Consider "available" events as those where the current time is between StartAt and EndAt
@@ -67,6 +70,7 @@ public class ClientsController : ControllerBase
 
     // GET: api/clients/get_event/{eventId}/stands
     [HttpGet("get_event/{eventId:guid}/stands")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetStandsForEvent(Guid eventId)
     {
         var exists = await _context.Events.AsNoTracking().AnyAsync(e => e.Id == eventId);
@@ -96,6 +100,7 @@ public class ClientsController : ControllerBase
 
     // POST: api/clients/register
     [HttpPost("register")]
+    [AllowAnonymous]
     public async Task<IActionResult> Register([FromBody] ClientCreateDto dto)
     {
         if (!ModelState.IsValid)
