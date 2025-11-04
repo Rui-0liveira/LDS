@@ -15,6 +15,7 @@ public class StandsController : ControllerBase
     private readonly AppDbContext _context;
     private readonly IHubContext<NotificationsHub> _hubContext;
 
+    [ActivatorUtilitiesConstructor]
     public StandsController(AppDbContext context, IHubContext<NotificationsHub> hubContext)
     {
         _context = context;
@@ -24,7 +25,7 @@ public class StandsController : ControllerBase
     // Backwards-compatible constructor for tests or simple construction where hub notifications are not needed
     public StandsController(AppDbContext context) : this(context, new API.Hubs.NoopHubContext<NotificationsHub>()) { }
 
-//------------------------Endpoints---------------------------
+    //------------------------Endpoints---------------------------
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
@@ -58,14 +59,14 @@ public class StandsController : ControllerBase
             return BadRequest(ModelState);
         }
 
-        if (!string.IsNullOrEmpty(dto.Name))
+        if (!string.IsNullOrWhiteSpace(dto.Name))
             stand.Name = dto.Name;
+
         if (!string.IsNullOrEmpty(dto.Password))
             stand.Password = dto.Password;
+
         if (dto.Type.HasValue)
             stand.Type = dto.Type.Value;
-        if (!string.IsNullOrEmpty(dto.Email))
-            stand.Email = dto.Email;
 
         await _context.SaveChangesAsync();
 
@@ -162,7 +163,7 @@ public class StandsController : ControllerBase
 
         if (product == null)
             return NotFound("Product not found");
-        
+
         return Ok(product);
     }
 
@@ -203,7 +204,7 @@ public class StandsController : ControllerBase
     }
 
     [HttpPost("{standId}/change_status/{orderId}")]
-    public async Task<IActionResult> ChangeOrderStatus([FromRoute] Guid standId ,[FromRoute] Guid orderId, [FromBody] ChangeOrderStatusDto dto)
+    public async Task<IActionResult> ChangeOrderStatus([FromRoute] Guid standId, [FromRoute] Guid orderId, [FromBody] ChangeOrderStatusDto dto)
     {
         var order = await _context.Orders.FirstOrDefaultAsync(o => o.Id == orderId && o.StandId == standId);
         if (order == null)
@@ -337,7 +338,7 @@ public class StandsController : ControllerBase
 
         if (ratings.Count == 0)
             return NotFound("Ratings not found");
-        
+
         return Ok(ratings);
     }
 

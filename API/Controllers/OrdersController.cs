@@ -3,12 +3,11 @@ using API.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Stripe;
-using System;
 
 namespace API.Controllers;
 
 [ApiController]
-[Route("orders")]
+[Route("api/[controller]")]
 public class OrdersController : ControllerBase
 {
     private readonly AppDbContext _db;
@@ -78,4 +77,143 @@ public class OrdersController : ControllerBase
 
         return Ok(new { clientSecret = pi.ClientSecret });
     }
+
+    // POST: api/orders/create_order
+    [HttpPost("create_order")]
+    public async Task<IActionResult> CreateOrder([FromBody] OrderCreateDto dto)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        var client = await _db.Clients.FirstOrDefaultAsync(c => c.Id == dto.ClientId);
+        if (client == null)
+            return NotFound("Client not found.");
+
+        var ev = await _db.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Id == dto.EventId);
+
+        // Check geofence
+        double distanceMeters = HaversineDistanceMeters(dto.ClientLat, dto.ClientLng, ev.Geofence.Center.Lat, ev.Geofence.Center.Lng);
+        if (distanceMeters > ev.Geofence.RadiusMeters)
+            return BadRequest("Client is outside the event geofence.");
+
+        var productIds = dto.Items.Select(i => i.ProductId).ToList();
+        var products = await _db.Products
+            .Where(p => productIds.Contains(p.Id))
+            .Include(p => p.Stand)
+            .ToListAsync();
+
+        if (products.Count == 0)
+            return NotFound("No products found for the provided ids.");
+
+        var distinctStands = products.Select(p => p.StandId).Distinct().ToList();
+        if (distinctStands.Count > 1)
+            return BadRequest("All products in an order must belong to the same stand.");
+
+        var standId = distinctStands.First();
+        var stand = products.First().Stand;
+        if (stand == null)
+            return NotFound("Stand not found for the products.");
+
+        // Build items from dto (use provided quantities)
+        var items = new List<OrderItem>();
+        float totalAmount = 0f;
+        foreach (var itemDto in dto.Items)
+        {
+            var prod = products.FirstOrDefault(p => p.Id == itemDto.ProductId);
+            if (prod == null)
+                return NotFound($"Product {itemDto.ProductId} not found.");
+
+            var qty = itemDto.Quantity <= 0 ? 1 : itemDto.Quantity;
+            var lineTotal = prod.Price * qty;
+            totalAmount += lineTotal;
+            items.Add(new OrderItem
+            {
+                ProductId = prod.Id,
+                Quantity = qty,
+                LineTotal = lineTotal
+            });
+        }
+
+        // Generate 6-digit pickup code (numeric)
+        var rng = new Random();
+        var pickupCode = rng.Next(0, 1000000).ToString("D6");
+
+        var order = new Order
+        {
+            Id = Guid.NewGuid(),
+            ClientId = dto.ClientId,
+            StandId = standId,
+            EventId = dto.EventId,
+            PlacedAt = DateTime.UtcNow,
+            Status = OrderStatusEnum.ONGOING,
+            PickupCode = pickupCode,
+            TotalAmount = totalAmount,
+            Items = items
+        };
+
+        foreach (var it in order.Items)
+        {
+            it.OrderId = order.Id;
+            it.Order = order;
+        }
+
+        _db.Orders.Add(order);
+        await _db.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetOrderDetails), new { clientId = order.ClientId, orderId = order.Id }, new
+        {
+            order.Id,
+            order.PickupCode,
+            order.Status,
+            order.PlacedAt,
+            order.TotalAmount,
+            StandName = stand.Name,
+            Items = order.Items.Select(i => new { i.ProductId, i.Quantity, i.LineTotal }).ToList()
+        });
+    }
+
+    private static double HaversineDistanceMeters(double lat1, double lon1, double lat2, double lon2)
+    {
+        double R = 6371000; // Earth radius in meters
+        double dLat = ToRadians(lat2 - lat1);
+        double dLon = ToRadians(lon2 - lon1);
+        double a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) + Math.Cos(ToRadians(lat1)) * Math.Cos(ToRadians(lat2)) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+        double c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+        return R * c;
+    }
+
+    [HttpGet("{clientId}/view_order/{orderId}")]
+    public async Task<IActionResult> GetOrderDetails([FromRoute] Guid clientId, [FromRoute] Guid orderId)
+    {
+        var client = await _db.Clients.AsNoTracking().AnyAsync(c => c.Id == clientId);
+        if (!client)
+            return NotFound("Client not found");
+
+        var order = await _db.Orders.AsNoTracking()
+            .Where(o => o.Id == orderId && o.ClientId == clientId)
+            .Select(o => new
+            {
+                StandName = o.Stand != null ? o.Stand.Name : null,
+                ClientName = o.Client != null ? o.Client.Name : null,
+                o.PickupCode,
+                o.Status,
+                o.PlacedAt,
+                o.TotalAmount,
+                Items = o.Items.Select(i => new
+                {
+                    i.ProductId,
+                    ProductName = i.Product != null ? i.Product.Name : null,
+                    i.Quantity,
+                    UnitPrice = i.Product != null ? i.Product.Price : 0f,
+                    i.LineTotal
+                }).ToList()
+            }).ToListAsync();
+
+        if (order.Count == 0)
+            return NotFound("Order not found");
+
+        return Ok(order);
+    }
+    private static double ToRadians(double deg) => deg * (Math.PI / 180.0);
+
 }
