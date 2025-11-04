@@ -59,9 +59,14 @@ public class StandsController : ControllerBase
             return BadRequest(ModelState);
         }
 
-        stand.Name = dto.Name;
-        stand.Password = dto.Password;
-        stand.Type = dto.Type.Value;
+        if (!string.IsNullOrWhiteSpace(dto.Name))
+            stand.Name = dto.Name;
+
+        if (!string.IsNullOrEmpty(dto.Password))
+            stand.Password = dto.Password;
+
+        if (dto.Type.HasValue)
+            stand.Type = dto.Type.Value;
 
         await _context.SaveChangesAsync();
 
