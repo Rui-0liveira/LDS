@@ -34,7 +34,14 @@ public class StandsController : ControllerBase
     /// <summary>
     /// Get all stands and their respective information.
     /// </summary>
-    /// <returns></returns>
+    /// <remarks>
+    /// Returns a list of all stands with event and location info.
+    /// </remarks>
+    /// <returns>
+    /// <c>200 OK</c> with a list of stands.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [HttpGet]
     [AllowAnonymous]
     public async Task<IActionResult> GetAll()
@@ -60,9 +67,17 @@ public class StandsController : ControllerBase
     /// <summary>
     /// Edit stand information.
     /// </summary>
-    /// <param name="standId"></param>
-    /// <param name="dto"></param>
-    /// <returns></returns>
+    /// <param name="standId">ID of the stand to edit.</param>
+    /// <param name="dto">Object containing the updated stand data.</param>
+    /// <returns>
+    /// <c>200 OK</c> with updated stand info.  
+    /// <c>400 Bad Request</c> if validation fails.  
+    /// <c>404 Not Found</c> if the stand does not exist.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpPost("{standId}/edit_info")]
     public async Task<IActionResult> EditInfo([FromRoute] Guid standId, [FromBody] StandEditDto dto)
     {
@@ -100,9 +115,17 @@ public class StandsController : ControllerBase
     /// <summary>
     /// Create a new product for the stand.
     /// </summary>
-    /// <param name="standId"></param>
-    /// <param name="dto"></param>
-    /// <returns></returns>
+    /// <param name="standId">ID of the stand creating the product.</param>
+    /// <param name="dto">Object containing the product details.</param>
+    /// <returns>
+    /// <c>200 OK</c> with created product data.  
+    /// <c>400 Bad Request</c> if validation fails.  
+    /// <c>404 Not Found</c> if the stand does not exist.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpPost("{standId}/create_product")]
     public async Task<IActionResult> CreateProduct([FromRoute] Guid standId, [FromBody] ProductCreateDto dto)
     {
@@ -144,10 +167,16 @@ public class StandsController : ControllerBase
     }
 
     /// <summary>
-    /// View stand menu (list of products).
+    /// View the menu (products) of a stand.
     /// </summary>
-    /// <param name="standId"></param>
-    /// <returns></returns>
+    /// <param name="standId">ID of the stand whose menu will be returned.</param>
+    /// <returns>
+    /// <c>200 OK</c> with list of products.  
+    /// <c>404 Not Found</c> if the stand does not exist.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpGet("{standId}/view_stand_menu")]
     [AllowAnonymous]
     public async Task<IActionResult> ViewStandMenu([FromRoute] Guid standId)
@@ -171,11 +200,17 @@ public class StandsController : ControllerBase
     }
 
     /// <summary>
-    /// Get product details by ID.
+    /// Get product details by ID for the specified stand.
     /// </summary>
-    /// <param name="standId"></param>
-    /// <param name="productId"></param>
-    /// <returns></returns>
+    /// <remarks>
+    /// Returns the product information if it exists under the specified stand.
+    /// </remarks>
+    /// <param name="standId">ID of the stand that owns the product.</param>
+    /// <param name="productId">ID of the product to retrieve.</param>
+    /// <returns>A list containing the product details, or a 404 error if not found.</returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpGet("{standId}/view_product/{productId}")]
     [AllowAnonymous]
     public async Task<IActionResult> GetProductById([FromRoute] Guid standId, [FromRoute] Guid productId)
@@ -203,11 +238,24 @@ public class StandsController : ControllerBase
     }
 
     /// <summary>
-    /// Change stand status (open/close).
+    /// Updates the status of a stand (open or closed).
     /// </summary>
-    /// <param name="standId"></param>
-    /// <param name="targetStatus"></param>
-    /// <returns></returns>
+    /// <remarks>
+    /// This is an internal helper method used by public endpoints to
+    /// change the stand's current status. 
+    ///
+    /// If the stand already has the desired status, the method returns 
+    /// <c>200 OK</c> with both previous and current status shown as the same.
+    /// </remarks>
+    /// <param name="standId">The unique identifier of the stand.</param>
+    /// <param name="targetStatus">The desired stand status (OPEN or CLOSED).</param>
+    /// <returns>
+    /// Returns:
+    /// <list type="bullet">
+    /// <item><description><c>404 Not Found</c> if the stand does not exist.</description></item>
+    /// <item><description><c>200 OK</c> with previous and current status information.</description></item>
+    /// </list>
+    /// </returns>
     private async Task<IActionResult> ChangeStandStatusAsync(Guid standId, StandStatusEnum targetStatus)
     {
         var stand = await _context.Stands.FirstOrDefaultAsync(s => s.Id == standId);
@@ -233,12 +281,24 @@ public class StandsController : ControllerBase
         });
     }
 
+
     /// <summary>
-    /// Open or close the stand.
+    /// Opens or closes a stand.
     /// </summary>
-    /// <param name="standId"></param>
-    /// <param name="dto"></param>
-    /// <returns></returns>
+    /// <remarks>
+    /// Allows a stand owner to change the stand status by sending the desired status in the request body.
+    /// </remarks>
+    /// <param name="standId">ID of the stand to update.</param>
+    /// <param name="dto">Object containing the new status (OPEN or CLOSED).</param>
+    /// <returns>
+    /// <c>200 OK</c> if the status was changed (or already had that status).  
+    /// <c>400 Bad Request</c> if the request body is invalid.  
+    /// <c>404 Not Found</c> if the stand does not exist.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpPost("{standId}/open_close")]
     public async Task<IActionResult> OpenOrCloseBody([FromRoute] Guid standId, [FromBody] StandUpdateStatusDto dto)
     {
@@ -251,12 +311,23 @@ public class StandsController : ControllerBase
     }
 
     /// <summary>
-    /// Change order status and send notification.
+    /// Change the status of an order and send a notification.
     /// </summary>
-    /// <param name="standId"></param>
-    /// <param name="orderId"></param>
-    /// <param name="dto"></param>
-    /// <returns></returns>
+    /// <remarks>
+    /// Updates the order status and notifies clients in real-time via SignalR.
+    /// </remarks>
+    /// <param name="standId">ID of the stand the order belongs to.</param>
+    /// <param name="orderId">ID of the order to update.</param>
+    /// <param name="dto">Object containing the new order status.</param>
+    /// <returns>
+    /// <c>200 OK</c> if the status was updated.  
+    /// <c>400 Bad Request</c> if the request body is invalid.  
+    /// <c>404 Not Found</c> if the order does not exist in this stand.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpPost("{standId}/change_status/{orderId}")]
     public async Task<IActionResult> ChangeOrderStatus([FromRoute] Guid standId, [FromRoute] Guid orderId, [FromBody] ChangeOrderStatusDto dto)
     {
@@ -288,9 +359,17 @@ public class StandsController : ControllerBase
     /// <summary>
     /// Create a new post in the stand's feed.
     /// </summary>
-    /// <param name="standId"></param>
-    /// <param name="dto"></param>
-    /// <returns></returns>
+    /// <param name="standId">ID of the stand creating the post.</param>
+    /// <param name="dto">Object containing the post text.</param>
+    /// <returns>
+    /// <c>200 OK</c> with created post.  
+    /// <c>400 Bad Request</c> if validation fails.  
+    /// <c>404 Not Found</c> if the stand does not exist.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpPost("{standId}/make_post")]
     public async Task<IActionResult> CreateNewFeedPost([FromRoute] Guid standId, [FromBody] CreateFeedPostDto dto)
     {
@@ -320,10 +399,18 @@ public class StandsController : ControllerBase
     /// <summary>
     /// Edit a post in the stand's feed.
     /// </summary>
-    /// <param name="standId"></param>
-    /// <param name="postId"></param>
-    /// <param name="dto"></param>
-    /// <returns></returns>
+    /// <param name="standId">ID of the stand that owns the post.</param>
+    /// <param name="postId">ID of the post to edit.</param>
+    /// <param name="dto">Object containing the updated text.</param>
+    /// <returns>
+    /// <c>200 OK</c> if updated successfully.  
+    /// <c>400 Bad Request</c> if validation fails.  
+    /// <c>404 Not Found</c> if the stand or post does not exist.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpPost("{standId}/edit_post/{postId}")]
     public async Task<IActionResult> EditPostFromFeed([FromRoute] Guid standId, [FromRoute] Guid postId, [FromBody] CreateFeedPostDto dto)
     {
@@ -353,9 +440,15 @@ public class StandsController : ControllerBase
     /// <summary>
     /// Delete a post from the stand's feed.
     /// </summary>
-    /// <param name="standId"></param>
-    /// <param name="postId"></param>
-    /// <returns></returns>
+    /// <param name="standId">ID of the stand.</param>
+    /// <param name="postId">ID of the post to delete.</param>
+    /// <returns>
+    /// <c>200 OK</c> if deleted successfully.  
+    /// <c>404 Not Found</c> if the stand or post does not exist.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpDelete("{standId}/delete_post/{postId}")]
     public async Task<IActionResult> DeletePostFromFeed([FromRoute] Guid standId, [FromRoute] Guid postId)
     {
@@ -374,10 +467,16 @@ public class StandsController : ControllerBase
     }
 
     /// <summary>
-    /// Get feed posts from a stand.
+    /// Get all feed posts from a stand.
     /// </summary>
-    /// <param name="standId"></param>
-    /// <returns></returns>
+    /// <param name="standId">ID of the stand.</param>
+    /// <returns>
+    /// <c>200 OK</c> a list of posts.  
+    /// <c>404 Not Found</c> if the stand or no posts exist.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpGet("view_feed/{standId}")]
     [AllowAnonymous]
     public async Task<IActionResult> GetFeedFromStand([FromRoute] Guid standId)
@@ -403,8 +502,14 @@ public class StandsController : ControllerBase
     /// <summary>
     /// List all ratings for a stand.
     /// </summary>
-    /// <param name="standId"></param>
-    /// <returns></returns>
+    /// <param name="standId">ID of the stand.</param>
+    /// <returns>
+    /// <c>200 OK</c> a list of ratings.  
+    /// <c>404 Not Found</c> if the stand or no ratings exist.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpGet("{standId}/list_all_stand_ratings")]
     [AllowAnonymous]
     public async Task<IActionResult> ListAllStandRatings([FromRoute] Guid standId)

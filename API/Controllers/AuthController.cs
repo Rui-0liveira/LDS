@@ -29,8 +29,14 @@ public class AuthController : ControllerBase
     /// <summary>
     /// Login endpoint to authenticate users and issue JWT tokens.
     /// </summary>
-    /// <param name="dto"></param>
-    /// <returns></returns>
+    /// <param name="dto">User credentials (email + password).</param>
+    /// <returns>
+    /// <c>200 OK</c> with access + refresh tokens (AuthResponseDto) on success.  
+    /// <c>401 Unauthorized</c> if credentials are invalid.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
@@ -72,12 +78,16 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Issue JWT access and refresh tokens.
+    /// Issue JWT access and refresh tokens and persist the refresh token.
     /// </summary>
-    /// <param name="userId"></param>
-    /// <param name="userType"></param>
-    /// <param name="email"></param>
-    /// <returns></returns>
+    /// <remarks>
+    /// Internal helper: generates access and refresh tokens, stores the refresh token in DB,
+    /// and returns an AuthResponseDto with both tokens.
+    /// </remarks>
+    /// <param name="userId">User id for whom tokens will be issued.</param>
+    /// <param name="userType">User type (e.g. Admin, Client, Stand, Event).</param>
+    /// <param name="email">User email (used in token claims).</param>
+    /// <returns>ActionResult with AuthResponseDto (200 OK).</returns>
     private async Task<IActionResult> IssueTokens(Guid userId, string userType, string email)
     {
         var roles = new System.Collections.Generic.List<string>();
@@ -112,8 +122,16 @@ public class AuthController : ControllerBase
     /// <summary>
     /// Refresh JWT tokens.
     /// </summary>
-    /// <param name="dto"></param>
-    /// <returns></returns>
+    /// <param name="dto">AuthResponseDto containing the refresh token.</param>
+    /// <returns>
+    /// <c>200 OK</c> with new access + refresh tokens (AuthResponseDto) on success.  
+    /// <c>400 Bad Request</c> if the payload is invalid or missing.  
+    /// <c>401 Unauthorized</c> if the refresh token is invalid, revoked or expired.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh([FromBody] AuthResponseDto dto)
     {
@@ -157,8 +175,13 @@ public class AuthController : ControllerBase
     /// <summary>
     /// Logout and revoke refresh token.
     /// </summary>
-    /// <param name="dto"></param>
-    /// <returns></returns>
+    /// <param name="dto">AuthResponseDto containing the refresh token to revoke.</param>
+    /// <returns>
+    /// <c>204 No Content</c> if token was found and revoked (or already absent).  
+    /// <c>400 Bad Request</c> if payload is invalid/missing.
+    /// </returns>
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [HttpPost("logout")]
     public async Task<IActionResult> Logout([FromBody] AuthResponseDto dto)
     {
