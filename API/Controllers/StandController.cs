@@ -9,6 +9,9 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace API.Controllers;
 
+/// <summary>
+/// Controller for managing stands.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Policy = "StandOwner")]
@@ -28,6 +31,10 @@ public class StandsController : ControllerBase
     public StandsController(AppDbContext context) : this(context, new API.Hubs.NoopHubContext<NotificationsHub>()) { }
 
     //------------------------Endpoints---------------------------
+    /// <summary>
+    /// Get all stands and their respective information.
+    /// </summary>
+    /// <returns></returns>
     [HttpGet]
     [AllowAnonymous]
     public async Task<IActionResult> GetAll()
@@ -50,6 +57,12 @@ public class StandsController : ControllerBase
         return Ok(stands);
     }
 
+    /// <summary>
+    /// Edit stand information.
+    /// </summary>
+    /// <param name="standId"></param>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("{standId}/edit_info")]
     public async Task<IActionResult> EditInfo([FromRoute] Guid standId, [FromBody] StandEditDto dto)
     {
@@ -84,6 +97,12 @@ public class StandsController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>
+    /// Create a new product for the stand.
+    /// </summary>
+    /// <param name="standId"></param>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("{standId}/create_product")]
     public async Task<IActionResult> CreateProduct([FromRoute] Guid standId, [FromBody] ProductCreateDto dto)
     {
@@ -124,6 +143,11 @@ public class StandsController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>
+    /// View stand menu (list of products).
+    /// </summary>
+    /// <param name="standId"></param>
+    /// <returns></returns>
     [HttpGet("{standId}/view_stand_menu")]
     [AllowAnonymous]
     public async Task<IActionResult> ViewStandMenu([FromRoute] Guid standId)
@@ -146,6 +170,12 @@ public class StandsController : ControllerBase
         return Ok(products);
     }
 
+    /// <summary>
+    /// Get product details by ID.
+    /// </summary>
+    /// <param name="standId"></param>
+    /// <param name="productId"></param>
+    /// <returns></returns>
     [HttpGet("{standId}/view_product/{productId}")]
     [AllowAnonymous]
     public async Task<IActionResult> GetProductById([FromRoute] Guid standId, [FromRoute] Guid productId)
@@ -172,6 +202,12 @@ public class StandsController : ControllerBase
         return Ok(product);
     }
 
+    /// <summary>
+    /// Change stand status (open/close).
+    /// </summary>
+    /// <param name="standId"></param>
+    /// <param name="targetStatus"></param>
+    /// <returns></returns>
     private async Task<IActionResult> ChangeStandStatusAsync(Guid standId, StandStatusEnum targetStatus)
     {
         var stand = await _context.Stands.FirstOrDefaultAsync(s => s.Id == standId);
@@ -197,6 +233,12 @@ public class StandsController : ControllerBase
         });
     }
 
+    /// <summary>
+    /// Open or close the stand.
+    /// </summary>
+    /// <param name="standId"></param>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("{standId}/open_close")]
     public async Task<IActionResult> OpenOrCloseBody([FromRoute] Guid standId, [FromBody] StandUpdateStatusDto dto)
     {
@@ -208,6 +250,13 @@ public class StandsController : ControllerBase
         return await ChangeStandStatusAsync(standId, dto.Status);
     }
 
+    /// <summary>
+    /// Change order status and send notification.
+    /// </summary>
+    /// <param name="standId"></param>
+    /// <param name="orderId"></param>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("{standId}/change_status/{orderId}")]
     public async Task<IActionResult> ChangeOrderStatus([FromRoute] Guid standId, [FromRoute] Guid orderId, [FromBody] ChangeOrderStatusDto dto)
     {
@@ -236,6 +285,12 @@ public class StandsController : ControllerBase
         return Ok(order);
     }
 
+    /// <summary>
+    /// Create a new post in the stand's feed.
+    /// </summary>
+    /// <param name="standId"></param>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("{standId}/make_post")]
     public async Task<IActionResult> CreateNewFeedPost([FromRoute] Guid standId, [FromBody] CreateFeedPostDto dto)
     {
@@ -262,6 +317,13 @@ public class StandsController : ControllerBase
         return Ok(post);
     }
 
+    /// <summary>
+    /// Edit a post in the stand's feed.
+    /// </summary>
+    /// <param name="standId"></param>
+    /// <param name="postId"></param>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("{standId}/edit_post/{postId}")]
     public async Task<IActionResult> EditPostFromFeed([FromRoute] Guid standId, [FromRoute] Guid postId, [FromBody] CreateFeedPostDto dto)
     {
@@ -288,6 +350,12 @@ public class StandsController : ControllerBase
         return Ok(post);
     }
 
+    /// <summary>
+    /// Delete a post from the stand's feed.
+    /// </summary>
+    /// <param name="standId"></param>
+    /// <param name="postId"></param>
+    /// <returns></returns>
     [HttpDelete("{standId}/delete_post/{postId}")]
     public async Task<IActionResult> DeletePostFromFeed([FromRoute] Guid standId, [FromRoute] Guid postId)
     {
@@ -305,6 +373,11 @@ public class StandsController : ControllerBase
         return Ok("Delete successfull");
     }
 
+    /// <summary>
+    /// Get feed posts from a stand.
+    /// </summary>
+    /// <param name="standId"></param>
+    /// <returns></returns>
     [HttpGet("view_feed/{standId}")]
     [AllowAnonymous]
     public async Task<IActionResult> GetFeedFromStand([FromRoute] Guid standId)
@@ -327,6 +400,11 @@ public class StandsController : ControllerBase
         return Ok(posts);
     }
 
+    /// <summary>
+    /// List all ratings for a stand.
+    /// </summary>
+    /// <param name="standId"></param>
+    /// <returns></returns>
     [HttpGet("{standId}/list_all_stand_ratings")]
     [AllowAnonymous]
     public async Task<IActionResult> ListAllStandRatings([FromRoute] Guid standId)

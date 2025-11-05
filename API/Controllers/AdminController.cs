@@ -8,6 +8,9 @@ using API.Models;
 
 namespace API.Controllers;
 
+/// <summary>
+/// Controller for managing admins.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Policy = "AdminOnly")]
@@ -20,6 +23,10 @@ public class AdminsController : ControllerBase
         _context = context;
     }
 
+    /// <summary>
+    /// Get all admins.
+    /// </summary>
+    /// <returns></returns>
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
@@ -38,7 +45,11 @@ public class AdminsController : ControllerBase
     }
 
     // ---------- EVENT MANAGEMENT (for admins) ----------
-    // POST: api/admins/add_event
+    /// <summary>
+    /// Create a new event.
+    /// </summary>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("add_event")]
     public async Task<IActionResult> CreateEvent([FromBody] EventCreateDto dto)
     {
@@ -69,7 +80,10 @@ public class AdminsController : ControllerBase
         return Created(uri, new { ev.Id, ev.Name, ev.VenueName, ev.StartAt, ev.EndAt });
     }
 
-    // GET: api/admins/get_events
+    /// <summary>
+    /// Get all events.
+    /// </summary>
+    /// <returns></returns>
     [HttpGet("get_events")]
     public async Task<IActionResult> GetEvents()
     {
@@ -85,7 +99,11 @@ public class AdminsController : ControllerBase
         return Ok(events);
     }
 
-    // GET: api/admins/get_event/{id}
+    /// <summary>
+    /// Get specific event by ID.
+    /// </summary>
+    /// <param name="id"></param>
+    /// <returns></returns>
     [HttpGet("get_event/{id:guid}")]
     public async Task<IActionResult> GetEvent(Guid id)
     {
@@ -94,7 +112,12 @@ public class AdminsController : ControllerBase
         return Ok(new { ev.Id, ev.Name, ev.VenueName, ev.StartAt, ev.EndAt });
     }
 
-    // PUT: api/admins/update_event/{id}
+    /// <summary>
+    /// Update an existing event.
+    /// </summary>
+    /// <param name="id"></param>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPut("update_event/{id:guid}")]
     public async Task<IActionResult> UpdateEvent(Guid id, [FromBody] EventCreateDto dto)
     {
@@ -119,7 +142,11 @@ public class AdminsController : ControllerBase
         return NoContent();
     }
 
-    // endpoint para criar contas cliente
+    /// <summary>
+    /// Create a new client.
+    /// </summary>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("add_client")]
     public async Task<IActionResult> CreateClient([FromBody] ClientCreateDto dto)
     {
@@ -158,9 +185,11 @@ public class AdminsController : ControllerBase
 
     }
 
-
-
-    // endpoint para criar contas admin
+    /// <summary>
+    /// Create a new admin.
+    /// </summary>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("add_admin")]
     [AllowAnonymous]
     public async Task<IActionResult> CreateAdmin([FromBody] AdminCreateDto dto)
@@ -199,6 +228,10 @@ public class AdminsController : ControllerBase
         return Created(uri, result);
     }
 
+    /// <summary>
+    /// Get all open tickets.
+    /// </summary>
+    /// <returns></returns>
     [HttpGet("list_all_open_tickets")]
     public async Task<IActionResult> GetAllOpenTickets()
     {
@@ -215,6 +248,11 @@ public class AdminsController : ControllerBase
         return Ok(tickets);
     }
 
+    /// <summary>
+    /// Get all closed tickets handled by a specific admin.
+    /// </summary>
+    /// <param name="adminId"></param>
+    /// <returns></returns>
     [HttpGet("{adminId}/list_all_closed_tickets")]
     public async Task<IActionResult> GetAllClosedTickets([FromRoute] Guid adminId)
     {
@@ -235,6 +273,11 @@ public class AdminsController : ControllerBase
         return Ok(tickets);
     }
 
+    /// <summary>
+    /// Get ticket information by ticket ID.
+    /// </summary>
+    /// <param name="ticketId"></param>
+    /// <returns></returns>
     [HttpGet("view_ticket_info/{ticketId}")]
     public async Task<IActionResult> GetTicketInfo([FromRoute] Guid ticketId)
     {
@@ -259,6 +302,13 @@ public class AdminsController : ControllerBase
         return Ok(ticket);
     }
 
+    /// <summary>
+    /// Close a ticket by ID.
+    /// </summary>
+    /// <param name="adminId"></param>
+    /// <param name="ticketId"></param>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("{adminId}/close_ticket/{ticketId}")]
     public async Task<IActionResult> CloseTicketById([FromRoute] Guid adminId, [FromRoute] Guid ticketId, [FromBody] TicketCloseDto dto)
     {

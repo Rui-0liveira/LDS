@@ -8,6 +8,9 @@ using API.Models;
 
 namespace API.Controllers;
 
+/// <summary>
+/// Controller for managing clients.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "Client")]
@@ -20,6 +23,10 @@ public class ClientsController : ControllerBase
         _context = context;
     }
 
+    /// <summary>
+    /// Get all clients and their respective information.
+    /// </summary>
+    /// <returns></returns>
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
@@ -37,7 +44,10 @@ public class ClientsController : ControllerBase
         return Ok(clients);
     }
 
-    // GET: api/clients/get_available_events
+    /// <summary>
+    /// Get all available events and their respective information.
+    /// </summary>
+    /// <returns></returns>
     [HttpGet("get_available_events")]
     [AllowAnonymous]
     public async Task<IActionResult> GetAvailableEvents()
@@ -68,7 +78,11 @@ public class ClientsController : ControllerBase
         return Ok(events);
     }
 
-    // GET: api/clients/get_event/{eventId}/stands
+    /// <summary>
+    /// Get all stands for a specific event.
+    /// </summary>
+    /// <param name="eventId"></param>
+    /// <returns></returns>
     [HttpGet("get_event/{eventId:guid}/stands")]
     [AllowAnonymous]
     public async Task<IActionResult> GetStandsForEvent(Guid eventId)
@@ -96,9 +110,11 @@ public class ClientsController : ControllerBase
         return Ok(stands);
     }
 
-
-
-    // POST: api/clients/register
+    /// <summary>
+    /// Register a new client.
+    /// </summary>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("register")]
     [AllowAnonymous]
     public async Task<IActionResult> Register([FromBody] ClientCreateDto dto)
@@ -135,6 +151,12 @@ public class ClientsController : ControllerBase
         });
     }
 
+    /// <summary>
+    /// Open a new support ticket.
+    /// </summary>
+    /// <param name="clientId"></param>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("{clientId}/open_ticket")]
     public async Task<IActionResult> OpenTicket([FromRoute] Guid clientId, [FromBody] TicketCreateDto dto)
     {
@@ -168,6 +190,11 @@ public class ClientsController : ControllerBase
         return Ok(ticket);
     }
 
+    /// <summary>
+    /// Get all tickets opened by a specific client.
+    /// </summary>
+    /// <param name="clientId"></param>
+    /// <returns></returns>
     [HttpGet("{clientId}/list_all_tickets")]
     public async Task<IActionResult> GetAllClientTickets([FromRoute] Guid clientId)
     {
@@ -192,6 +219,12 @@ public class ClientsController : ControllerBase
         return Ok(tickets);
     }
 
+    /// <summary>
+    /// Get a specific ticket by its ID for a given client.
+    /// </summary>
+    /// <param name="clientId"></param>
+    /// <param name="ticketId"></param>
+    /// <returns></returns>
     [HttpGet("{clientId}/view_ticket/{ticketId}")]
     public async Task<IActionResult> GetTicketById([FromRoute] Guid clientId, [FromRoute] Guid ticketId)
     {
@@ -219,7 +252,13 @@ public class ClientsController : ControllerBase
         return Ok(ticket);
     }
 
-
+    /// <summary>
+    /// Rate a stand after placing an order.
+    /// </summary>
+    /// <param name="clientId"></param>
+    /// <param name="standId"></param>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("{clientId}/rate_stand/{standId}")]
     public async Task<IActionResult> RateStand([FromRoute] Guid clientId, [FromRoute] Guid standId, [FromBody] StandRatingDto dto)
     {
@@ -267,6 +306,11 @@ public class ClientsController : ControllerBase
 
     }
 
+    /// <summary>
+    /// Update the average rating of a stand.
+    /// </summary>
+    /// <param name="standId"></param>
+    /// <param name="Score"></param>
     public async void UpdateStandRating(Guid standId, int Score)
     {
         var ratings = await _context.Ratings.AsNoTracking().Where(r => r.StandId == standId).ToListAsync();
@@ -287,6 +331,11 @@ public class ClientsController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Get all ratings given by a specific client.
+    /// </summary>
+    /// <param name="clinetId"></param>
+    /// <returns></returns>
     [HttpGet("{clinetId}/list_all_client_ratings")]
     public async Task<IActionResult> ListAllClientRatings([FromRoute] Guid clinetId)
     {
@@ -307,8 +356,13 @@ public class ClientsController : ControllerBase
             return NotFound("Ratings not found");
 
         return Ok(ratings);
-    } 
+    }
 
+    /// <summary>
+    /// Get all orders placed by a specific client.
+    /// </summary>
+    /// <param name="clinetId"></param>
+    /// <returns></returns>
     [HttpGet("{clinetId}/list_all_orders")]
     public async Task<IActionResult> GetAllOrdersClient([FromRoute] Guid clinetId)
     {
@@ -332,6 +386,11 @@ public class ClientsController : ControllerBase
         return Ok(orders);
     }
 
+    /// <summary>
+    /// Get all orders in progress for a specific client.
+    /// </summary>
+    /// <param name="clientId"></param>
+    /// <returns></returns>
     [HttpGet("{clientId}/get_orders_in_progress")]
     public async Task<IActionResult> GetOrdersInProgress([FromRoute] Guid clientId)
     {

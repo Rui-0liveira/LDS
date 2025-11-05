@@ -9,6 +9,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using System.Text.Json.Serialization;
 using Stripe;
+using Microsoft.OpenApi.Models;
 
 // Clear default claim type mappings to preserve original JWT claim types
 JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
@@ -86,8 +87,8 @@ if (!string.IsNullOrEmpty(stripeKey))
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {
-        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()); 
-        o.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles; 
+        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        o.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
         o.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
     });
 
@@ -98,7 +99,55 @@ builder.Services.Configure<ApiBehaviorOptions>(o =>
     o.SuppressInferBindingSourcesForParameters = true;
 });
 
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "API - Nome do Projeto",
+        Version = "v1",
+        Description = "API de exemplo - documentação gerada com Swashbuckle",
+        Contact = new OpenApiContact { Name = "Teu Nome", Email = "tu@exemplo.com" },
+        License = new OpenApiLicense { Name = "MIT" }
+    });
+
+    var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+    if (System.IO.File.Exists(xmlPath))
+    {
+        c.IncludeXmlComments(xmlPath);
+    }
+
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Description = "Insira o token JWT como: Bearer {token}",
+        Name = "Authorization",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
+    });
+
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement()
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+            },
+            new string[] { }
+        }
+    });
+});
+
 var app = builder.Build();
+
+app.UseSwagger();
+app.UseSwaggerUI(c =>
+{
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "API v1");
+    c.RoutePrefix = "docs";
+});
 
 app.UseAuthentication();
 app.UseAuthorization();

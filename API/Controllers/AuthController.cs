@@ -9,6 +9,9 @@ using API.Services;
 
 namespace API.Controllers;
 
+/// <summary>
+/// Controller for authentication.
+/// </summary>
 [ApiController]
 [Route("auth")]
 [AllowAnonymous]
@@ -23,6 +26,11 @@ public class AuthController : ControllerBase
         _jwt = jwt;
     }
 
+    /// <summary>
+    /// Login endpoint to authenticate users and issue JWT tokens.
+    /// </summary>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
@@ -63,6 +71,13 @@ public class AuthController : ControllerBase
         return Unauthorized();
     }
 
+    /// <summary>
+    /// Issue JWT access and refresh tokens.
+    /// </summary>
+    /// <param name="userId"></param>
+    /// <param name="userType"></param>
+    /// <param name="email"></param>
+    /// <returns></returns>
     private async Task<IActionResult> IssueTokens(Guid userId, string userType, string email)
     {
         var roles = new System.Collections.Generic.List<string>();
@@ -73,7 +88,7 @@ public class AuthController : ControllerBase
         {
             idAdmin = userId.ToString();
         }
-        
+
 
         var access = _jwt.GenerateAccessToken(userId, roles, email, idAdmin);
         var refresh = _jwt.GenerateRefreshToken();
@@ -94,6 +109,11 @@ public class AuthController : ControllerBase
         return Ok(new AuthResponseDto { Access = access, Refresh = refresh });
     }
 
+    /// <summary>
+    /// Refresh JWT tokens.
+    /// </summary>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh([FromBody] AuthResponseDto dto)
     {
@@ -134,6 +154,11 @@ public class AuthController : ControllerBase
         return Ok(new AuthResponseDto { Access = access, Refresh = newRefresh });
     }
 
+    /// <summary>
+    /// Logout and revoke refresh token.
+    /// </summary>
+    /// <param name="dto"></param>
+    /// <returns></returns>
     [HttpPost("logout")]
     public async Task<IActionResult> Logout([FromBody] AuthResponseDto dto)
     {

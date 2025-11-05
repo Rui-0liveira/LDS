@@ -1,15 +1,33 @@
 using System;
+namespace API.Models;
 
-namespace API.Models
+/// <summary>
+/// Event model
+/// </summary>
+public class Event : User
 {
-    public class Event : User
-    {
-        public string VenueName { get; set; } = null!;
-        public DateTime StartAt { get; set; }
-        public DateTime EndAt { get; set; }
+    /// <summary>
+    /// Event name
+    /// </summary>
+    public string VenueName { get; set; } = null!;
 
-        public required Geofence Geofence { get; set; }
+    /// <summary>
+    /// Event start date and time
+    /// </summary>
+    public DateTime StartAt { get; set; }
 
-        public List<Stand> Stands { get; set; } = new();
-    }
+    /// <summary>
+    /// Event end date and time
+    /// </summary>
+    public DateTime EndAt { get; set; }
+
+    /// <summary>
+    /// Event geofence
+    /// </summary>
+    public required Geofence Geofence { get; set; }
+
+    /// <summary>
+    /// Event stands
+    /// </summary>
+    public List<Stand> Stands { get; set; } = new();
 }

@@ -6,6 +6,9 @@ using API.Models;
 
 namespace API.Controllers;
 
+/// <summary>
+/// Controller for managing events.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Policy = "EventOwner")]
@@ -18,6 +21,10 @@ public class EventsController : ControllerBase
         _context = context;
     }
 
+    /// <summary>
+    /// Get all events and their respective information.
+    /// </summary>
+    /// <returns></returns>
     [HttpGet]
     [AllowAnonymous]
     public async Task<IActionResult> GetAll()
@@ -40,6 +47,12 @@ public class EventsController : ControllerBase
         return Ok(events);
     }
 
+    /// <summary>
+    /// Create a new stand for the specified event.
+    /// </summary>
+    /// <param name="eventId">The ID of the event.</param>
+    /// <param name="dto">The stand creation data.</param>
+    /// <returns></returns>
     [HttpPost("{eventId}/create_new_stand")]
     public async Task<IActionResult> CreateStand([FromRoute]Guid eventId, [FromBody] StandCreateDto dto)
     {
@@ -104,6 +117,13 @@ public class EventsController : ControllerBase
     private static double ToRadians(double deg) => deg * (Math.PI / 180);
 
 
+    /// <summary>
+    /// Close a ticket for the specified event.
+    /// </summary>
+    /// <param name="eventId">The ID of the event.</param>
+    /// <param name="ticketId">The ID of the ticket to close.</param>
+    /// <param name="dto">The ticket closing data.</param>
+    /// <returns></returns>
     [HttpPost("{eventId}/close_ticket_of_event/{ticketId}")]
     public async Task<IActionResult>CloseTicketOfEvent([FromRoute] Guid eventId, [FromRoute] Guid ticketId, [FromBody] TicketCloseDto dto)
     {
