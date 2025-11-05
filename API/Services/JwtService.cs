@@ -7,6 +7,9 @@ using API.Models;
 
 namespace API.Services;
 
+/// <summary>
+/// Service for generating JWT access and refresh tokens.
+/// </summary>
 public class JwtService
 {
     private readonly JwtSettings _settings;
@@ -16,6 +19,14 @@ public class JwtService
         _settings = settings;
     }
 
+    /// <summary>
+    /// Generates a JWT access token for the specified user details.
+    /// </summary>
+    /// <param name="userId"></param>
+    /// <param name="roles"></param>
+    /// <param name="email"></param>
+    /// <param name="idAdmin"></param>
+    /// <returns></returns>
     public string GenerateAccessToken(Guid userId, System.Collections.Generic.IEnumerable<string> roles, string email, string? idAdmin = null)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
@@ -53,6 +64,10 @@ public class JwtService
         return tokenHandler.WriteToken(token);
     }
 
+    /// <summary>
+    /// Generates a secure random refresh token.
+    /// </summary>
+    /// <returns></returns>
     public string GenerateRefreshToken()
     {
         // random 64 bytes -> base64

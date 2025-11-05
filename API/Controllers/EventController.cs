@@ -6,6 +6,9 @@ using API.Models;
 
 namespace API.Controllers;
 
+/// <summary>
+/// Controller for managing events.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Policy = "EventOwner")]
@@ -18,6 +21,17 @@ public class EventsController : ControllerBase
         _context = context;
     }
 
+    /// <summary>
+    /// Get all events and their respective information.
+    /// </summary>
+    /// <remarks>
+    /// Returns a list of events, including venue and geofence details.
+    /// </remarks>
+    /// <returns>
+    /// <c>200 OK</c> with the list of events.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [HttpGet]
     [AllowAnonymous]
     public async Task<IActionResult> GetAll()
@@ -40,8 +54,22 @@ public class EventsController : ControllerBase
         return Ok(events);
     }
 
+    /// <summary>
+    /// Create a new stand for the specified event.
+    /// </summary>
+    /// <param name="eventId">The ID of the event to attach the stand to.</param>
+    /// <param name="dto">Object containing new stand information.</param>
+    /// <returns>
+    /// <c>201 Created</c> with stand data.  
+    /// <c>400 Bad Request</c> if the input is invalid.  
+    /// <c>409 Conflict</c> if a database constraint fails.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [HttpPost("{eventId}/create_new_stand")]
-    public async Task<IActionResult> CreateStand([FromRoute]Guid eventId, [FromBody] StandCreateDto dto)
+    public async Task<IActionResult> CreateStand([FromRoute] Guid eventId, [FromBody] StandCreateDto dto)
     {
         var ev = await _context.Events
             .AsNoTracking()
@@ -60,7 +88,7 @@ public class EventsController : ControllerBase
 
         var stand = new Stand
         {
-            Id =  Guid.NewGuid(),
+            Id = Guid.NewGuid(),
             Name = dto.Name,
             Email = dto.Email,
             Password = hashedPassword,
@@ -91,7 +119,7 @@ public class EventsController : ControllerBase
     // calcula distancia entre 2 cordenadas
     private static double HaversineDistanceMeters(double lat1, double lon1, double lat2, double lon2)
     {
-        const double R = 6371000; 
+        const double R = 6371000;
         double dLat = ToRadians(lat2 - lat1);
         double dLon = ToRadians(lon2 - lon1);
         double a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
@@ -104,8 +132,21 @@ public class EventsController : ControllerBase
     private static double ToRadians(double deg) => deg * (Math.PI / 180);
 
 
+    /// <summary>
+    /// Close a ticket for the specified event.
+    /// </summary>
+    /// <param name="eventId">The ID of the event.</param>
+    /// <param name="ticketId">The ID of the ticket to close.</param>
+    /// <param name="dto">Object containing closing reason.</param>
+    /// <returns>
+    /// <c>200 OK</c> if the ticket is closed.  
+    /// <c>400 Bad Request</c> if event or ticket is not found, already closed, or invalid request.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [HttpPost("{eventId}/close_ticket_of_event/{ticketId}")]
-    public async Task<IActionResult>CloseTicketOfEvent([FromRoute] Guid eventId, [FromRoute] Guid ticketId, [FromBody] TicketCloseDto dto)
+    public async Task<IActionResult> CloseTicketOfEvent([FromRoute] Guid eventId, [FromRoute] Guid ticketId, [FromBody] TicketCloseDto dto)
     {
         var events = await _context.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Id == eventId);
         if (events == null)
@@ -120,7 +161,7 @@ public class EventsController : ControllerBase
 
         if (ticket.ClosedAt != null)
             return BadRequest(new { message = "Ticket already closed." });
-        
+
         if (!ModelState.IsValid)
         {
             return BadRequest(ModelState);

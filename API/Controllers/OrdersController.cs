@@ -7,6 +7,9 @@ using Stripe;
 
 namespace API.Controllers;
 
+/// <summary>
+/// Controller for managing orders.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "Client")]
@@ -21,7 +24,24 @@ public class OrdersController : ControllerBase
         _config = config;
     }
 
-    // POST /orders/{orderId}/pay
+    /// <summary>
+    /// Pay for an order using Stripe.
+    /// </summary>
+    /// <param name="orderId">Order ID to pay.</param>
+    /// <param name="payload">Payment request payload (must include total amount).</param>
+    /// <returns>
+    /// <c>200 OK</c> with the Stripe client secret when the payment intent was created.  
+    /// <c>404 Not Found</c> if the order does not exist.  
+    /// <c>409 Conflict</c> if the order is already paid.  
+    /// <c>422 Unprocessable Entity</c> if the total amount does not match (validation).  
+    /// <c>500 Internal Server Error</c> if Stripe API key is not configured.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     [HttpPost("{orderId}/pay")]
     public async Task<IActionResult> Pay(Guid orderId, [FromBody] PayRequest payload)
     {
@@ -80,7 +100,19 @@ public class OrdersController : ControllerBase
         return Ok(new { clientSecret = pi.ClientSecret });
     }
 
-    // POST: api/orders/create_order
+    /// <summary>
+    /// Create a new order.
+    /// </summary>
+    /// <param name="dto">Order creation data (client id, event id, items, client location, etc.).</param>
+    /// <returns>
+    /// <c>201 Created</c> with created order summary (pickup code, items, total).  
+    /// <c>400 Bad Request</c> if the request is invalid or client is outside event geofence.  
+    /// <c>404 Not Found</c> if client, event or referenced products/stand are not found.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpPost("create_order")]
     public async Task<IActionResult> CreateOrder([FromBody] OrderCreateDto dto)
     {
@@ -92,8 +124,9 @@ public class OrdersController : ControllerBase
             return NotFound("Client not found.");
 
         var ev = await _db.Events.AsNoTracking().FirstOrDefaultAsync(e => e.Id == dto.EventId);
+        if (ev == null)
+            return NotFound("Event not found.");
 
-        // Check geofence
         double distanceMeters = HaversineDistanceMeters(dto.ClientLat, dto.ClientLng, ev.Geofence.Center.Lat, ev.Geofence.Center.Lng);
         if (distanceMeters > ev.Geofence.RadiusMeters)
             return BadRequest("Client is outside the event geofence.");
@@ -116,7 +149,6 @@ public class OrdersController : ControllerBase
         if (stand == null)
             return NotFound("Stand not found for the products.");
 
-        // Build items from dto (use provided quantities)
         var items = new List<OrderItem>();
         float totalAmount = 0f;
         foreach (var itemDto in dto.Items)
@@ -136,7 +168,6 @@ public class OrdersController : ControllerBase
             });
         }
 
-        // Generate 6-digit pickup code (numeric)
         var rng = new Random();
         var pickupCode = rng.Next(0, 1000000).ToString("D6");
 
@@ -174,9 +205,17 @@ public class OrdersController : ControllerBase
         });
     }
 
+    /// <summary>
+    /// Calculate the Haversine distance between two geographic points.
+    /// </summary>
+    /// <param name="lat1"></param>
+    /// <param name="lon1"></param>
+    /// <param name="lat2"></param>
+    /// <param name="lon2"></param>
+    /// <returns></returns>
     private static double HaversineDistanceMeters(double lat1, double lon1, double lat2, double lon2)
     {
-        double R = 6371000; // Earth radius in meters
+        double R = 6371000;
         double dLat = ToRadians(lat2 - lat1);
         double dLon = ToRadians(lon2 - lon1);
         double a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) + Math.Cos(ToRadians(lat1)) * Math.Cos(ToRadians(lat2)) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
@@ -184,6 +223,18 @@ public class OrdersController : ControllerBase
         return R * c;
     }
 
+    /// <summary>
+    /// Get order details for a specific client and order.
+    /// </summary>
+    /// <param name="clientId">Client ID owning the order.</param>
+    /// <param name="orderId">Order ID to retrieve.</param>
+    /// <returns>
+    /// <c>200 OK</c> with order details (items, totals, pickup code, etc.).  
+    /// <c>404 Not Found</c> if the client or order is not found.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpGet("{clientId}/view_order/{orderId}")]
     public async Task<IActionResult> GetOrderDetails([FromRoute] Guid clientId, [FromRoute] Guid orderId)
     {

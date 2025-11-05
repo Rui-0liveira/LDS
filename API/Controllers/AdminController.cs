@@ -8,6 +8,9 @@ using API.Models;
 
 namespace API.Controllers;
 
+/// <summary>
+/// Controller for managing admins.
+/// </summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Policy = "AdminOnly")]
@@ -20,6 +23,14 @@ public class AdminsController : ControllerBase
         _context = context;
     }
 
+    /// <summary>
+    /// Get all admins.
+    /// </summary>
+    /// <returns>
+    /// <c>200 OK</c> com a lista de administradores.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
@@ -38,13 +49,23 @@ public class AdminsController : ControllerBase
     }
 
     // ---------- EVENT MANAGEMENT (for admins) ----------
-    // POST: api/admins/add_event
+    /// <summary>
+    /// Create a new event.
+    /// </summary>
+    /// <param name="dto">Event creation data.</param>
+    /// <returns>
+    /// <c>201 Created</c> com os dados do evento criado.  
+    /// <c>400 Bad Request</c> se os dados forem inválidos.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [HttpPost("add_event")]
     public async Task<IActionResult> CreateEvent([FromBody] EventCreateDto dto)
     {
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
-        
+
 
         using var sha256 = System.Security.Cryptography.SHA256.Create();
         var bytes = System.Text.Encoding.UTF8.GetBytes(dto.Password);
@@ -69,7 +90,14 @@ public class AdminsController : ControllerBase
         return Created(uri, new { ev.Id, ev.Name, ev.VenueName, ev.StartAt, ev.EndAt });
     }
 
-    // GET: api/admins/get_events
+    /// <summary>
+    /// Get all events.
+    /// </summary>
+    /// <returns>
+    /// <c>200 OK</c> com a lista de eventos.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [HttpGet("get_events")]
     public async Task<IActionResult> GetEvents()
     {
@@ -85,7 +113,17 @@ public class AdminsController : ControllerBase
         return Ok(events);
     }
 
-    // GET: api/admins/get_event/{id}
+    /// <summary>
+    /// Get specific event by ID.
+    /// </summary>
+    /// <param name="id">Event ID (UUID).</param>
+    /// <returns>
+    /// <c>200 OK</c> com os dados do evento.  
+    /// <c>404 Not Found</c> se o evento não existir.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpGet("get_event/{id:guid}")]
     public async Task<IActionResult> GetEvent(Guid id)
     {
@@ -94,7 +132,20 @@ public class AdminsController : ControllerBase
         return Ok(new { ev.Id, ev.Name, ev.VenueName, ev.StartAt, ev.EndAt });
     }
 
-    // PUT: api/admins/update_event/{id}
+    /// <summary>
+    /// Update an existing event.
+    /// </summary>
+    /// <param name="id">Event ID (UUID).</param>
+    /// <param name="dto">Updated event data.</param>
+    /// <returns>
+    /// <c>204 No Content</c> quando a actualização for bem sucedida.  
+    /// <c>400 Bad Request</c> se a entrada for inválida.  
+    /// <c>404 Not Found</c> se o evento não existir.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpPut("update_event/{id:guid}")]
     public async Task<IActionResult> UpdateEvent(Guid id, [FromBody] EventCreateDto dto)
     {
@@ -103,7 +154,7 @@ public class AdminsController : ControllerBase
 
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
-        
+
 
         ev.Email = dto.Email;
         ev.Password = dto.Password;
@@ -119,7 +170,17 @@ public class AdminsController : ControllerBase
         return NoContent();
     }
 
-    // endpoint para criar contas cliente
+    /// <summary>
+    /// Create a new client.
+    /// </summary>
+    /// <param name="dto">Client creation data.</param>
+    /// <returns>
+    /// <c>201 Created</c> com os dados do cliente criado.  
+    /// <c>400 Bad Request</c> se a validação falhar.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [HttpPost("add_client")]
     public async Task<IActionResult> CreateClient([FromBody] ClientCreateDto dto)
     {
@@ -132,7 +193,7 @@ public class AdminsController : ControllerBase
         var bytes = System.Text.Encoding.UTF8.GetBytes(dto.Password);
         var hashBytes = sha256.ComputeHash(bytes);
         var hashedPassword = BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
-        
+
         var client = new Client
         {
             Name = dto.Name,
@@ -158,9 +219,17 @@ public class AdminsController : ControllerBase
 
     }
 
-
-
-    // endpoint para criar contas admin
+    /// <summary>
+    /// Create a new admin.
+    /// </summary>
+    /// <param name="dto">Admin creation data.</param>
+    /// <returns>
+    /// <c>201 Created</c> com os dados do admin criado.  
+    /// <c>400 Bad Request</c> se a validação falhar ou o papel for inválido.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [HttpPost("add_admin")]
     [AllowAnonymous]
     public async Task<IActionResult> CreateAdmin([FromBody] AdminCreateDto dto)
@@ -199,6 +268,14 @@ public class AdminsController : ControllerBase
         return Created(uri, result);
     }
 
+    /// <summary>
+    /// Get all open tickets.
+    /// </summary>
+    /// <returns>
+    /// <c>200 OK</c> com a lista de tickets abertos.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [HttpGet("list_all_open_tickets")]
     public async Task<IActionResult> GetAllOpenTickets()
     {
@@ -215,6 +292,17 @@ public class AdminsController : ControllerBase
         return Ok(tickets);
     }
 
+    /// <summary>
+    /// Get all closed tickets handled by a specific admin.
+    /// </summary>
+    /// <param name="adminId">Admin ID (UUID).</param>
+    /// <returns>
+    /// <c>200 OK</c> com os tickets fechados pelo admin.  
+    /// <c>404 Not Found</c> se o admin não existir.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpGet("{adminId}/list_all_closed_tickets")]
     public async Task<IActionResult> GetAllClosedTickets([FromRoute] Guid adminId)
     {
@@ -235,6 +323,17 @@ public class AdminsController : ControllerBase
         return Ok(tickets);
     }
 
+    /// <summary>
+    /// Get ticket information by ticket ID.
+    /// </summary>
+    /// <param name="ticketId">Ticket ID (UUID).</param>
+    /// <returns>
+    /// <c>200 OK</c> com a informação do ticket.  
+    /// <c>404 Not Found</c> se o ticket não existir.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpGet("view_ticket_info/{ticketId}")]
     public async Task<IActionResult> GetTicketInfo([FromRoute] Guid ticketId)
     {
@@ -259,6 +358,21 @@ public class AdminsController : ControllerBase
         return Ok(ticket);
     }
 
+    /// <summary>
+    /// Close a ticket by ID.
+    /// </summary>
+    /// <param name="adminId">Admin ID performing the close operation.</param>
+    /// <param name="ticketId">Ticket ID to close.</param>
+    /// <param name="dto">Ticket closing data.</param>
+    /// <returns>
+    /// <c>200 OK</c> se o ticket for fechado com sucesso.  
+    /// <c>400 Bad Request</c> se já estiver fechado ou dados inválidos.  
+    /// <c>404 Not Found</c> se admin ou ticket não existirem.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpPost("{adminId}/close_ticket/{ticketId}")]
     public async Task<IActionResult> CloseTicketById([FromRoute] Guid adminId, [FromRoute] Guid ticketId, [FromBody] TicketCloseDto dto)
     {
@@ -282,10 +396,10 @@ public class AdminsController : ControllerBase
         ticket.ClosedById = adminId;
         ticket.ClosedAt = DateTime.Now;
         ticket.CloseMessage = dto.CloseMessage;
-        ticket.Status = TicketStatusEnum.CLOSED; 
+        ticket.Status = TicketStatusEnum.CLOSED;
 
         await _context.SaveChangesAsync();
-        
-        return Ok(new {message = "Ticket closed successfully."});
+
+        return Ok(new { message = "Ticket closed successfully." });
     }
 }

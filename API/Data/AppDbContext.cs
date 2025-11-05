@@ -3,10 +3,20 @@ using API.Models;
 
 namespace API.Data
 {
+    /// <summary>
+    /// Database context for the application, managing entity sets and configurations.
+    /// </summary>
     public class AppDbContext : DbContext
     {
+        /// <summary>
+        /// Initializes a new instance of the AppDbContext class.
+        /// </summary>
+        /// <param name="options"></param>
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
+        /// <summary>
+        /// Entity sets representing the database tables.
+        /// </summary>
         public DbSet<Admin> Admins => Set<Admin>();
         public DbSet<Client> Clients => Set<Client>();
         public DbSet<Event> Events => Set<Event>();
@@ -18,9 +28,12 @@ namespace API.Data
         public DbSet<Rating> Ratings => Set<Rating>();
         public DbSet<Ticket> Tickets => Set<Ticket>();
         public DbSet<FeedPost> FeedPosts => Set<FeedPost>();
-    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
-
+        /// <summary>
+        /// Configures the entity mappings and relationships.
+        /// </summary>
+        /// <param name="m"></param>
         protected override void OnModelCreating(ModelBuilder m)
         {
             base.OnModelCreating(m);
