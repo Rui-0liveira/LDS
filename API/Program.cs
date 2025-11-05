@@ -154,7 +154,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-app.MapGet("/", () => Results.Ok(new { status = "API up" }));
+app.MapGet("/", () => Results.Ok(new { status = "API up" })).AllowAnonymous();
 
 app.MapHub<API.Hubs.NotificationsHub>("/hubs/notifications");
 
