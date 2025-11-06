@@ -5,7 +5,20 @@ variables:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
 
 stages:
+  - build
   - test
+
+build:
+  stage: build
+  script:
+    - echo "Iniciando build do projeto..."
+    - dotnet restore LDSV2.sln
+    - dotnet build LDSV2.sln --configuration Release --no-restore
+  artifacts:
+    paths:
+      - **/bin/
+      - **/obj/
+    expire_in: 1 week
 
 unit_tests:
   stage: test
