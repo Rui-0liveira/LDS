@@ -8,8 +8,34 @@ using Stripe;
 namespace API.Controllers;
 
 /// <summary>
-/// Controller for managing orders.
+/// Controller responsible for creating, retrieving and paying orders.
 /// </summary>
+/// <remarks>
+/// Exposes client-facing endpoints for:
+/// - Creating new orders for a single stand (items must belong to the same stand),
+/// - Retrieving order details (items, totals, pickup code),
+/// - Initiating payments via Stripe (creates a PaymentIntent and returns client secret).
+///
+/// Base route: /api/orders  
+/// Authorization: Requires the <c>Client</c> role for order creation and payment endpoints; read endpoints require the client to own the resource.
+/// 
+/// Payment and Stripe notes:
+/// - The controller creates a Stripe PaymentIntent and stores a corresponding Payment record with status lifecycle (PENDING -> SUCCESSFUL/FAILED).
+/// - Ensure Stripe secret key is supplied via configuration (e.g., <c>Stripe:SecretKey</c>) or environment variable (<c>Stripe__SecretKey</c>).
+/// - Use idempotency keys for PaymentIntent creation in production to avoid duplicate charges (client or server-generated).
+/// - Validate amounts precisely (store and compare using integer cents or decimal types to avoid float rounding issues).
+/// - Verify Stripe webhooks server-side to finalize payment state transitions (do not trust client-side confirmation alone).
+///
+///  Data and security:
+/// - Monetary values should be stored and computed in smallest currency unit or as decimal to avoid precision loss.
+/// - Do not return sensitive payment credentials; only return the PaymentIntent client secret required by the client to complete the payment flow.
+/// - Use UTC timestamps for date/time fields (<c>DateTime.UtcNow</c>).
+///
+/// Concurrency:
+/// - Ensure order creation and payment flows are idempotent and transactional where necessary (avoid race conditions updating order/payment state).
+///
+/// See per-action documentation for HTTP response codes and example payloads.
+/// </remarks>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "Client")]

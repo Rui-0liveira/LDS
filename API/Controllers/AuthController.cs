@@ -10,8 +10,29 @@ using API.Services;
 namespace API.Controllers;
 
 /// <summary>
-/// Controller for authentication.
+/// Authentication controller responsible for issuing and managing JWT tokens.
 /// </summary>
+/// <remarks>
+/// Provides authentication endpoints for all supported user types (Admin, Client, Stand, Event).
+///  
+/// Key responsibilities:
+/// - Authenticate users and validate credentials,
+/// - Issue JWT access and refresh tokens,
+/// - Renew expired access tokens using valid refresh tokens,
+/// - Revoke refresh tokens on logout.
+///
+/// Base route: /auth  
+/// Authentication: Anonymous access allowed (login and token refresh flow)  
+///
+/// Security notes:
+/// - All passwords must be provided already hashed on creation; this controller only validates hashes.
+/// - Refresh tokens are stored server-side and individually revocable.
+/// - Multi-role handling through token claims (Admin, Client, Stand, Event).
+///
+/// Response format: <c>application/json</c> with <see cref="AuthResponseDto"/> when applicable.
+///
+/// Refer to each action for detailed return codes and usage examples.
+/// </remarks>
 [ApiController]
 [Route("auth")]
 [AllowAnonymous]

@@ -10,8 +10,29 @@ using Microsoft.AspNetCore.SignalR;
 namespace API.Controllers;
 
 /// <summary>
-/// Controller for managing stands.
+/// Controller responsible for stand owner operations and public stand discovery.
 /// </summary>
+/// <remarks>
+/// Exposes endpoints for:
+/// - Public discovery: list stands, view stand menu, view products and feed posts (anonymous access),
+/// - Stand owner operations (requires the <c>StandOwner</c> policy): edit stand info, create products, open/close stand, manage orders, and manage feed posts,
+/// - Real-time notifications: order status changes are broadcast via SignalR (<see cref="NotificationsHub"/>).
+///
+/// Base route: /api/stands  
+/// Authorization: The controller requires the <c>StandOwner</c> policy by default. Individual read endpoints are explicitly allowed anonymous access where appropriate.
+///
+/// Important production notes:
+/// - Do not return or expose password hashes in any responses. Password changes should be applied via a dedicated secure endpoint that validates current password and stores a modern hash (bcrypt/argon2).
+/// - Use UTC timestamps (<c>DateTime.UtcNow</c>) for created/updated times.
+/// - Validate and sanitize feed/post content to avoid XSS or abusive text in notifications.
+/// - Prefer returning explicit DTOs for requests and responses to ensure stable Swagger schemas (avoid anonymous objects in responses).
+/// - SignalR: consider broadcasting only minimal data required by clients and include authorization checks before sending sensitive notifications.
+/// - Logging: replace ad-hoc Console writes with structured logging (ILogger) and include correlation ids for tracing.
+/// - Concurrency: protect state-changing endpoints with optimistic concurrency or database transactions where appropriate.
+/// - Rate-limit and validate endpoints that trigger broadcasts to avoid notification floods.
+///
+/// See each action for specific HTTP response codes and example payloads.
+/// </remarks>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Policy = "StandOwner")]
