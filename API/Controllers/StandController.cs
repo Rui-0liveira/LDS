@@ -35,7 +35,7 @@ namespace API.Controllers;
 /// </remarks>
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "StandOwner")]
+[Authorize(Policy = "StandOwner")] 
 public class StandsController : ControllerBase
 {
     private readonly AppDbContext _context;
