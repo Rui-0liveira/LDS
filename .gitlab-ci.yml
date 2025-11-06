@@ -16,8 +16,8 @@ build:
     - dotnet build LDSV2.sln --configuration Release --no-restore
   artifacts:
     paths:
-      - **/bin/
-      - **/obj/
+      - "**/bin/"
+      - "**/obj/"
     expire_in: 1 week
 
 unit_tests:
