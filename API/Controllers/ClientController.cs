@@ -9,8 +9,27 @@ using API.Models;
 namespace API.Controllers;
 
 /// <summary>
-/// Controller for managing clients.
+/// Controller responsible for client-facing operations.
 /// </summary>
+/// <remarks>
+/// Exposes endpoints consumed by clients, including:
+/// - Retrieving client profiles and lists (authorized),
+/// - Registering new clients (public),
+/// - Browsing currently available events and event stands (public),
+/// - Opening and listing support tickets,
+/// - Rating stands and viewing orders.
+///
+/// Base route: /api/clients  
+/// Authorization: Endpoints require the <c>Client</c> role by default. Some endpoints are explicitly allowed anonymously
+/// (e.g., event discovery and client registration).
+///
+/// Important notes:
+/// - Responses are returned as <c>application/json</c>. DTOs are preferred over exposing EF entities directly.
+/// - Dates should be handled in UTC (use <c>DateTime.UtcNow</c> consistently).
+/// - Sensitive fields (password hashes) MUST NOT be returned in API responses.
+/// - Long-running or side-effect methods (e.g., rating aggregation) should avoid <c>async void</c> and use background jobs if needed.
+/// - Inputs and outputs are documented per-action; see each action for response codes and examples.
+/// </remarks>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = "Client")]

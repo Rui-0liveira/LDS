@@ -9,8 +9,24 @@ using API.Models;
 namespace API.Controllers;
 
 /// <summary>
-/// Controller for managing admins.
+/// Administrative controller responsible for managing system-level resources.
 /// </summary>
+/// <remarks>
+/// Provides privileged operations for system administrators, including:
+/// - Managing admin accounts and client accounts,
+/// - Creating, updating, and retrieving events,
+/// - Viewing and closing tickets across the system.
+///
+/// Base route: /api/admins  
+/// Authorization: All endpoints require the <c>AdminOnly</c> policy unless explicitly allowed
+/// (e.g., initial bootstrap admin creation).
+///
+/// This controller contains sensitive administrative actions and should only be accessible
+/// to authorized system operators.
+///
+/// Error handling: Uses <see cref="ProblemDetails"/> for 4xx and 5xx results when applicable.  
+/// Refer to each action for detailed response documentation.
+/// </remarks>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Policy = "AdminOnly")]

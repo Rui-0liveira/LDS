@@ -7,8 +7,20 @@ using API.Models;
 namespace API.Controllers;
 
 /// <summary>
-/// Controller for managing events.
+/// Handles management of events and related resources such as stands, tickets, and geofencing.
 /// </summary>
+/// <remarks>
+/// Provides endpoints to:
+/// - Retrieve event listings (public),
+/// - Create and manage stands associated with an event (authorized),
+/// - Close event tickets.
+///
+/// Base route: /api/events  
+/// Authorization: Most endpoints require the "EventOwner" policy; some (e.g., GET all events) allow anonymous access.  
+/// Error model: Uses <see cref="ProblemDetails"/> for 4xx/5xx responses.  
+/// Refer to each action for response details.
+/// </remarks>
+
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Policy = "EventOwner")]
