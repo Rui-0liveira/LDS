@@ -1,5 +1,5 @@
 .PHONY: help build up down re logs migrate test ci clean-logs
-.PHONY: coverage-report
+.PHONY: coverage-report coverage-unit coverage-integration
 
 COMPOSE=docker compose
 SERVICE=api
@@ -13,7 +13,9 @@ help:
 	@echo "  clear		  Remove test logs, TestResults and coverage artifacts"
 	@echo "  logs         Follow logs for the api service"
 	@echo "  migrate      Run dotnet ef database update inside the api container"
-	@echo "  test      	  Run tests"
+	@echo "  test      	  Run tests and generate combined coverage report"
+	@echo "  coverage-unit          Generate coverage report for unit tests only"
+	@echo "  coverage-integration   Generate coverage report for integration tests only"
 
 build:
 	@echo "Rebuilding image for '$(SERVICE)' (no cache)..."
@@ -64,9 +66,44 @@ test:
 	  [ -n "$$UNIT" ] && REPORTS="$$REPORTS$$UNIT"; \
 	  [ -n "$$INT" ] && REPORTS="$$REPORTS;$$INT"; \
 	  echo "Using reports: $$REPORTS"; \
-	  reportgenerator -reports:"$$REPORTS" -targetdir:coverage-report/combined -reporttypes:Html;HtmlSummary;TextSummary || true; \
-	  echo "HTML coverage report is in coverage-report/combined/index.htm"; \
+	  reportgenerator "-reports:$$REPORTS" "-targetdir:coverage-report/combined" "-reporttypes:Html;HtmlSummary;TextSummary" || true; \
+	  echo ""; \
+	  echo "HTML coverage report is in coverage-report/combined/index.html"; \
+	  echo "Text summary is in coverage-report/combined/Summary.txt"; \
+	  echo ""; \
+	  if [ -f coverage-report/combined/Summary.txt ]; then \
+	    cat coverage-report/combined/Summary.txt; \
+	  fi; \
 	else \
 	  echo "No coverage XML files found under TestResults/"; \
 	fi
 	
+coverage-unit:
+	@echo "Generating coverage report for unit tests only..."
+	@UNIT=$$(find TestResults/unit -type f -name '*coverage.cobertura.xml' | head -n1 || true); \
+	if [ -n "$$UNIT" ]; then \
+	  reportgenerator "-reports:$$UNIT" "-targetdir:coverage-report/unit" "-reporttypes:Html;HtmlSummary;TextSummary" || true; \
+	  echo ""; \
+	  echo "Unit test coverage report is in coverage-report/unit/index.html"; \
+	  echo ""; \
+	  if [ -f coverage-report/unit/Summary.txt ]; then \
+	    cat coverage-report/unit/Summary.txt; \
+	  fi; \
+	else \
+	  echo "No unit test coverage files found. Run 'make test' first."; \
+	fi
+
+coverage-integration:
+	@echo "Generating coverage report for integration tests only..."
+	@INT=$$(find TestResults/integration -type f -name '*coverage.cobertura.xml' | head -n1 || true); \
+	if [ -n "$$INT" ]; then \
+	  reportgenerator "-reports:$$INT" "-targetdir:coverage-report/integration" "-reporttypes:Html;HtmlSummary;TextSummary" || true; \
+	  echo ""; \
+	  echo "Integration test coverage report is in coverage-report/integration/index.html"; \
+	  echo ""; \
+	  if [ -f coverage-report/integration/Summary.txt ]; then \
+	    cat coverage-report/integration/Summary.txt; \
+	  fi; \
+	else \
+	  echo "No integration test coverage files found. Run 'make test' first."; \
+	fi
