@@ -104,11 +104,11 @@ builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo
     {
-        Title = "API - Nome do Projeto",
+        Title = "API - LDS Group 19",
         Version = "v1",
-        Description = "API de exemplo - documentação gerada com Swashbuckle",
-        Contact = new OpenApiContact { Name = "Teu Nome", Email = "tu@exemplo.com" },
-        License = new OpenApiLicense { Name = "MIT" }
+        Description = "BackEnd API for event and stand management.",
+        Contact = new OpenApiContact { Name = "Rodrigo Lopes", Email = "8210191@estg.ipp.pt" },
+        License = new OpenApiLicense { Name = "ESTG" }
     });
 
     var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
