@@ -1,22 +1,18 @@
 {
     "sqltools.connections": [
         {
-            "connectionTimeout": 20,
-            "mssqlOptions": {
-                "appName": "SQLTools",
-                "useUTC": true,
-                "encrypt": false,
-                "trustServerCertificate": true
-            },
-            "ssh": "Disabled",
+            "name": "LDS - Postgres",
+            "driver": "PostgreSQL",
             "previewLimit": 50,
             "server": "localhost",
-            "port": 1433,
-            "driver": "MSSQL",
-            "name": "LDS - SQL Server",
-            "username": "sa",
-            "database": "master",
-            "password": "Your_strong_password123"
+            "port": 5432,
+            "username": "postgres",
+            "password": "Your_strong_password123",
+            "database": "LDS",
+            "connectionTimeout": 20,
+            "ssl": {
+                "rejectUnauthorized": false
+            }
         }
     ]
 }

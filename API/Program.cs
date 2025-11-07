@@ -16,12 +16,12 @@ JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
 var builder = WebApplication.CreateBuilder(args);
 
-// In normal runs we use SQL Server; in integration tests we set the environment to 'IntegrationTests'
-// and avoid registering the SQL Server provider so tests can swap in an in-memory provider.
+// In normal runs we use PostgreSQL; in integration tests we set the environment to 'IntegrationTests'
+// and avoid registering the PostgreSQL provider so tests can swap in an in-memory provider.
 if (!builder.Environment.IsEnvironment("IntegrationTests"))
 {
     builder.Services.AddDbContext<AppDbContext>(opt =>
-        opt.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
+        opt.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 }
 
 // bind jwt settings

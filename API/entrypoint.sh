@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Wait for TCP port availability (works in bash with /dev/tcp)
 : "${DB_HOST:=db}"
-: "${DB_PORT:=1433}"
+: "${DB_PORT:=5432}"
 : "${RETRIES:=60}"
 : "${SLEEP:=2}"
 

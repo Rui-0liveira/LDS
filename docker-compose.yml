@@ -2,18 +2,18 @@
 
 services:
   db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: postgres:16-alpine
     container_name: lds_db
     environment:
-      - ACCEPT_EULA=Y
-      - SA_PASSWORD=Your_strong_password123
-      - MSSQL_PID=Express
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=Your_strong_password123
+      - POSTGRES_DB=LDS
     ports:
-      - "1433:1433"
+      - "5432:5432"
     volumes:
-      - mssql-data:/var/opt/mssql
+      - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "/opt/mssql-tools/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-P", "Your_strong_password123", "-Q", "SELECT 1"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -28,12 +28,12 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - DB_HOST=db
-      - DB_PORT=1433
-      - ConnectionStrings__Default=Server=db,1433;Database=LDS;User Id=sa;Password=Your_strong_password123;TrustServerCertificate=True;MultipleActiveResultSets=true
+      - DB_PORT=5432
+      - ConnectionStrings__Default=Host=db;Port=5432;Database=LDS;Username=postgres;Password=Your_strong_password123
     ports:
       - "5000:5000"
     restart: on-failure
 
 volumes:
-  mssql-data:
+  postgres-data:
     driver: local
