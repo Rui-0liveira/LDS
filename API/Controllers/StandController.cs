@@ -35,7 +35,7 @@ namespace API.Controllers;
 /// </remarks>
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "StandOwner")] 
+[Authorize(Policy = "StandOwner")]
 public class StandsController : ControllerBase
 {
     private readonly AppDbContext _context;
@@ -551,6 +551,75 @@ public class StandsController : ControllerBase
             return NotFound("Ratings not found");
 
         return Ok(ratings);
+    }
+
+    /// <summary>
+    /// Retrieve metrics for a specific stand.
+    /// </summary>
+    /// <remarks>
+    /// Returns aggregated information about the stand such as total number of orders,
+    /// total revenue from delivered orders, and the best selling product (by
+    /// quantity sold and revenue). The method executes queries sequentially to
+    /// avoid concurrent operations on the same <c>DbContext</c> instance.
+    /// </remarks>
+    /// <param name="standId">ID of the stand to collect metrics for.</param>
+    /// <returns>
+    /// <c>200 OK</c> with a JSON payload containing orders count, total revenue and best seller info.
+    /// <c>404 Not Found</c> if the stand does not exist.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [HttpGet("{standId}/metrics")]
+    public async Task<IActionResult> GetStandMetrics([FromRoute] Guid standId)
+    {
+        var standExists = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
+
+        if (!standExists)
+            return NotFound("Stand not found");
+
+        var ordersQuery = _context.Orders.AsNoTracking().Where(o => o.StandId == standId);
+
+        var deliveredOrdersQuery = ordersQuery.Where(o => o.Status == OrderStatusEnum.DELIVERED);
+
+        // Note: do not run multiple EF Core queries concurrently on the same DbContext
+        // because DbContext is not thread-safe. Execute sequentially to avoid
+        // "A second operation was started on this context instance" exceptions.
+        var ordersCount = await ordersQuery.CountAsync();
+
+        var totalRevenueNullable = await deliveredOrdersQuery.Select(o => (double?)o.TotalAmount).SumAsync();
+
+        var bestSellerResult = await _context.OrderItems
+            .AsNoTracking()
+            .Where(oi => oi.Order.StandId == standId && oi.Order.Status == OrderStatusEnum.DELIVERED)
+            .GroupBy(oi => new { oi.ProductId, oi.Product.Name })
+            .Select(g => new
+            {
+                ProductId = g.Key.ProductId,
+                ProductName = g.Key.Name,
+                QuantitySold = g.Sum(x => x.Quantity),
+                Revenue = g.Sum(x => (double)x.LineTotal)
+            })
+            .OrderByDescending(x => x.QuantitySold)
+            .ThenByDescending(x => x.Revenue)
+            .FirstOrDefaultAsync();
+
+        var metrics = new StandMetricsDto
+        {
+            OrdersCount = ordersCount,
+            TotalRevenue = totalRevenueNullable ?? 0.0,
+            BestSeller = bestSellerResult == null
+                ? null
+                : new BestSellerDto
+                {
+                    ProductId = bestSellerResult.ProductId,
+                    ProductName = bestSellerResult.ProductName,
+                    QuantitySold = bestSellerResult.QuantitySold,
+                    Revenue = bestSellerResult.Revenue
+                }
+        };
+
+        return Ok(metrics);
     }
 
 }

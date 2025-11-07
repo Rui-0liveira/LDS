@@ -1,8 +1,11 @@
 using API.Data;
 using API.Models;
+using API.Hubs;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Stripe;
 
 namespace API.Controllers;
@@ -43,12 +46,20 @@ public class OrdersController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly IConfiguration _config;
+    private readonly IHubContext<NotificationsHub> _hubContext;
 
-    public OrdersController(AppDbContext db, IConfiguration config)
+    [ActivatorUtilitiesConstructor]
+    public OrdersController(AppDbContext db, IConfiguration config, IHubContext<NotificationsHub> hubContext)
     {
         _db = db;
         _config = config;
+        _hubContext = hubContext;
     }
+
+    // Backwards-compatible constructor for tests or simple construction where hub notifications are not needed
+    public OrdersController(AppDbContext db, IConfiguration config) : this(db, config, new API.Hubs.NoopHubContext<NotificationsHub>()) { }
+
+    // POST /orders/{orderId}/pay
 
     /// <summary>
     /// Pay for an order using Stripe.
@@ -294,5 +305,65 @@ public class OrdersController : ControllerBase
         return Ok(order);
     }
     private static double ToRadians(double deg) => deg * (Math.PI / 180.0);
+
+    /// <summary>
+    /// Validate a pickup code for an order at a given stand.
+    /// </summary>
+    /// <remarks>
+    /// Stand staff can validate that a client has picked up their order by
+    /// submitting the order's <c>orderId</c> and the <c>pickupCode</c> generated
+    /// at order creation. If the code matches and the order belongs to the
+    /// specified stand, the order status will be changed to <c>DELIVERED</c>
+    /// and a notification will be broadcast via SignalR.
+    /// </remarks>
+    /// <param name="standId">ID of the stand where the pickup is being validated.</param>
+    /// <param name="dto">Payload containing <c>orderId</c> and <c>pickupCode</c>.</param>
+    /// <returns>
+    /// <c>200 OK</c> with the updated order when validation succeeds.
+    /// <c>400 Bad Request</c> if the code is invalid, the order was already delivered, or model validation fails.
+    /// <c>404 Not Found</c> if the order is not found for the given stand.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [HttpPost("{standId}/validate_pickup")]
+    public async Task<IActionResult> ValidatePickupCode([FromRoute] Guid standId, [FromBody] StandValidatePickupDto dto)
+    {
+        var order = await _db.Orders
+            .Include(o => o.Payment)
+            .FirstOrDefaultAsync(o => o.Id == dto.OrderId && o.StandId == standId);
+
+        if (order == null)
+            return NotFound("Order not found in this stand");
+
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        if (order.PickupCode != dto.PickupCode)
+            return BadRequest("Invalid pickup code");
+
+        if (order.Status == OrderStatusEnum.DELIVERED)
+            return BadRequest("Order already delivered");
+
+        // mark delivered and clear queue info
+        order.Status = OrderStatusEnum.DELIVERED;
+        order.QueuePosition = null;
+        order.EtaMinutes = null;
+
+        await _db.SaveChangesAsync();
+
+        await _hubContext.Clients.All.SendAsync("ReceiveNotification", new
+        {
+            orderId = order.Id,
+            newStatus = order.Status.ToString(),
+            message = $"O pedido #{order.Id} foi entregue/levantado",
+            timestamp = DateTime.UtcNow
+        });
+
+        // Console.WriteLine($"[NOTIFICAÇÃO] Pedido #{order.Id} foi entregue/levantado");
+
+        return Ok(order);
+    }
 
 }
