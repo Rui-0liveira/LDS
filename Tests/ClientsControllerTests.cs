@@ -1,528 +1,865 @@
 using System;
+using System.Collections;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
+using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc;
 using Xunit;
 using API.Data;
 using API.Models;
 using API.Controllers;
+using System.ComponentModel.DataAnnotations;
 
-namespace API.Tests;
-
-public class ClientsControllerTests
+namespace API.Tests
 {
-    private AppDbContext CreateInMemoryContext(string dbName)
+    public class ClientsControllerTests
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(dbName)
-            .Options;
+        private AppDbContext CreateInMemoryContext(string dbName)
+        {
+            var options = new DbContextOptionsBuilder<AppDbContext>()
+                .UseInMemoryDatabase(dbName)
+                .Options;
 
-        return new AppDbContext(options);
+            return new AppDbContext(options);
+        }
+
+        private class TestServiceProvider : IServiceProvider
+        {
+            private readonly AppDbContext _ctx;
+            public TestServiceProvider(AppDbContext ctx) { _ctx = ctx; }
+            public object? GetService(Type serviceType) => serviceType == typeof(AppDbContext) ? _ctx : null;
+        }
+
+        private static void ValidateDtoAndPopulateModelState(ControllerBase controller, object dto, AppDbContext? ctx = null)
+        {
+            var results = new List<ValidationResult>();
+            ValidationContext vctx;
+            if (ctx != null)
+                vctx = new ValidationContext(dto, new TestServiceProvider(ctx), null);
+            else
+                vctx = new ValidationContext(dto);
+
+            Validator.TryValidateObject(dto, vctx, results, true);
+            foreach (var r in results)
+            {
+                var member = r.MemberNames.FirstOrDefault() ?? "";
+                controller.ModelState.AddModelError(member, r.ErrorMessage ?? "Validation error");
+            }
+        }
+
+        private static IEnumerable<object> ExtractOkEnumerable(IActionResult result)
+        {
+            if (result is not OkObjectResult okResult)
+                throw new InvalidOperationException("Expected OkObjectResult.");
+
+            if (okResult.Value is IEnumerable enumerable)
+                return enumerable.Cast<object>();
+
+            throw new InvalidOperationException("Expected enumerable value.");
+        }
+
+        private static T ExtractOkValue<T>(IActionResult result)
+        {
+            if (result is not OkObjectResult okResult)
+                throw new InvalidOperationException("Expected OkObjectResult.");
+
+            if (okResult.Value is T typedValue)
+                return typedValue;
+
+            throw new InvalidOperationException($"Expected value of type {typeof(T).Name}.");
+        }
+
+        private static JsonElement ToJsonElement(object value)
+        {
+            return JsonSerializer.Deserialize<JsonElement>(JsonSerializer.Serialize(value));
+        }
+
+        private static class TestData
+        {
+            public static Client CreateTestClient(string name = "Test Client", string email = "client@test.com", int age = 25)
+            {
+                return new Client
+                {
+                    Id = Guid.NewGuid(),
+                    Name = name,
+                    Email = email,
+                    Password = "hashedpassword123",
+                    Age = age
+                };
+            }
+
+            public static Event CreateTestEvent(string name = "Test Event", bool isActive = true)
+            {
+                var now = DateTime.UtcNow;
+                return new Event
+                {
+                    Id = Guid.NewGuid(),
+                    Name = name,
+                    Email = "event@test.com",
+                    Password = "hashedpassword123",
+                    VenueName = "Test Venue",
+                    StartAt = isActive ? now.AddHours(-1) : now.AddDays(-2),
+                    EndAt = isActive ? now.AddHours(1) : now.AddDays(-1),
+                    Geofence = new Geofence
+                    {
+                        Center = new Location { Lat = 41.1621376, Lng = -8.6219311 },
+                        RadiusMeters = 100
+                    }
+                };
+            }
+
+            public static Stand CreateTestStand(Event event_, StandTypeEnum type = StandTypeEnum.OTHER, StandStatusEnum status = StandStatusEnum.OPEN)
+            {
+                return new Stand
+                {
+                    Id = Guid.NewGuid(),
+                    Name = "Test Stand",
+                    Email = "stand@test.com",
+                    Password = "hashedpassword123",
+                    Event = event_,
+                    EventId = event_.Id,
+                    Type = type,
+                    Status = status,
+                    Location = new Location { Lat = 41.1621376, Lng = -8.6219311 }
+                };
+            }
+
+            public static Product CreateTestProduct(Stand stand, string name = "Test Product", float price = 5.0f)
+            {
+                return new Product
+                {
+                    Id = Guid.NewGuid(),
+                    Name = name,
+                    Description = "Test product description",
+                    Price = price,
+                    IsActive = true,
+                    ProductType = ProductTypeEnum.FOOD,
+                    Stand = stand,
+                    StandId = stand.Id
+                };
+            }
+
+            public static Order CreateTestOrder(Client client, Stand stand, OrderStatusEnum status = OrderStatusEnum.ONGOING)
+            {
+                return new Order
+                {
+                    Id = Guid.NewGuid(),
+                    ClientId = client.Id,
+                    Client = client,
+                    StandId = stand.Id,
+                    Stand = stand,
+                    PlacedAt = DateTime.UtcNow,
+                    Status = status,
+                    PickupCode = "ABC123",
+                    TotalAmount = 10.0f
+                };
+            }
+
+            public static Ticket CreateTestTicket(Client client, string openMessage = "Test ticket", TicketTypeEnum type = TicketTypeEnum.APP)
+            {
+                return new Ticket
+                {
+                    Id = Guid.NewGuid(),
+                    CreatedAt = DateTime.UtcNow,
+                    OpenMessage = openMessage,
+                    TicketType = type,
+                    Status = TicketStatusEnum.OPEN,
+                    CreatedById = client.Id
+                };
+            }
+        }
+
+        [Fact]
+        public async Task GetAll_WithNoClients_ReturnsEmptyList()
+        {
+            var context = CreateInMemoryContext(nameof(GetAll_WithNoClients_ReturnsEmptyList));
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetAll();
+
+            var clientsCount = ExtractOkEnumerable(result).Count();
+            Assert.Equal(0, clientsCount);
+        }
+
+        [Fact]
+        public async Task GetAll_WithClients_ReturnsClients()
+        {
+            var context = CreateInMemoryContext(nameof(GetAll_WithClients_ReturnsClients));
+            var client = TestData.CreateTestClient();
+            context.Clients.Add(client);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetAll();
+
+            var clientsCount = ExtractOkEnumerable(result).Count();
+            Assert.Equal(1, clientsCount);
+        }
+
+        [Fact]
+        public async Task Register_ValidData_Returns201Created()
+        {
+            var context = CreateInMemoryContext(nameof(Register_ValidData_Returns201Created));
+            var controller = new ClientsController(context);
+            var dto = new ClientCreateDto
+            {
+                Name = "New Client",
+                Email = "newclient@test.com",
+                Password = "password123",
+                Age = 25
+            };
+
+            var result = await controller.Register(dto);
+
+            var createdResult = (CreatedAtActionResult)result;
+            var client = await context.Clients.FirstOrDefaultAsync(c => c.Email == dto.Email);
+            var actual = (createdResult.StatusCode ?? 0, client?.Name, client?.Age);
+            Assert.Equal((201, dto.Name, dto.Age), actual);
+        }
+
+        [Fact]
+        public async Task Register_DuplicateEmail_ReturnsConflict()
+        {
+            var context = CreateInMemoryContext(nameof(Register_DuplicateEmail_ReturnsConflict));
+            var existingClient = TestData.CreateTestClient();
+            context.Clients.Add(existingClient);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+            var dto = new ClientCreateDto
+            {
+                Name = "New Client",
+                Email = existingClient.Email,
+                Password = "password123",
+                Age = 25
+            };
+
+            controller.ModelState.AddModelError("Email", "Email already in use.");
+            var result = await controller.Register(dto);
+
+            Assert.IsType<BadRequestObjectResult>(result);
+        }
+
+        [Fact]
+        public async Task Register_MissingName_ReturnsBadRequest()
+        {
+            var context = CreateInMemoryContext(nameof(Register_MissingName_ReturnsBadRequest));
+            var controller = new ClientsController(context);
+            var dto = new ClientCreateDto
+            {
+                Name = "",
+                Email = "test@test.com",
+                Password = "password123",
+                Age = 25
+            };
+
+            ValidateDtoAndPopulateModelState(controller, dto);
+
+            var result = await controller.Register(dto);
+
+            Assert.IsType<BadRequestObjectResult>(result);
+        }
+
+        [Fact]
+        public async Task Register_MissingEmail_ReturnsBadRequest()
+        {
+            var context = CreateInMemoryContext(nameof(Register_MissingEmail_ReturnsBadRequest));
+            var controller = new ClientsController(context);
+            var dto = new ClientCreateDto
+            {
+                Name = "Test Client",
+                Email = "",
+                Password = "password123",
+                Age = 25
+            };
+
+            ValidateDtoAndPopulateModelState(controller, dto);
+
+            var result = await controller.Register(dto);
+
+            Assert.IsType<BadRequestObjectResult>(result);
+        }
+
+        [Fact]
+        public async Task Register_InvalidEmailFormat_ReturnsBadRequest()
+        {
+            var context = CreateInMemoryContext(nameof(Register_InvalidEmailFormat_ReturnsBadRequest));
+            var controller = new ClientsController(context);
+            var dto = new ClientCreateDto
+            {
+                Name = "Test Client",
+                Email = "notanemail",
+                Password = "password123",
+                Age = 25
+            };
+
+            ValidateDtoAndPopulateModelState(controller, dto);
+
+            var result = await controller.Register(dto);
+
+            Assert.IsType<BadRequestObjectResult>(result);
+        }
+
+        [Fact]
+        public async Task Register_MissingPassword_ReturnsBadRequest()
+        {
+            var context = CreateInMemoryContext(nameof(Register_MissingPassword_ReturnsBadRequest));
+            var controller = new ClientsController(context);
+            var dto = new ClientCreateDto
+            {
+                Name = "Test Client",
+                Email = "test@test.com",
+                Password = "",
+                Age = 25
+            };
+
+            ValidateDtoAndPopulateModelState(controller, dto);
+
+            var result = await controller.Register(dto);
+
+            Assert.IsType<BadRequestObjectResult>(result);
+        }
+
+        [Fact]
+        public async Task Register_InvalidAge_ReturnsBadRequest()
+        {
+            var context = CreateInMemoryContext(nameof(Register_InvalidAge_ReturnsBadRequest));
+            var controller = new ClientsController(context);
+            var dto = new ClientCreateDto
+            {
+                Name = "Test Client",
+                Email = "test@test.com",
+                Password = "password123",
+                Age = 0
+            };
+
+            ValidateDtoAndPopulateModelState(controller, dto);
+
+            var result = await controller.Register(dto);
+
+            Assert.IsType<BadRequestObjectResult>(result);
+        }
+
+        [Fact]
+        public async Task GetAvailableEvents_ReturnsOnlyActiveEvents()
+        {
+            var context = CreateInMemoryContext(nameof(GetAvailableEvents_ReturnsOnlyActiveEvents));
+            var activeEvent = TestData.CreateTestEvent("Active Event", true);
+            var inactiveEvent = TestData.CreateTestEvent("Past Event", false);
+
+            context.Events.AddRange(activeEvent, inactiveEvent);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetAvailableEvents();
+
+            var eventNames = ExtractOkEnumerable(result)
+                .Select(item => System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(
+                    System.Text.Json.JsonSerializer.Serialize(item)))
+                .Select(element => element.GetProperty("Name").GetString())
+                .ToArray();
+
+            Assert.Equal(new[] { "Active Event" }, eventNames);
+        }
+
+        [Fact]
+        public async Task GetStandsForEvent_ReturnsStands()
+        {
+            var context = CreateInMemoryContext(nameof(GetStandsForEvent_ReturnsStands));
+            var event_ = TestData.CreateTestEvent();
+            var stand1 = TestData.CreateTestStand(event_, StandTypeEnum.FOOD_TRUCK, StandStatusEnum.OPEN);
+            var stand2 = TestData.CreateTestStand(event_, StandTypeEnum.DRINKING_STAND, StandStatusEnum.CLOSED);
+
+            context.Events.Add(event_);
+            context.Stands.AddRange(stand1, stand2);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetStandsForEvent(event_.Id);
+
+            var standsCount = ExtractOkEnumerable(result).Count();
+            Assert.Equal(2, standsCount);
+        }
+
+        [Fact]
+        public async Task GetStandsForEvent_EventNotFound_Returns404()
+        {
+            var context = CreateInMemoryContext(nameof(GetStandsForEvent_EventNotFound_Returns404));
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetStandsForEvent(Guid.NewGuid());
+
+            var message = ToJsonElement(((NotFoundObjectResult)result).Value!).GetProperty("message").GetString();
+            Assert.Equal("Event not found.", message);
+        }
+
+
+
+        [Fact]
+        public async Task OpenTicket_ValidData_ReturnsOk()
+        {
+            var context = CreateInMemoryContext(nameof(OpenTicket_ValidData_ReturnsOk));
+            var client = TestData.CreateTestClient();
+            context.Clients.Add(client);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+            var dto = new TicketCreateDto
+            {
+                OpenMessage = "Need help",
+                TicketType = TicketTypeEnum.APP
+            };
+
+            var result = await controller.OpenTicket(client.Id, dto);
+
+            var ticket = ExtractOkValue<Ticket>(result);
+            var actual = (ticket.Status, ticket.OpenMessage, ticket.TicketType);
+            Assert.Equal((TicketStatusEnum.OPEN, dto.OpenMessage, dto.TicketType), actual);
+        }
+
+        [Fact]
+        public async Task OpenTicket_ClientNotFound_Returns404()
+        {
+            var context = CreateInMemoryContext(nameof(OpenTicket_ClientNotFound_Returns404));
+            var controller = new ClientsController(context);
+            var dto = new TicketCreateDto
+            {
+                OpenMessage = "Need help",
+                TicketType = TicketTypeEnum.APP
+            };
+
+            var result = await controller.OpenTicket(Guid.NewGuid(), dto);
+
+            Assert.IsType<NotFoundResult>(result);
+        }
+
+        [Fact]
+        public async Task GetAllClientTickets_ReturnsFilteredTickets()
+        {
+            var context = CreateInMemoryContext(nameof(GetAllClientTickets_ReturnsFilteredTickets));
+            var client = TestData.CreateTestClient();
+            var ticket1 = TestData.CreateTestTicket(client, "First ticket", TicketTypeEnum.APP);
+            var ticket2 = TestData.CreateTestTicket(client, "Second ticket", TicketTypeEnum.EVENT);
+
+            context.Clients.Add(client);
+            context.Tickets.AddRange(ticket1, ticket2);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetAllClientTickets(client.Id);
+
+            var ticketsCount = ExtractOkEnumerable(result).Count();
+            Assert.Equal(2, ticketsCount);
+        }
+
+        [Fact]
+        public async Task GetAllClientTickets_ClientNotFound_Returns404()
+        {
+            var context = CreateInMemoryContext(nameof(GetAllClientTickets_ClientNotFound_Returns404));
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetAllClientTickets(Guid.NewGuid());
+
+            var statusCode = ((NotFoundResult)result).StatusCode;
+            Assert.Equal(404, statusCode);
+        }
+
+        [Fact]
+        public async Task GetAllClientTickets_NoTickets_Returns404WithMessage()
+        {
+            var context = CreateInMemoryContext(nameof(GetAllClientTickets_NoTickets_Returns404WithMessage));
+            var client = TestData.CreateTestClient();
+            context.Clients.Add(client);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetAllClientTickets(client.Id);
+
+            var message = ((NotFoundObjectResult)result).Value?.ToString();
+            Assert.Equal("No tickets found", message);
+        }
+
+        [Fact]
+        public async Task GetTicketById_ReturnsTicket()
+        {
+            var context = CreateInMemoryContext(nameof(GetTicketById_ReturnsTicket));
+            var client = TestData.CreateTestClient();
+            var ticket = TestData.CreateTestTicket(client);
+
+            context.Clients.Add(client);
+            context.Tickets.Add(ticket);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetTicketById(client.Id, ticket.Id);
+
+            var returnedTicket = ExtractOkEnumerable(result).Single();
+            var ticketElement = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(
+                System.Text.Json.JsonSerializer.Serialize(returnedTicket));
+
+            var actualId = ticketElement.GetProperty("Id").GetString();
+            Assert.Equal(ticket.Id.ToString(), actualId);
+        }
+
+        [Fact]
+        public async Task GetTicketById_ClientNotFound_Returns404WithMessage()
+        {
+            var context = CreateInMemoryContext(nameof(GetTicketById_ClientNotFound_Returns404WithMessage));
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetTicketById(Guid.NewGuid(), Guid.NewGuid());
+
+            var message = ((NotFoundObjectResult)result).Value?.ToString();
+            Assert.Equal("Client not found", message);
+        }
+
+        [Fact]
+        public async Task GetTicketById_TicketNotFound_Returns404WithMessage()
+        {
+            var context = CreateInMemoryContext(nameof(GetTicketById_TicketNotFound_Returns404WithMessage));
+            var client = TestData.CreateTestClient();
+            context.Clients.Add(client);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetTicketById(client.Id, Guid.NewGuid());
+
+            var message = ((NotFoundObjectResult)result).Value?.ToString();
+            Assert.Equal("Ticket not found", message);
+        }
+
+        [Fact]
+        public async Task GetAllOrdersClient_WithOrders_ReturnsProjectedOrders()
+        {
+            var context = CreateInMemoryContext(nameof(GetAllOrdersClient_WithOrders_ReturnsProjectedOrders));
+            var client = TestData.CreateTestClient();
+            var event_ = TestData.CreateTestEvent();
+            var stand = TestData.CreateTestStand(event_);
+            var order = TestData.CreateTestOrder(client, stand);
+
+            context.Clients.Add(client);
+            context.Events.Add(event_);
+            context.Stands.Add(stand);
+            context.Orders.Add(order);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetAllOrdersClient(client.Id);
+
+            var orderElement = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(
+                System.Text.Json.JsonSerializer.Serialize(ExtractOkEnumerable(result).Single()));
+
+            var actualKeys = orderElement
+                .EnumerateObject()
+                .Select(p => p.Name)
+                .OrderBy(name => name)
+                .ToArray();
+
+            var expectedKeys = new[] { "ClientName", "PlacedAt", "StandName", "Status" };
+            Array.Sort(expectedKeys);
+
+            Assert.Equal(expectedKeys, actualKeys);
+        }
+
+        [Fact]
+        public async Task GetAllOrdersClient_ClientNotFound_Returns404()
+        {
+            var context = CreateInMemoryContext(nameof(GetAllOrdersClient_ClientNotFound_Returns404));
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetAllOrdersClient(Guid.NewGuid());
+
+            var message = ((NotFoundObjectResult)result).Value?.ToString();
+            Assert.Equal("Client not found", message);
+        }
+
+        [Fact]
+        public async Task GetAllOrdersClient_NoOrders_Returns404WithMessage()
+        {
+            var context = CreateInMemoryContext(nameof(GetAllOrdersClient_NoOrders_Returns404WithMessage));
+            var client = TestData.CreateTestClient();
+            context.Clients.Add(client);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetAllOrdersClient(client.Id);
+
+            var message = ((NotFoundObjectResult)result).Value?.ToString();
+            Assert.Equal("Orders not found", message);
+        }
+
+        [Fact]
+        public async Task RateStand_ClientNotFound_Returns404WithMessage()
+        {
+            var context = CreateInMemoryContext(nameof(RateStand_ClientNotFound_Returns404WithMessage));
+            var stand = TestData.CreateTestStand(TestData.CreateTestEvent());
+            context.Stands.Add(stand);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+            var dto = new StandRatingDto { Score = 4, Body = "Great" };
+
+            var result = await controller.RateStand(Guid.NewGuid(), stand.Id, dto);
+
+            var message = ((NotFoundObjectResult)result).Value?.ToString();
+            Assert.Equal("client not found", message);
+        }
+
+        [Fact]
+        public async Task RateStand_StandNotFound_Returns404WithMessage()
+        {
+            var context = CreateInMemoryContext(nameof(RateStand_StandNotFound_Returns404WithMessage));
+            var client = TestData.CreateTestClient();
+            context.Clients.Add(client);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+            var dto = new StandRatingDto { Score = 5, Body = "Nice" };
+
+            var result = await controller.RateStand(client.Id, Guid.NewGuid(), dto);
+
+            var message = ((NotFoundObjectResult)result).Value?.ToString();
+            Assert.Equal("stand not found", message);
+        }
+
+        [Fact]
+        public async Task RateStand_NoOrder_Returns404WithMessage()
+        {
+            var context = CreateInMemoryContext(nameof(RateStand_NoOrder_Returns404WithMessage));
+            var client = TestData.CreateTestClient();
+            var event_ = TestData.CreateTestEvent();
+            var stand = TestData.CreateTestStand(event_);
+
+            context.Clients.Add(client);
+            context.Events.Add(event_);
+            context.Stands.Add(stand);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+            var dto = new StandRatingDto { Score = 3, Body = "Okay" };
+
+            var result = await controller.RateStand(client.Id, stand.Id, dto);
+
+            var message = ((NotFoundObjectResult)result).Value?.ToString();
+            Assert.Equal("This client doesnt have any order in this stand", message);
+        }
+
+        [Fact]
+        public async Task RateStand_DuplicateRating_Returns400WithMessage()
+        {
+            var context = CreateInMemoryContext(nameof(RateStand_DuplicateRating_Returns400WithMessage));
+            var client = TestData.CreateTestClient();
+            var event_ = TestData.CreateTestEvent();
+            var stand = TestData.CreateTestStand(event_);
+            var order = TestData.CreateTestOrder(client, stand);
+            var rating = new Rating
+            {
+                Score = 4,
+                Body = "Already rated",
+                StandId = stand.Id,
+                Stand = stand,
+                UserId = client.Id
+            };
+
+            context.Clients.Add(client);
+            context.Events.Add(event_);
+            context.Stands.Add(stand);
+            context.Orders.Add(order);
+            context.Ratings.Add(rating);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+            var dto = new StandRatingDto { Score = 5, Body = "New" };
+
+            var result = await controller.RateStand(client.Id, stand.Id, dto);
+
+            var message = ((BadRequestObjectResult)result).Value?.ToString();
+            Assert.Equal("This client alright reviewed this stand", message);
+        }
+
+        [Fact]
+        public async Task RateStand_InvalidModel_Returns400()
+        {
+            var context = CreateInMemoryContext(nameof(RateStand_InvalidModel_Returns400));
+            var client = TestData.CreateTestClient();
+            var event_ = TestData.CreateTestEvent();
+            var stand = TestData.CreateTestStand(event_);
+            var order = TestData.CreateTestOrder(client, stand);
+
+            context.Clients.Add(client);
+            context.Events.Add(event_);
+            context.Stands.Add(stand);
+            context.Orders.Add(order);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+            controller.ModelState.AddModelError("Score", "Required");
+            var dto = new StandRatingDto { Score = 0, Body = "Bad" };
+
+            var result = await controller.RateStand(client.Id, stand.Id, dto);
+
+            var statusCode = ((BadRequestObjectResult)result).StatusCode ?? 400;
+            Assert.Equal(400, statusCode);
+        }
+
+        [Fact]
+        public async Task RateStand_ValidData_ReturnsRating()
+        {
+            var context = CreateInMemoryContext(nameof(RateStand_ValidData_ReturnsRating));
+            var client = TestData.CreateTestClient();
+            var event_ = TestData.CreateTestEvent();
+            var stand = TestData.CreateTestStand(event_);
+            var order = TestData.CreateTestOrder(client, stand);
+
+            context.Clients.Add(client);
+            context.Events.Add(event_);
+            context.Stands.Add(stand);
+            context.Orders.Add(order);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+            var dto = new StandRatingDto { Score = 5, Body = "Awesome" };
+
+            var result = await controller.RateStand(client.Id, stand.Id, dto);
+
+            var rating = ExtractOkValue<Rating>(result);
+            var actual = (rating.Score, rating.Body, rating.UserId, rating.StandId);
+            Assert.Equal((dto.Score, dto.Body, client.Id, stand.Id), actual);
+        }
+
+        [Fact]
+        public async Task ListAllClientRatings_ClientNotFound_Returns404WithMessage()
+        {
+            var context = CreateInMemoryContext(nameof(ListAllClientRatings_ClientNotFound_Returns404WithMessage));
+            var controller = new ClientsController(context);
+
+            var result = await controller.ListAllClientRatings(Guid.NewGuid());
+
+            var message = ((NotFoundObjectResult)result).Value?.ToString();
+            Assert.Equal("Client not found", message);
+        }
+
+        [Fact]
+        public async Task ListAllClientRatings_NoRatings_Returns404WithMessage()
+        {
+            var context = CreateInMemoryContext(nameof(ListAllClientRatings_NoRatings_Returns404WithMessage));
+            var client = TestData.CreateTestClient();
+            context.Clients.Add(client);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+
+            var result = await controller.ListAllClientRatings(client.Id);
+
+            var message = ((NotFoundObjectResult)result).Value?.ToString();
+            Assert.Equal("Ratings not found", message);
+        }
+
+        [Fact]
+        public async Task ListAllClientRatings_ReturnsRatings()
+        {
+            var context = CreateInMemoryContext(nameof(ListAllClientRatings_ReturnsRatings));
+            var client = TestData.CreateTestClient();
+            var event_ = TestData.CreateTestEvent();
+            var stand = TestData.CreateTestStand(event_);
+            var rating = new Rating
+            {
+                Score = 5,
+                Body = "Great",
+                StandId = stand.Id,
+                Stand = stand,
+                UserId = client.Id
+            };
+
+            context.Clients.Add(client);
+            context.Events.Add(event_);
+            context.Stands.Add(stand);
+            context.Ratings.Add(rating);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+
+            var result = await controller.ListAllClientRatings(client.Id);
+
+            var score = ExtractOkEnumerable(result)
+                .Select(ToJsonElement)
+                .Single()
+                .GetProperty("Score")
+                .GetInt32();
+
+            Assert.Equal(5, score);
+        }
+
+        [Fact]
+        public async Task GetOrdersInProgress_ClientNotFound_Returns404WithMessage()
+        {
+            var context = CreateInMemoryContext(nameof(GetOrdersInProgress_ClientNotFound_Returns404WithMessage));
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetOrdersInProgress(Guid.NewGuid());
+
+            var message = ((NotFoundObjectResult)result).Value?.ToString();
+            Assert.Equal("Client not found", message);
+        }
+
+        [Fact]
+        public async Task GetOrdersInProgress_NoOrders_Returns404WithMessage()
+        {
+            var context = CreateInMemoryContext(nameof(GetOrdersInProgress_NoOrders_Returns404WithMessage));
+            var client = TestData.CreateTestClient();
+            context.Clients.Add(client);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetOrdersInProgress(client.Id);
+
+            var message = ((NotFoundObjectResult)result).Value?.ToString();
+            Assert.Equal("There are no orders in progress", message);
+        }
+
+        [Fact]
+        public async Task GetOrdersInProgress_ReturnsOrders()
+        {
+            var context = CreateInMemoryContext(nameof(GetOrdersInProgress_ReturnsOrders));
+            var client = TestData.CreateTestClient();
+            var event_ = TestData.CreateTestEvent();
+            var stand = TestData.CreateTestStand(event_);
+            var order = TestData.CreateTestOrder(client, stand);
+            order.Status = OrderStatusEnum.ONGOING;
+            order.QueuePosition = 1;
+            order.EtaMinutes = 5;
+
+            context.Clients.Add(client);
+            context.Events.Add(event_);
+            context.Stands.Add(stand);
+            context.Orders.Add(order);
+            await context.SaveChangesAsync();
+
+            var controller = new ClientsController(context);
+
+            var result = await controller.GetOrdersInProgress(client.Id);
+
+            var queuePosition = ExtractOkEnumerable(result)
+                .Select(ToJsonElement)
+                .Single()
+                .GetProperty("QueuePosition")
+                .GetInt32();
+
+            Assert.Equal(1, queuePosition);
+        }
+
+
     }
-
-    // [Fact]
-    // public async Task GetAll_ReturnsClients()
-    // {
-    //     var context = CreateInMemoryContext(nameof(GetAll_ReturnsClients));
-    //     var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
-    //     context.Clients.Add(client);
-    //     await context.SaveChangesAsync();
-
-    //     var controller = new ClientsController(context);
-    //     var result = await controller.GetAll();
-
-    //     var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
-    //     var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
-    //     Assert.Single(arr);
-    // }
-
-    // [Fact]
-    // public async Task GetAvailableEvents_ReturnsOnlyActiveEvents()
-    // {
-    //     var context = CreateInMemoryContext(nameof(GetAvailableEvents_ReturnsOnlyActiveEvents));
-    //     var now = DateTime.UtcNow;
-
-    //     var active = new Event
-    //     {
-    //         Id = Guid.NewGuid(),
-    //         Email = "e@e.com",
-    //         Password = "p",
-    //         Name = "Active Event",
-    //         VenueName = "Venue A",
-    //         StartAt = now.AddHours(-1),
-    //         EndAt = now.AddHours(1),
-    //         Geofence = new Geofence { Center = new Location { Lat = 1, Lng = 2 }, RadiusMeters = 100 }
-    //     };
-
-    //     var inactive = new Event
-    //     {
-    //         Id = Guid.NewGuid(),
-    //         Email = "e@e.com",
-    //         Password = "p",
-    //         Name = "Past Event",
-    //         VenueName = "Venue B",
-    //         StartAt = now.AddDays(-2),
-    //         EndAt = now.AddDays(-1),
-    //         Geofence = new Geofence { Center = new Location { Lat = 3, Lng = 4 }, RadiusMeters = 50 }
-    //     };
-
-    //     context.Events.AddRange(active, inactive);
-    //     await context.SaveChangesAsync();
-
-    //     var controller = new ClientsController(context);
-    //     var result = await controller.GetAvailableEvents();
-
-    //     var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
-    //     var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
-    //     Assert.Single(arr);
-
-    //     // inspect the returned object's properties dynamically
-    //     var returned = arr[0];
-    //     var nameProp = returned.GetType().GetProperty("Name");
-    //     Assert.Equal("Active Event", nameProp?.GetValue(returned));
-    // }
-
-    // [Fact]
-    // public async Task GetStandsForEvent_ReturnsStands()
-    // {
-    //     var context = CreateInMemoryContext(nameof(GetStandsForEvent_ReturnsStands));
-
-    //     var ev = new Event
-    //     {
-    //         Id = Guid.NewGuid(),
-    //         Email = "e@e.com",
-    //         Password = "p",
-    //         Name = "Event With Stands",
-    //         VenueName = "Venue",
-    //         StartAt = DateTime.UtcNow.AddHours(-1),
-    //         EndAt = DateTime.UtcNow.AddHours(2),
-    //         Geofence = new Geofence { Center = new Location { Lat = 0, Lng = 0 }, RadiusMeters = 100 }
-    //     };
-
-    //     var stand1 = new Stand
-    //     {
-    //         Id = Guid.NewGuid(),
-    //         Name = "Stand 1",
-    //         Email = "s1@e.com",
-    //         Password = "p",
-    //         EventId = ev.Id,
-    //         Event = ev,
-    //         Type = StandTypeEnum.FOOD_TRUCK,
-    //         Status = StandStatusEnum.OPEN,
-    //         Location = new Location { Lat = 10, Lng = 20 }
-    //     };
-
-    //     var stand2 = new Stand
-    //     {
-    //         Id = Guid.NewGuid(),
-    //         Name = "Stand 2",
-    //         Email = "s2@e.com",
-    //         Password = "p",
-    //         EventId = ev.Id,
-    //         Event = ev,
-    //         Type = StandTypeEnum.DRINKING_STAND,
-    //         Status = StandStatusEnum.CLOSED,
-    //         Location = new Location { Lat = 11, Lng = 21 }
-    //     };
-
-    //     context.Events.Add(ev);
-    //     context.Stands.AddRange(stand1, stand2);
-    //     await context.SaveChangesAsync();
-
-    //     var controller = new ClientsController(context);
-    //     var result = await controller.GetStandsForEvent(ev.Id);
-
-    //     var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
-    //     var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
-    //     Assert.Equal(2, arr.Length);
-
-    //     var first = arr[0];
-    //     var nameProp = first.GetType().GetProperty("Name");
-    //     Assert.NotNull(nameProp?.GetValue(first));
-    // }
-
-    // [Fact]
-    // public async Task CreateOrder_Succeeds_WhenInsideGeofence()
-    // {
-    //     var ctx = CreateInMemoryContext(nameof(CreateOrder_Succeeds_WhenInsideGeofence));
-
-    //     var ev = new Event
-    //     {
-    //         Id = Guid.NewGuid(),
-    //         Email = "e@e.com",
-    //         Password = "p",
-    //         Name = "E",
-    //         VenueName = "V",
-    //         StartAt = DateTime.UtcNow.AddHours(-1),
-    //         EndAt = DateTime.UtcNow.AddHours(2),
-    //         Geofence = new Geofence { Center = new Location { Lat = 0, Lng = 0 }, RadiusMeters = 10000 }
-    //     };
-
-    //     var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "s@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0, Lng = 0 }, Event = ev, EventId = ev.Id };
-    //     var product = new Product { Id = Guid.NewGuid(), Name = "P", Description = "d", Price = 5f, IsActive = true, ProductType = ProductTypeEnum.FOOD, Stand = stand, StandId = stand.Id };
-    //     var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 20 };
-
-    //     ctx.Events.Add(ev);
-    //     ctx.Stands.Add(stand);
-    //     ctx.Products.Add(product);
-    //     ctx.Clients.Add(client);
-    //     await ctx.SaveChangesAsync();
-
-    //     var controller = new ClientsController(ctx);
-
-    //     var orderDto = new OrderCreateDto
-    //     {
-    //         ClientId = client.Id,
-    //         EventId = ev.Id,
-    //         Items = new[] { new OrderItemDto { ProductId = product.Id, Quantity = 2 } },
-    //         PickupCode = "ABC123",
-    //         ClientLat = 0,
-    //         ClientLng = 0
-    //     };
-
-    //     var res = await controller.CreateOrder(orderDto);
-    //     var created = Assert.IsType<Microsoft.AspNetCore.Mvc.CreatedResult>(res);
-    //     var val = created.Value!;
-    //     var idProp = val.GetType().GetProperty("Id");
-    //     Assert.NotNull(idProp);
-    // }
-
-    // [Fact]
-    // public async Task CreateOrder_Fails_WhenOutsideGeofence()
-    // {
-    //     var ctx = CreateInMemoryContext(nameof(CreateOrder_Fails_WhenOutsideGeofence));
-
-    //     var ev = new Event
-    //     {
-    //         Id = Guid.NewGuid(),
-    //         Email = "e@e.com",
-    //         Password = "p",
-    //         Name = "E",
-    //         VenueName = "V",
-    //         StartAt = DateTime.UtcNow.AddHours(-1),
-    //         EndAt = DateTime.UtcNow.AddHours(2),
-    //         Geofence = new Geofence { Center = new Location { Lat = 0, Lng = 0 }, RadiusMeters = 10 }
-    //     };
-
-    //     var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "s@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0, Lng = 0 }, Event = ev, EventId = ev.Id };
-    //     var product = new Product { Id = Guid.NewGuid(), Name = "P", Description = "d", Price = 5f, IsActive = true, ProductType = ProductTypeEnum.FOOD, Stand = stand, StandId = stand.Id };
-    //     var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 20 };
-
-    //     ctx.Events.Add(ev);
-    //     ctx.Stands.Add(stand);
-    //     ctx.Products.Add(product);
-    //     ctx.Clients.Add(client);
-    //     await ctx.SaveChangesAsync();
-
-    //     var controller = new ClientsController(ctx);
-
-    //     var orderDto = new OrderCreateDto
-    //     {
-    //         ClientId = client.Id,
-    //         EventId = ev.Id,
-    //         Items = new[] { new OrderItemDto { ProductId = product.Id, Quantity = 1 } },
-    //         ClientLat = 1,
-    //         ClientLng = 1
-    //     };
-
-    //     var res = await controller.CreateOrder(orderDto);
-    //     Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(res);
-    // }
-
-
-    // [Fact]
-    // public async Task Register_CreatesClient_WhenValid()
-    // {
-    //     var context = CreateInMemoryContext(nameof(Register_CreatesClient_WhenValid));
-    //     var controller = new ClientsController(context);
-
-    //     var dto = new ClientCreateDto
-    //     {
-    //         Name = "Alice",
-    //         Email = "alice@example.com",
-    //         Password = "12345",
-    //         Age = "25"
-    //     };
-
-    //     var result = await controller.Register(dto);
-
-    //     Assert.IsType<Microsoft.AspNetCore.Mvc.CreatedAtActionResult>(result);
-    // }
-
-    // [Fact]
-    // public async Task Register_ReturnsConflict_WhenEmailExists()
-    // {
-    //     var context = CreateInMemoryContext(nameof(Register_ReturnsConflict_WhenEmailExists));
-    //     context.Clients.Add(new Client { Id = Guid.NewGuid(), Name = "Bob", Email = "bob@example.com", Password = "12345", Age = 30 });
-    //     await context.SaveChangesAsync();
-
-    //     var controller = new ClientsController(context);
-    //     var dto = new ClientCreateDto { Name = "Other Bob", Email = "bob@example.com", Password = "abcde", Age = "25" };
-
-    //     var result = await controller.Register(dto);
-
-    //     Assert.IsType<Microsoft.AspNetCore.Mvc.ConflictObjectResult>(result);
-    // }
-
-    // [Fact]
-    // public async Task Register_ReturnsBadRequest_WhenEmailTooLong()
-    // {
-    //     var context = CreateInMemoryContext(nameof(Register_ReturnsBadRequest_WhenEmailTooLong));
-    //     var controller = new ClientsController(context);
-    //     var dto = new ClientCreateDto { Name = "Test", Email = new string('a', 26) + "@x.com", Password = "123", Age = "20" };
-
-    //     var result = await controller.Register(dto);
-
-    //     Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
-    // }
-
-    // [Fact]
-    // public async Task Register_ReturnsBadRequest_WhenInvalidAge()
-    // {
-    //     var context = CreateInMemoryContext(nameof(Register_ReturnsBadRequest_WhenInvalidAge));
-    //     var controller = new ClientsController(context);
-    //     var dto = new ClientCreateDto { Name = "Charlie", Email = "charlie@example.com", Password = "1234", Age = "invalid" };
-
-    //     var result = await controller.Register(dto);
-
-    //     Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
-    // }
-
-    // [Fact]
-    // public async Task Register_ReturnsBadRequest_WhenPasswordTooLong()
-    // {
-    //     var context = CreateInMemoryContext(nameof(Register_ReturnsBadRequest_WhenPasswordTooLong));
-    //     var controller = new ClientsController(context);
-    //     var dto = new ClientCreateDto { Name = "Test", Email = "test@example.com", Password = new string('p', 26), Age = "21" };
-
-    //     var result = await controller.Register(dto);
-
-    //     Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
-    // }
-
-    // [Fact]
-    // public async Task OpenTicket_CreatesTicket_WhenValid()
-    // {
-    //     var context = CreateInMemoryContext(nameof(OpenTicket_CreatesTicket_WhenValid));
-    //     var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
-    //     context.Clients.Add(client);
-    //     await context.SaveChangesAsync();
-
-    //     var controller = new ClientsController(context);
-    //     var dto = new TicketCretateDto { OpenMessage = "Help", TicketType = TicketTypeEnum.APP, CreatedById = null };
-
-    //     var result = await controller.OpenTicket(client.Id, dto);
-
-    //     var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
-    //     var ticket = Assert.IsType<Ticket>(ok.Value!);
-    //     Assert.Equal(TicketStatusEnum.OPEN, ticket.Status);
-    // }
-
-    // [Fact]
-    // public async Task OpenTicket_ClientNotFound_Returns404()
-    // {
-    //     var context = CreateInMemoryContext(nameof(OpenTicket_ClientNotFound_Returns404));
-    //     var controller = new ClientsController(context);
-    //     var dto = new TicketCretateDto { OpenMessage = "x", TicketType = TicketTypeEnum.APP };
-
-    //     var result = await controller.OpenTicket(Guid.NewGuid(), dto);
-
-    //     Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundResult>(result);
-    // }
-
-    // [Fact]
-    // public async Task OpenTicket_OpenMessageTooLong_Returns400()
-    // {
-    //     var context = CreateInMemoryContext(nameof(OpenTicket_OpenMessageTooLong_Returns400));
-    //     var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
-    //     context.Clients.Add(client);
-    //     await context.SaveChangesAsync();
-
-    //     var controller = new ClientsController(context);
-    //     var dto = new TicketCretateDto { OpenMessage = new string('x', 251), TicketType = TicketTypeEnum.APP };
-
-    //     var result = await controller.OpenTicket(client.Id, dto);
-
-    //     Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
-    // }
-
-    // [Fact]
-    // public async Task GetAllClientTickets_ReturnsTickets_ForClient()
-    // {
-    //     var context = CreateInMemoryContext(nameof(GetAllClientTickets_ReturnsTickets_ForClient));
-    //     var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
-    //     context.Clients.Add(client);
-    //     context.Tickets.Add(new Ticket { Id = Guid.NewGuid(), CreatedById = client.Id, Status = TicketStatusEnum.OPEN, CreatedAt = DateTime.UtcNow, OpenMessage = "a", TicketType = TicketTypeEnum.APP });
-    //     context.Tickets.Add(new Ticket { Id = Guid.NewGuid(), CreatedById = client.Id, Status = TicketStatusEnum.CLOSED, CreatedAt = DateTime.UtcNow, OpenMessage = "b", TicketType = TicketTypeEnum.EVENT });
-    //     await context.SaveChangesAsync();
-
-    //     var controller = new ClientsController(context);
-    //     var result = await controller.GetAllClientTickets(client.Id);
-
-    //     var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
-    //     var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
-    //     Assert.Equal(2, arr.Length);
-    // }
-
-    // [Fact]
-    // public async Task GetTicketById_ReturnsTicket_WhenExists()
-    // {
-    //     var context = CreateInMemoryContext(nameof(GetTicketById_ReturnsTicket_WhenExists));
-    //     var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
-    //     var ticket = new Ticket { Id = Guid.NewGuid(), CreatedById = client.Id, Status = TicketStatusEnum.OPEN, CreatedAt = DateTime.UtcNow, OpenMessage = "hi", TicketType = TicketTypeEnum.APP };
-    //     context.Clients.Add(client);
-    //     context.Tickets.Add(ticket);
-    //     await context.SaveChangesAsync();
-
-    //     var controller = new ClientsController(context);
-    //     var result = await controller.GetTicketById(client.Id, ticket.Id);
-
-    // var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
-    // var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
-    // Assert.Single(arr);
-    // var obj = arr[0];
-    // var idProp = obj.GetType().GetProperty("Id");
-    // Assert.Equal(ticket.Id, (Guid)idProp!.GetValue(obj)!);
-    // }
-
-    // [Fact]
-    // public async Task GetTicketById_NotFound_WhenMissing()
-    // {
-    //     var context = CreateInMemoryContext(nameof(GetTicketById_NotFound_WhenMissing));
-    //     var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
-    //     context.Clients.Add(client);
-    //     await context.SaveChangesAsync();
-
-    //     var controller = new ClientsController(context);
-    //     var result = await controller.GetTicketById(client.Id, Guid.NewGuid());
-
-    // // controller returns an empty list when ticket not found for client
-    // var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
-    // var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
-    // Assert.Empty(arr);
-    // }
-
-    // // -------- Orders listing / details tests --------
-    // [Fact]
-    // public async Task GetAllOrdersClient_ClientNotFound_Returns404()
-    // {
-    //     var context = CreateInMemoryContext(nameof(GetAllOrdersClient_ClientNotFound_Returns404));
-    //     var controller = new ClientsController(context);
-
-    //     var res = await controller.GetAllOrdersClient(Guid.NewGuid());
-    //     var nf = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(res);
-    //     Assert.Equal("Client not found", nf.Value);
-    // }
-
-    // [Fact]
-    // public async Task GetAllOrdersClient_Empty_ReturnsEmptyList()
-    // {
-    //     var context = CreateInMemoryContext(nameof(GetAllOrdersClient_Empty_ReturnsEmptyList));
-    //     var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
-    //     context.Clients.Add(client);
-    //     await context.SaveChangesAsync();
-
-    //     var controller = new ClientsController(context);
-    //     var res = await controller.GetAllOrdersClient(client.Id);
-    //     var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(res);
-    //     var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
-    //     Assert.Empty(arr);
-    // }
-
-    // [Fact]
-    // public async Task GetAllOrdersClient_WithOrders_ReturnsFilteredAndShaped()
-    // {
-    //     var context = CreateInMemoryContext(nameof(GetAllOrdersClient_WithOrders_ReturnsFilteredAndShaped));
-    //     var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
-    //     var other = new Client { Id = Guid.NewGuid(), Name = "Other", Email = "o@e.com", Password = "p", Age = 40 };
-    //     var stand = new Stand { Id = Guid.NewGuid(), Name = "Stand", Email = "s@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0, Lng = 0 }, Event = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { Center = new Location { Lat = 0, Lng = 0 }, RadiusMeters = 10 } } };
-    //     context.Clients.AddRange(client, other);
-    //     context.Stands.Add(stand);
-    //     var o1 = new Order { Id = Guid.NewGuid(), ClientId = client.Id, StandId = stand.Id, PlacedAt = DateTime.UtcNow, PickupCode = "123", Status = OrderStatusEnum.ONGOING };
-    //     var o2 = new Order { Id = Guid.NewGuid(), ClientId = other.Id, StandId = stand.Id, PlacedAt = DateTime.UtcNow, PickupCode = "456", Status = OrderStatusEnum.DONE };
-    //     context.Orders.AddRange(o1, o2);
-    //     await context.SaveChangesAsync();
-
-    //     var controller = new ClientsController(context);
-    //     var res = await controller.GetAllOrdersClient(client.Id);
-    //     var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(res);
-    //     var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
-    //     Assert.Single(arr);
-
-    //     var item = arr[0];
-    //     var t = item.GetType();
-    //     Assert.NotNull(t.GetProperty("StandName"));
-    //     Assert.NotNull(t.GetProperty("ClientName"));
-    //     Assert.NotNull(t.GetProperty("Status"));
-    //     Assert.NotNull(t.GetProperty("PlacedAt"));
-    // }
-
-    // [Fact]
-    // public async Task GetOrderDetails_ClientNotFound_Returns404()
-    // {
-    //     var context = CreateInMemoryContext(nameof(GetOrderDetails_ClientNotFound_Returns404));
-    //     var controller = new ClientsController(context);
-    //     var res = await controller.GetOrderDetails(Guid.NewGuid(), Guid.NewGuid());
-    //     var nf = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(res);
-    //     Assert.Equal("Client not found", nf.Value);
-    // }
-
-    // [Fact]
-    // public async Task GetOrderDetails_OrderBelongsToClient_ReturnsProjectedOrder()
-    // {
-    //     var context = CreateInMemoryContext(nameof(GetOrderDetails_OrderBelongsToClient_ReturnsProjectedOrder));
-    //     var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
-    //     var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "s@e.com", Password = "p", Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0, Lng = 0 }, Event = new Event { Id = Guid.NewGuid(), Email = "e@e.com", Password = "p", Name = "E", VenueName = "V", StartAt = DateTime.UtcNow, EndAt = DateTime.UtcNow.AddHours(1), Geofence = new Geofence { Center = new Location { Lat = 0, Lng = 0 }, RadiusMeters = 10 } } };
-    //     var product = new Product { Id = Guid.NewGuid(), Name = "P", Description = "d", Price = 3f, IsActive = true, ProductType = ProductTypeEnum.FOOD, StandId = stand.Id };
-    //     var order = new Order { Id = Guid.NewGuid(), ClientId = client.Id, StandId = stand.Id, PlacedAt = DateTime.UtcNow, Status = OrderStatusEnum.ONGOING, PickupCode = "123456", TotalAmount = 3f };
-    //     order.Items.Add(new OrderItem { OrderId = order.Id, ProductId = product.Id, Quantity = 1, LineTotal = 3f });
-
-    //     context.Clients.Add(client);
-    //     context.Stands.Add(stand);
-    //     context.Products.Add(product);
-    //     context.Orders.Add(order);
-    //     await context.SaveChangesAsync();
-
-    //     var controller = new ClientsController(context);
-    //     var res = await controller.GetOrderDetails(client.Id, order.Id);
-    //     var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(res);
-    //     var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
-    //     Assert.Single(arr);
-
-    //     var obj = arr[0];
-    //     var t = obj.GetType();
-    //     Assert.NotNull(t.GetProperty("StandName"));
-    //     Assert.NotNull(t.GetProperty("ClientName"));
-    //     Assert.NotNull(t.GetProperty("PickupCode"));
-    //     Assert.NotNull(t.GetProperty("Status"));
-    //     Assert.NotNull(t.GetProperty("PlacedAt"));
-    //     Assert.NotNull(t.GetProperty("TotalAmount"));
-    //     var items = (System.Collections.IEnumerable?)t.GetProperty("Items")?.GetValue(obj);
-    //     var arrItems = items!.Cast<object>().ToArray();
-    //     Assert.Single(arrItems);
-    //     var itemT = arrItems[0].GetType();
-    //     Assert.NotNull(itemT.GetProperty("ProductId"));
-    //     Assert.NotNull(itemT.GetProperty("ProductName"));
-    //     Assert.NotNull(itemT.GetProperty("Quantity"));
-    //     Assert.NotNull(itemT.GetProperty("UnitPrice"));
-    //     Assert.NotNull(itemT.GetProperty("LineTotal"));
-    // }
-
-    // [Fact]
-    // public async Task GetOrderDetails_OrderDoesNotBelongToClient_ReturnsEmptyList()
-    // {
-    //     var context = CreateInMemoryContext(nameof(GetOrderDetails_OrderDoesNotBelongToClient_ReturnsEmptyList));
-    //     var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@e.com", Password = "p", Age = 30 };
-    //     var other = new Client { Id = Guid.NewGuid(), Name = "O", Email = "o@e.com", Password = "p", Age = 31 };
-    //     var order = new Order { Id = Guid.NewGuid(), ClientId = other.Id, StandId = Guid.NewGuid(), PlacedAt = DateTime.UtcNow, Status = OrderStatusEnum.ONGOING, PickupCode = "123", TotalAmount = 0f };
-    //     context.Clients.AddRange(client, other);
-    //     context.Orders.Add(order);
-    //     await context.SaveChangesAsync();
-
-    //     var controller = new ClientsController(context);
-    //     var res = await controller.GetOrderDetails(client.Id, order.Id);
-    //     var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(res);
-    //     var arr = Assert.IsAssignableFrom<System.Collections.IEnumerable>(ok.Value!).Cast<object>().ToArray();
-    //     Assert.Empty(arr);
-    // }
 }

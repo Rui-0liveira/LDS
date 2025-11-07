@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 using API.Data;
 using API.Models;
 
@@ -7,8 +8,31 @@ using API.Models;
 
 namespace API.Controllers;
 
+/// <summary>
+/// Controller responsible for client-facing operations.
+/// </summary>
+/// <remarks>
+/// Exposes endpoints consumed by clients, including:
+/// - Retrieving client profiles and lists (authorized),
+/// - Registering new clients (public),
+/// - Browsing currently available events and event stands (public),
+/// - Opening and listing support tickets,
+/// - Rating stands and viewing orders.
+///
+/// Base route: /api/clients  
+/// Authorization: Endpoints require the <c>Client</c> role by default. Some endpoints are explicitly allowed anonymously
+/// (e.g., event discovery and client registration).
+///
+/// Important notes:
+/// - Responses are returned as <c>application/json</c>. DTOs are preferred over exposing EF entities directly.
+/// - Dates should be handled in UTC (use <c>DateTime.UtcNow</c> consistently).
+/// - Sensitive fields (password hashes) MUST NOT be returned in API responses.
+/// - Long-running or side-effect methods (e.g., rating aggregation) should avoid <c>async void</c> and use background jobs if needed.
+/// - Inputs and outputs are documented per-action; see each action for response codes and examples.
+/// </remarks>
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "Client")]
 public class ClientsController : ControllerBase
 {
     private readonly AppDbContext _context;
@@ -18,6 +42,14 @@ public class ClientsController : ControllerBase
         _context = context;
     }
 
+    /// <summary>
+    /// Get all clients and their respective information.
+    /// </summary>
+    /// <returns>
+    /// <c>200 OK</c> with a list of clients.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
@@ -35,8 +67,19 @@ public class ClientsController : ControllerBase
         return Ok(clients);
     }
 
-    // GET: api/clients/get_available_events
+    /// <summary>
+    /// Get all currently available events.
+    /// </summary>
+    /// <remarks>
+    /// Returns events where the current date is between the event start and end date.
+    /// </remarks>
+    /// <returns>
+    /// <c>200 OK</c> with available events.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [HttpGet("get_available_events")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetAvailableEvents()
     {
         // Consider "available" events as those where the current time is between StartAt and EndAt
@@ -65,8 +108,19 @@ public class ClientsController : ControllerBase
         return Ok(events);
     }
 
-    // GET: api/clients/get_event/{eventId}/stands
+    /// <summary>
+    /// Get all stands for a specific event.
+    /// </summary>
+    /// <param name="eventId">The ID of the event.</param>
+    /// <returns>
+    /// <c>200 OK</c> with stands for the event.  
+    /// <c>404 Not Found</c> if the event does not exist.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpGet("get_event/{eventId:guid}/stands")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetStandsForEvent(Guid eventId)
     {
         var exists = await _context.Events.AsNoTracking().AnyAsync(e => e.Id == eventId);
@@ -92,10 +146,19 @@ public class ClientsController : ControllerBase
         return Ok(stands);
     }
 
-
-
-    // POST: api/clients/register
+    /// <summary>
+    /// Register a new client.
+    /// </summary>
+    /// <param name="dto">Client registration data.</param>
+    /// <returns>
+    /// <c>201 Created</c> with client info.  
+    /// <c>400 Bad Request</c> if validation fails.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [HttpPost("register")]
+    [AllowAnonymous]
     public async Task<IActionResult> Register([FromBody] ClientCreateDto dto)
     {
         if (!ModelState.IsValid)
@@ -103,13 +166,18 @@ public class ClientsController : ControllerBase
             return BadRequest(ModelState);
         }
 
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        var bytes = System.Text.Encoding.UTF8.GetBytes(dto.Password);
+        var hashBytes = sha256.ComputeHash(bytes);
+        var hashedPassword = BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
+
         var client = new Client
         {
             Id = Guid.NewGuid(),
             Name = dto.Name,
             Email = dto.Email,
             Age = dto.Age,
-            Password = dto.Password
+            Password = hashedPassword
         };
 
         _context.Clients.Add(client);
@@ -125,6 +193,20 @@ public class ClientsController : ControllerBase
         });
     }
 
+    /// <summary>
+    /// Open a new support ticket.
+    /// </summary>
+    /// <param name="clientId">Client ID creating the ticket.</param>
+    /// <param name="dto">Ticket creation data.</param>
+    /// <returns>
+    /// <c>200 OK</c> with created ticket.  
+    /// <c>404 Not Found</c> if client does not exist.  
+    /// <c>400 Bad Request</c> if validation fails.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [HttpPost("{clientId}/open_ticket")]
     public async Task<IActionResult> OpenTicket([FromRoute] Guid clientId, [FromBody] TicketCreateDto dto)
     {
@@ -158,6 +240,17 @@ public class ClientsController : ControllerBase
         return Ok(ticket);
     }
 
+    /// <summary>
+    /// Get all tickets opened by a specific client.
+    /// </summary>
+    /// <param name="clientId">The client ID.</param>
+    /// <returns>
+    /// <c>200 OK</c> with ticket list.  
+    /// <c>404 Not Found</c> if client not found or no tickets.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpGet("{clientId}/list_all_tickets")]
     public async Task<IActionResult> GetAllClientTickets([FromRoute] Guid clientId)
     {
@@ -177,11 +270,23 @@ public class ClientsController : ControllerBase
             }).ToListAsync();
 
         if (tickets.Count == 0)
-            return NotFound ("No tickets found");
+            return NotFound("No tickets found");
 
         return Ok(tickets);
     }
 
+    /// <summary>
+    /// Get a specific ticket by its ID.
+    /// </summary>
+    /// <param name="clientId">The client ID.</param>
+    /// <param name="ticketId">The ticket ID.</param>
+    /// <returns>
+    /// <c>200 OK</c> with ticket info.  
+    /// <c>404 Not Found</c> if client or ticket not found.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpGet("{clientId}/view_ticket/{ticketId}")]
     public async Task<IActionResult> GetTicketById([FromRoute] Guid clientId, [FromRoute] Guid ticketId)
     {
@@ -209,7 +314,21 @@ public class ClientsController : ControllerBase
         return Ok(ticket);
     }
 
-
+    /// <summary>
+    /// Rate a stand after placing an order.
+    /// </summary>
+    /// <param name="clientId">Client ID rating the stand.</param>
+    /// <param name="standId">Stand ID being rated.</param>
+    /// <param name="dto">Rating info.</param>
+    /// <returns>
+    /// <c>200 OK</c> with rating.  
+    /// <c>404 Not Found</c> if client/stand/order not found.  
+    /// <c>400 Bad Request</c> if already rated or invalid body.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [HttpPost("{clientId}/rate_stand/{standId}")]
     public async Task<IActionResult> RateStand([FromRoute] Guid clientId, [FromRoute] Guid standId, [FromBody] StandRatingDto dto)
     {
@@ -257,7 +376,12 @@ public class ClientsController : ControllerBase
 
     }
 
-    public async void UpdateStandRating(Guid standId, int Score)
+    /// <summary>
+    /// Update the average rating of a stand.
+    /// </summary>
+    /// <param name="standId"></param>
+    /// <param name="Score"></param>
+    private async void UpdateStandRating(Guid standId, int Score)
     {
         var ratings = await _context.Ratings.AsNoTracking().Where(r => r.StandId == standId).ToListAsync();
         int sum = 0;
@@ -277,6 +401,17 @@ public class ClientsController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Get all ratings created by a specific client.
+    /// </summary>
+    /// <param name="clinetId">Client ID.</param>
+    /// <returns>
+    /// <c>200 OK</c> with ratings.  
+    /// <c>404 Not Found</c> if client or no ratings found.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpGet("{clinetId}/list_all_client_ratings")]
     public async Task<IActionResult> ListAllClientRatings([FromRoute] Guid clinetId)
     {
@@ -297,8 +432,19 @@ public class ClientsController : ControllerBase
             return NotFound("Ratings not found");
 
         return Ok(ratings);
-    } 
+    }
 
+    /// <summary>
+    /// Get all orders placed by a specific client.
+    /// </summary>
+    /// <param name="clinetId">Client ID.</param>
+    /// <returns>
+    /// <c>200 OK</c> with orders.  
+    /// <c>404 Not Found</c> if client or no orders.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpGet("{clinetId}/list_all_orders")]
     public async Task<IActionResult> GetAllOrdersClient([FromRoute] Guid clinetId)
     {
@@ -322,6 +468,17 @@ public class ClientsController : ControllerBase
         return Ok(orders);
     }
 
+    /// <summary>
+    /// Get all ongoing orders for a specific client.
+    /// </summary>
+    /// <param name="clientId">Client ID.</param>
+    /// <returns>
+    /// <c>200 OK</c> with ongoing orders.  
+    /// <c>404 Not Found</c> if none found or client not found.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpGet("{clientId}/get_orders_in_progress")]
     public async Task<IActionResult> GetOrdersInProgress([FromRoute] Guid clientId)
     {
@@ -341,8 +498,8 @@ public class ClientsController : ControllerBase
 
         if (orders.Count == 0)
             return NotFound("There are no orders in progress");
-        
-        
+
+
         return Ok(orders);
     }
 }

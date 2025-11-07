@@ -5,9 +5,14 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using System.Text.Json.Serialization;
 using Stripe;
+using Microsoft.OpenApi.Models;
+
+// Clear default claim type mappings to preserve original JWT claim types
+JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +31,12 @@ var jwtSettings = builder.Configuration.GetSection("Jwt").Get<JwtSettings>() ?? 
 
 builder.Services.AddSingleton(jwtSettings);
 builder.Services.AddScoped<JwtService>();
+
+// Add HttpContextAccessor for authorization handlers
+builder.Services.AddHttpContextAccessor();
+
+// Add authorization handlers
+builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, API.Authorization.AdminIdMatchHandler>();
 
 builder.Services.AddAuthentication(options =>
 {
@@ -46,6 +57,26 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
+builder.Services.AddAuthorization(options =>
+{
+    // Require all users to be authenticated by default
+    options.FallbackPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+
+    // Policy for Event endpoints - requires Event role and matching eventId
+    options.AddPolicy("EventOwner", policy =>
+        policy.Requirements.Add(new API.Authorization.AdminIdMatchRequirement("eventId")));
+
+    // Policy for Stand endpoints - requires Stand role and matching standId
+    options.AddPolicy("StandOwner", policy =>
+        policy.Requirements.Add(new API.Authorization.AdminIdMatchRequirement("standId")));
+
+    // Policy for Admin-only endpoints
+    options.AddPolicy("AdminOnly", policy =>
+        policy.RequireRole("Admin"));
+});
+
 // configure Stripe API key from configuration (optional here; controller also ensures key)
 var stripeKey = builder.Configuration.GetValue<string>("Stripe:SecretKey");
 if (!string.IsNullOrEmpty(stripeKey))
@@ -56,8 +87,8 @@ if (!string.IsNullOrEmpty(stripeKey))
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {
-        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()); 
-        o.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles; 
+        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        o.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
         o.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
     });
 
@@ -68,14 +99,62 @@ builder.Services.Configure<ApiBehaviorOptions>(o =>
     o.SuppressInferBindingSourcesForParameters = true;
 });
 
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "API - Nome do Projeto",
+        Version = "v1",
+        Description = "API de exemplo - documentação gerada com Swashbuckle",
+        Contact = new OpenApiContact { Name = "Teu Nome", Email = "tu@exemplo.com" },
+        License = new OpenApiLicense { Name = "MIT" }
+    });
+
+    var xmlFile = $"{System.Reflection.Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+    if (System.IO.File.Exists(xmlPath))
+    {
+        c.IncludeXmlComments(xmlPath);
+    }
+
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Description = "Insira o token JWT como: Bearer {token}",
+        Name = "Authorization",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
+    });
+
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement()
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+            },
+            new string[] { }
+        }
+    });
+});
+
 var app = builder.Build();
+
+app.UseSwagger();
+app.UseSwaggerUI(c =>
+{
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "API v1");
+    c.RoutePrefix = "docs";
+});
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
-app.MapGet("/", () => Results.Ok(new { status = "API up" }));
+app.MapGet("/", () => Results.Ok(new { status = "API up" })).AllowAnonymous();
 
 app.MapHub<API.Hubs.NotificationsHub>("/hubs/notifications");
 
