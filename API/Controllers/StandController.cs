@@ -354,11 +354,14 @@ public class StandsController : ControllerBase
 
         var deliveredOrdersQuery = ordersQuery.Where(o => o.Status == OrderStatusEnum.DELIVERED);
 
-        var ordersCountTask = ordersQuery.CountAsync();
+        // Note: do not run multiple EF Core queries concurrently on the same DbContext
+        // because DbContext is not thread-safe. Execute sequentially to avoid
+        // "A second operation was started on this context instance" exceptions.
+        var ordersCount = await ordersQuery.CountAsync();
 
-        var totalRevenueTask = deliveredOrdersQuery.Select(o => (double?)o.TotalAmount).SumAsync();
+        var totalRevenueNullable = await deliveredOrdersQuery.Select(o => (double?)o.TotalAmount).SumAsync();
 
-        var bestSellerTask = _context.OrderItems
+        var bestSellerResult = await _context.OrderItems
             .AsNoTracking()
             .Where(oi => oi.Order.StandId == standId && oi.Order.Status == OrderStatusEnum.DELIVERED)
             .GroupBy(oi => new { oi.ProductId, oi.Product.Name })
@@ -373,20 +376,18 @@ public class StandsController : ControllerBase
             .ThenByDescending(x => x.Revenue)
             .FirstOrDefaultAsync();
 
-        await Task.WhenAll(ordersCountTask, totalRevenueTask, bestSellerTask);
-
         var metrics = new StandMetricsDto
         {
-            OrdersCount = ordersCountTask.Result,
-            TotalRevenue = totalRevenueTask.Result ?? 0.0,
-            BestSeller = bestSellerTask.Result == null
+            OrdersCount = ordersCount,
+            TotalRevenue = totalRevenueNullable ?? 0.0,
+            BestSeller = bestSellerResult == null
                 ? null
                 : new BestSellerDto
                 {
-                    ProductId = bestSellerTask.Result.ProductId,
-                    ProductName = bestSellerTask.Result.ProductName,
-                    QuantitySold = bestSellerTask.Result.QuantitySold,
-                    Revenue = bestSellerTask.Result.Revenue
+                    ProductId = bestSellerResult.ProductId,
+                    ProductName = bestSellerResult.ProductName,
+                    QuantitySold = bestSellerResult.QuantitySold,
+                    Revenue = bestSellerResult.Revenue
                 }
         };
 

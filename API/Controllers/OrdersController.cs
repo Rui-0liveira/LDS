@@ -1,7 +1,10 @@
 using API.Data;
 using API.Models;
+using API.Hubs;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Stripe;
 
 namespace API.Controllers;
@@ -12,12 +15,18 @@ public class OrdersController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly IConfiguration _config;
+    private readonly IHubContext<NotificationsHub> _hubContext;
 
-    public OrdersController(AppDbContext db, IConfiguration config)
+    [ActivatorUtilitiesConstructor]
+    public OrdersController(AppDbContext db, IConfiguration config, IHubContext<NotificationsHub> hubContext)
     {
         _db = db;
         _config = config;
+        _hubContext = hubContext;
     }
+
+    // Backwards-compatible constructor for tests or simple construction where hub notifications are not needed
+    public OrdersController(AppDbContext db, IConfiguration config) : this(db, config, new API.Hubs.NoopHubContext<NotificationsHub>()) { }
 
     // POST /orders/{orderId}/pay
     [HttpPost("{orderId}/pay")]
@@ -215,5 +224,44 @@ public class OrdersController : ControllerBase
         return Ok(order);
     }
     private static double ToRadians(double deg) => deg * (Math.PI / 180.0);
+
+    [HttpPost("{standId}/validate_pickup")]
+    public async Task<IActionResult> ValidatePickupCode([FromRoute] Guid standId, [FromBody] StandValidatePickupDto dto)
+    {
+        var order = await _db.Orders
+            .Include(o => o.Payment)
+            .FirstOrDefaultAsync(o => o.Id == dto.OrderId && o.StandId == standId);
+
+        if (order == null)
+            return NotFound("Order not found in this stand");
+
+        if (!ModelState.IsValid)
+            return BadRequest(ModelState);
+
+        if (order.PickupCode != dto.PickupCode)
+            return BadRequest("Invalid pickup code");
+
+        if (order.Status == OrderStatusEnum.DELIVERED)
+            return BadRequest("Order already delivered");
+
+        // mark delivered and clear queue info
+        order.Status = OrderStatusEnum.DELIVERED;
+        order.QueuePosition = null;
+        order.EtaMinutes = null;
+
+        await _db.SaveChangesAsync();
+
+        await _hubContext.Clients.All.SendAsync("ReceiveNotification", new
+        {
+            orderId = order.Id,
+            newStatus = order.Status.ToString(),
+            message = $"O pedido #{order.Id} foi entregue/levantado",
+            timestamp = DateTime.UtcNow
+        });
+
+        // Console.WriteLine($"[NOTIFICAÇÃO] Pedido #{order.Id} foi entregue/levantado");
+
+        return Ok(order);
+    }
 
 }
