@@ -306,6 +306,27 @@ public class OrdersController : ControllerBase
     }
     private static double ToRadians(double deg) => deg * (Math.PI / 180.0);
 
+    /// <summary>
+    /// Validate a pickup code for an order at a given stand.
+    /// </summary>
+    /// <remarks>
+    /// Stand staff can validate that a client has picked up their order by
+    /// submitting the order's <c>orderId</c> and the <c>pickupCode</c> generated
+    /// at order creation. If the code matches and the order belongs to the
+    /// specified stand, the order status will be changed to <c>DELIVERED</c>
+    /// and a notification will be broadcast via SignalR.
+    /// </remarks>
+    /// <param name="standId">ID of the stand where the pickup is being validated.</param>
+    /// <param name="dto">Payload containing <c>orderId</c> and <c>pickupCode</c>.</param>
+    /// <returns>
+    /// <c>200 OK</c> with the updated order when validation succeeds.
+    /// <c>400 Bad Request</c> if the code is invalid, the order was already delivered, or model validation fails.
+    /// <c>404 Not Found</c> if the order is not found for the given stand.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpPost("{standId}/validate_pickup")]
     public async Task<IActionResult> ValidatePickupCode([FromRoute] Guid standId, [FromBody] StandValidatePickupDto dto)
     {

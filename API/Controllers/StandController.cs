@@ -35,7 +35,7 @@ namespace API.Controllers;
 /// </remarks>
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = "StandOwner")] 
+[Authorize(Policy = "StandOwner")]
 public class StandsController : ControllerBase
 {
     private readonly AppDbContext _context;
@@ -553,6 +553,23 @@ public class StandsController : ControllerBase
         return Ok(ratings);
     }
 
+    /// <summary>
+    /// Retrieve metrics for a specific stand.
+    /// </summary>
+    /// <remarks>
+    /// Returns aggregated information about the stand such as total number of orders,
+    /// total revenue from delivered orders, and the best selling product (by
+    /// quantity sold and revenue). The method executes queries sequentially to
+    /// avoid concurrent operations on the same <c>DbContext</c> instance.
+    /// </remarks>
+    /// <param name="standId">ID of the stand to collect metrics for.</param>
+    /// <returns>
+    /// <c>200 OK</c> with a JSON payload containing orders count, total revenue and best seller info.
+    /// <c>404 Not Found</c> if the stand does not exist.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [HttpGet("{standId}/metrics")]
     public async Task<IActionResult> GetStandMetrics([FromRoute] Guid standId)
     {
