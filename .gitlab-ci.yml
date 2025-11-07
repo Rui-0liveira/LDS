@@ -137,7 +137,7 @@ deploy:
     - chmod 600 ~/.ssh/id_rsa
     - ssh-keyscan -H 94.132.218.244 >> ~/.ssh/known_hosts
     - ssh $DEPLOY_USER@94.132.218.244 '
-        cd /caminho/do/projeto &&
+        cd /home/gui/docker/LDS-Grupo19/API &&
         git pull origin main &&
         make down &&
         make up
