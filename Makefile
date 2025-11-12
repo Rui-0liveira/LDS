@@ -3,6 +3,8 @@
 
 COMPOSE=docker compose
 SERVICE=api
+FRONT_SERVICE=frontoffice
+BACK_SERVICE=backoffice
 
 help:
 	@echo "Make targets:"
@@ -19,11 +21,11 @@ help:
 
 build:
 	@echo "Rebuilding image for '$(SERVICE)' (no cache)..."
-	$(COMPOSE) build --no-cache $(SERVICE)
+	$(COMPOSE) build --no-cache $(SERVICE) $(FRONT_SERVICE) $(BACK_SERVICE)
 
 up: build
 	@echo "Starting services (detached)..."
-	$(COMPOSE) up -d --remove-orphans
+	$(COMPOSE) up -d --remove-orphans $(SERVICE) $(FRONT_SERVICE) $(BACK_SERVICE)
 
 down:
 	@echo "Stopping and removing services..."
