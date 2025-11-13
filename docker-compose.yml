@@ -34,6 +34,17 @@ services:
       - "5000:5000"
     restart: on-failure
 
+  frontoffice:
+    build:
+      context: ./FrontOffice
+      dockerfile: Dockerfile
+    container_name: lds_frontoffice
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+    restart: on-failure
+
 volumes:
   postgres-data:
     driver: local
