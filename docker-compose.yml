@@ -1,5 +1,3 @@
-
-
 services:
   db:
     image: postgres:16-alpine
@@ -13,7 +11,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -47,11 +45,11 @@ services:
 
   backoffice:
     build:
-      context: ./backoffice
+      context: ./BackOffice
     ports:
       - "4200:4200"
     volumes:
-      - ./backoffice:/app
+      - ./BackOffice:/app
       - /app/node_modules
     command: ng serve --host 0.0.0.0
 
