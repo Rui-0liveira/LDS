@@ -45,6 +45,16 @@ services:
       - "8080:80"
     restart: on-failure
 
+  backoffice:
+    build:
+      context: ./backoffice
+    ports:
+      - "4200:4200"
+    volumes:
+      - ./backoffice:/app
+      - /app/node_modules
+    command: ng serve --host 0.0.0.0
+
 volumes:
   postgres-data:
     driver: local
