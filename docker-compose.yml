@@ -46,12 +46,17 @@ services:
   backoffice:
     build:
       context: ./BackOffice
+      dockerfile: Dockerfile
+    container_name: lds_backoffice
+    depends_on:
+      - api
     ports:
       - "4200:4200"
     volumes:
       - ./BackOffice:/app
       - /app/node_modules
     command: ng serve --host 0.0.0.0
+    restart: on-failure
 
 volumes:
   postgres-data:
