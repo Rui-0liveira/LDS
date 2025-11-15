@@ -1,0 +1,35 @@
+# .NET Core build folders
+bin/
+obj/
+
+# Common node modules locations
+/node_modules
+/wwwroot/node_modules
+
+
+# End of https://mrkandreev.name/snippets/gitignore-generator/#DotnetCore,c#
+
+# Test artifacts
+TestResults/
+*.trx
+test-results.trx
+
+# Coverage
+coverage.cobertura.xml
+coverage.*.xml
+*.coverage
+coverage.opencover.xml
+
+# Logs
+*.log
+integration_test_run.log
+unit_test_run.log
+
+# Editor / OS
+.vs/
+.vscode/
+*.user
+*.suo
+*.tmp
+
+coverage-report

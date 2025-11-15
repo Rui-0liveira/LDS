@@ -1,0 +1,63 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: lds_db
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=Your_strong_password123
+      - POSTGRES_DB=LDS
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: API/Dockerfile
+    container_name: lds_api
+    depends_on:
+      - db
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - DB_HOST=db
+      - DB_PORT=5432
+      - ConnectionStrings__Default=Host=db;Port=5432;Database=LDS;Username=postgres;Password=Your_strong_password123
+    ports:
+      - "5000:5000"
+    restart: on-failure
+
+  frontoffice:
+    build:
+      context: ./FrontOffice
+      dockerfile: Dockerfile
+    container_name: lds_frontoffice
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+    restart: on-failure
+
+  backoffice:
+    build:
+      context: ./BackOffice
+      dockerfile: Dockerfile
+    container_name: lds_backoffice
+    depends_on:
+      - api
+    ports:
+      - "4200:4200"
+    volumes:
+      - ./BackOffice:/app
+      - /app/node_modules
+    command: ng serve --host 0.0.0.0
+    restart: on-failure
+
+volumes:
+  postgres-data:
+    driver: local
