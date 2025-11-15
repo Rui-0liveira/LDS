@@ -378,6 +378,56 @@ public class StandsController : ControllerBase
     }
 
     /// <summary>
+    /// List all active (ongoing or done) orders for a stand.
+    /// </summary>
+    /// <param name="standId">ID of the stand.</param>
+    /// <returns>
+    /// <c>200 OK</c> with grouped orders. <c>404 Not Found</c> if the stand does not exist.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [HttpGet("{standId}/active_orders")]
+    public async Task<IActionResult> GetActiveOrders([FromRoute] Guid standId)
+    {
+        var standExists = await _context.Stands.AsNoTracking().AnyAsync(s => s.Id == standId);
+        if (!standExists)
+            return NotFound("Stand not found");
+
+        var orders = await _context.Orders
+            .AsNoTracking()
+            .Where(o => o.StandId == standId && (o.Status == OrderStatusEnum.ONGOING || o.Status == OrderStatusEnum.DONE))
+            .OrderBy(o => o.PlacedAt)
+            .Select(o => new
+            {
+                o.Id,
+                o.Status,
+                o.PlacedAt,
+                o.TotalAmount,
+                o.PickupCode,
+                o.QueuePosition,
+                o.EtaMinutes,
+                ClientName = o.Client != null ? o.Client.Name : null,
+                Items = o.Items.Select(i => new
+                {
+                    i.ProductId,
+                    ProductName = i.Product != null ? i.Product.Name : null,
+                    i.Quantity,
+                    i.LineTotal
+                }).ToList()
+            })
+            .ToListAsync();
+
+        var response = new
+        {
+            ongoing = orders.Where(o => o.Status == OrderStatusEnum.ONGOING).ToList(),
+            done = orders.Where(o => o.Status == OrderStatusEnum.DONE).ToList()
+        };
+
+        return Ok(response);
+    }
+
+    /// <summary>
     /// Create a new post in the stand's feed.
     /// </summary>
     /// <param name="standId">ID of the stand creating the post.</param>
