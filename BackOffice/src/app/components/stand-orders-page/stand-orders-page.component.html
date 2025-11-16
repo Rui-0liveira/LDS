@@ -4,19 +4,12 @@
             <p class="eyebrow">BackOffice</p>
             <h1>Pedidos do Stand</h1>
             <p class="subtitle">Monitoriza e conclui os pedidos ativos do teu stand.</p>
+            <p *ngIf="standName || activeStandId" class="subtitle">
+                Sessão: <strong>{{ standName || 'Stand' }}</strong>
+                <span *ngIf="activeStandId"> • ID: <code>{{ activeStandId }}</code></span>
+            </p>
         </div>
     </header>
-
-    <form class="stand-selector" (submit)="applyStandId($event)">
-        <label for="standId">Stand ID</label>
-        <div class="stand-selector__row">
-            <input id="standId" name="standId" type="text" placeholder="UUID do stand" [(ngModel)]="standIdInput" />
-            <button type="submit">Carregar</button>
-            <button type="button" class="ghost" (click)="clearStandId()" *ngIf="activeStandId">
-                Limpar
-            </button>
-        </div>
-    </form>
 
     <app-stand-orders [standId]="activeStandId"></app-stand-orders>
 </div>
