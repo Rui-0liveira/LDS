@@ -1,0 +1,8 @@
+/* Placeholder styles for admin page */
+:host {
+    display: block;
+}
+
+.app-header {
+    margin-bottom: 1rem;
+}

@@ -5,13 +5,15 @@ import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 
 import { AppComponent } from './app.component';
 import { LoginComponent } from './components/login/login.component';
+import { AdminPageComponent } from './components/admin-page/admin-page.component';
+import { EventPageComponent } from './components/event-page/event-page.component';
 import { AuthInterceptor } from './auth/auth.interceptor';
 import { StandOrdersComponent } from './components/stand-orders/stand-orders.component';
 import { StandOrdersPageComponent } from './components/stand-orders-page/stand-orders-page.component';
 import { AppRoutingModule } from './app-routing.module';
 
 @NgModule({
-  declarations: [AppComponent, StandOrdersComponent, StandOrdersPageComponent, LoginComponent],
+  declarations: [AppComponent, StandOrdersComponent, StandOrdersPageComponent, LoginComponent, AdminPageComponent, EventPageComponent],
   imports: [BrowserModule, FormsModule, HttpClientModule, AppRoutingModule],
   providers: [
     { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true }
