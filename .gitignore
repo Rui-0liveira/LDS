@@ -33,3 +33,4 @@ unit_test_run.log
 *.tmp
 
 coverage-report
+BackOffice/package-lock.json

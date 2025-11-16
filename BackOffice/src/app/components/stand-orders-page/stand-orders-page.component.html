@@ -1,0 +1,15 @@
+<div class="app-shell">
+    <header class="app-header">
+        <div>
+            <p class="eyebrow">BackOffice</p>
+            <h1>Pedidos do Stand</h1>
+            <p class="subtitle">Monitoriza e conclui os pedidos ativos do teu stand.</p>
+            <p *ngIf="standName || activeStandId" class="subtitle">
+                Sessão: <strong>{{ standName || 'Stand' }}</strong>
+                <span *ngIf="activeStandId"> • ID: <code>{{ activeStandId }}</code></span>
+            </p>
+        </div>
+    </header>
+
+    <app-stand-orders [standId]="activeStandId"></app-stand-orders>
+</div>

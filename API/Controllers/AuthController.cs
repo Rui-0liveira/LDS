@@ -34,7 +34,7 @@ namespace API.Controllers;
 /// Refer to each action for detailed return codes and usage examples.
 /// </remarks>
 [ApiController]
-[Route("auth")]
+[Route("/api/auth")]
 [AllowAnonymous]
 public class AuthController : ControllerBase
 {
@@ -58,9 +58,11 @@ public class AuthController : ControllerBase
     [Produces("application/json")]
     [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [AllowAnonymous]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
+  
         if (dto == null || string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Password))
             return Unauthorized();
 
@@ -154,6 +156,7 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [HttpPost("refresh")]
+    [AllowAnonymous]
     public async Task<IActionResult> Refresh([FromBody] AuthResponseDto dto)
     {
         if (dto == null || string.IsNullOrWhiteSpace(dto.Refresh))
@@ -204,6 +207,7 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [HttpPost("logout")]
+    [AllowAnonymous]
     public async Task<IActionResult> Logout([FromBody] AuthResponseDto dto)
     {
         if (dto == null || string.IsNullOrWhiteSpace(dto.Refresh))
@@ -217,5 +221,80 @@ public class AuthController : ControllerBase
         await _ctx.SaveChangesAsync();
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// Returns current authenticated user details based on the access token.
+    /// </summary>
+    /// <returns>Current user detail projection including type-specific fields.</returns>
+    [Authorize]
+    [HttpGet("me")]
+    [Produces("application/json")]
+    [ProducesResponseType(typeof(CurrentUserDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public IActionResult Me()
+    {
+        
+        var userIdClaim = User.Claims.FirstOrDefault(c => c.Type == System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub);
+        if (userIdClaim == null) return Unauthorized();
+        if (!Guid.TryParse(userIdClaim.Value, out var userId)) return Unauthorized();
+
+        // role claims contain the user type we issued on login
+        var userType = User.Claims.Where(c => c.Type == "role").Select(c => c.Value)
+            .FirstOrDefault(r => r == "Admin" || r == "Stand" || r == "Event" || r == "Client");
+        if (string.IsNullOrWhiteSpace(userType)) return Unauthorized();
+
+        string email = string.Empty;
+        string name = string.Empty;
+
+        // type-specific projections
+        string? role = null;
+        string? venueName = null; DateTime? startAt = null; DateTime? endAt = null;
+        string? standStatus = null; float? grade = null; string? standType = null; float? averageDeliveryTime = null; Guid? eventId = null;
+
+        // Using EF Core includes where needed
+        switch (userType)
+        {
+            case "Admin":
+                var admin = _ctx.Admins.FirstOrDefault(a => a.Id == userId);
+                if (admin == null) return Unauthorized();
+                email = admin.Email; name = admin.Name; role = admin.Role.ToString();
+                break;
+            case "Stand":
+                var stand = _ctx.Stands.FirstOrDefault(s => s.Id == userId);
+                if (stand == null) return Unauthorized();
+                email = stand.Email; name = stand.Name;
+                standStatus = stand.Status.ToString(); grade = stand.Grade; standType = stand.Type.ToString(); averageDeliveryTime = stand.AverageDeliveryTime; eventId = stand.EventId;
+                break;
+            case "Event":
+                var ev = _ctx.Events.FirstOrDefault(e => e.Id == userId);
+                if (ev == null) return Unauthorized();
+                email = ev.Email; name = ev.Name;
+                venueName = ev.VenueName; startAt = ev.StartAt; endAt = ev.EndAt;
+                break;
+            case "Client":
+                var client = _ctx.Clients.FirstOrDefault(c => c.Id == userId);
+                if (client == null) return Unauthorized();
+                email = client.Email; name = client.Name;
+                break;
+        }
+
+        return Ok(new CurrentUserDto
+        {
+            Id = userId,
+            Email = email,
+            Name = name,
+            UserType = userType,
+            Role = role,
+            VenueName = venueName,
+            StartAt = startAt,
+            EndAt = endAt,
+            StandStatus = standStatus,
+            Grade = grade,
+            StandType = standType,
+            AverageDeliveryTime = averageDeliveryTime,
+            EventId = eventId
+        });
     }
 }

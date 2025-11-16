@@ -36,7 +36,7 @@ namespace API.IntegrationTests
         {
             // Arrange - Login as admin
             var loginDto = new { email = "admin@test.local", password = "P@ssw0rd!" };
-            var loginResponse = await _client.PostAsJsonAsync("/auth/login", loginDto);
+            var loginResponse = await _client.PostAsJsonAsync("/api/auth/login", loginDto);
             loginResponse.EnsureSuccessStatusCode();
 
             var authResponse = await loginResponse.Content.ReadFromJsonAsync<AuthResponseDto>();

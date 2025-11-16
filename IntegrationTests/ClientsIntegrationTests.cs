@@ -173,7 +173,7 @@ namespace API.IntegrationTests
         private async Task<string> AuthenticateClientAsync()
         {
             var loginDto = new { email = "client@test.local", password = "P@ssw0rd!" };
-            var loginResponse = await _client.PostAsJsonAsync("/auth/login", loginDto);
+            var loginResponse = await _client.PostAsJsonAsync("/api/auth/login", loginDto);
             loginResponse.EnsureSuccessStatusCode();
 
             var tokens = await loginResponse.Content.ReadFromJsonAsync<AuthTokens>();
