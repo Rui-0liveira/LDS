@@ -227,7 +227,6 @@ public class AuthController : ControllerBase
     /// Returns current authenticated user details based on the access token.
     /// </summary>
     /// <returns>Current user detail projection including type-specific fields.</returns>
-    //[AllowAnonymous]
     [Authorize]
     [HttpGet("me")]
     [Produces("application/json")]
