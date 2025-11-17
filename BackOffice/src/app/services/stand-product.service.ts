@@ -19,4 +19,8 @@ export class StandProductService{
     toggleProductStatus(standId: string, productId: string): Observable<StandProductDto>{
         return this.http.put<StandProductDto>(`${this.baseUrl}/${standId}/change_product_status/${productId}`, null);
     }
+
+    createProduct(standId: string, dto: { name: string; description: string; price: number; productType: string; }): Observable<StandProductDto>{
+        return this.http.post<StandProductDto>(`${this.baseUrl}/${standId}/create_product`, dto);
+    }
 }

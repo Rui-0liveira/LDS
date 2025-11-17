@@ -8,6 +8,9 @@
   </header>
 
   <div class="product-list-container">
+    <div class="actions-bar">
+      <button (click)="openAddProduct()">Adicionar produto</button>
+    </div>
     
     <div *ngFor="let product of products" class="product-item">
       
@@ -28,4 +31,6 @@
       <p>Ainda não foram adicionados produtos a este stand.</p>
     </div>
   </div>
+
+  <app-stand-add-product-modal *ngIf="modalVisible" [standId]="activeStandId" (created)="onProductCreated()" (closed)="onModalClosed()"></app-stand-add-product-modal>
 </div>

@@ -14,6 +14,7 @@ export class StandMenuPageComponent implements OnInit, OnDestroy{
 
   activeStandId: string | null = null;
   products: StandProductDto[] = []; 
+  modalVisible = false;
   
   private authSub?: Subscription;
 
@@ -52,5 +53,18 @@ export class StandMenuPageComponent implements OnInit, OnDestroy{
     this.productService.toggleProductStatus(this.activeStandId, product.id).subscribe(updatedProduct => {
         product.isActive = updatedProduct.isActive;
     });
+  }
+
+  openAddProduct(): void{
+    this.modalVisible = true;
+  }
+
+  onProductCreated(): void{
+    this.modalVisible = false;
+    this.loadMenu();
+  }
+
+  onModalClosed(): void{
+    this.modalVisible = false;
   }
 }
