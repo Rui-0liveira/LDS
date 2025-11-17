@@ -10,10 +10,11 @@ import { EventPageComponent } from './components/event-page/event-page.component
 import { AuthInterceptor } from './auth/auth.interceptor';
 import { StandOrdersComponent } from './components/stand-orders/stand-orders.component';
 import { StandOrdersPageComponent } from './components/stand-orders-page/stand-orders-page.component';
+import { StandMenuPageComponent } from './components/stand-menu-page/stand-menu-page.component';
 import { AppRoutingModule } from './app-routing.module';
 
 @NgModule({
-  declarations: [AppComponent, StandOrdersComponent, StandOrdersPageComponent, LoginComponent, AdminPageComponent, EventPageComponent],
+  declarations: [AppComponent, StandOrdersComponent, StandOrdersPageComponent, LoginComponent, AdminPageComponent, EventPageComponent, StandMenuPageComponent],
   imports: [BrowserModule, FormsModule, HttpClientModule, AppRoutingModule],
   providers: [
     { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true }

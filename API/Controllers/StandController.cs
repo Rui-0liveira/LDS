@@ -188,6 +188,43 @@ public class StandsController : ControllerBase
     }
 
     /// <summary>
+    /// Change the active status of a product (activate/deactivate).
+    /// </summary>
+    /// <param name="standId">ID of the stand that owns the product.</param>
+    /// <param name="productId">ID of the product to update.</param>
+    /// <returns>
+    /// <c>200 OK</c> with updated product info.  
+    /// <c>404 Not Found</c> if the stand or product does not exist.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [HttpPut("{standId}/change_product_status/{productId}")]
+    public async Task<IActionResult> ChangeProductStatus([FromRoute] Guid standId, [FromRoute] Guid productId)
+    {
+        var stand = await _context.Stands.FirstOrDefaultAsync(s => s.Id == standId);
+        if (stand == null)
+            return NotFound("Stand not found");
+
+        var product = await _context.Products.FirstOrDefaultAsync(p => p.Id == productId && p.StandId == standId);
+        if (product == null)
+            return NotFound("Product not found in this stand");
+
+        product.IsActive = !product.IsActive;
+        await _context.SaveChangesAsync();
+
+        var result = new
+        {
+            product.Id,
+            product.Name,
+            product.Price,
+            product.IsActive,
+        };
+
+        return Ok(result);
+    }
+
+    /// <summary>
     /// View the menu (products) of a stand.
     /// </summary>
     /// <param name="standId">ID of the stand whose menu will be returned.</param>
@@ -214,6 +251,7 @@ public class StandsController : ControllerBase
                 p.Id,
                 p.Name,
                 p.Price,
+                p.IsActive
             })
             .ToListAsync();
 
