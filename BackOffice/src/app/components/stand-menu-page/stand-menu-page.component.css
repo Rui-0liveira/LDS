@@ -1,0 +1,129 @@
+/* Em: src/app/components/stand-menu-page/stand-menu-page.component.css */
+
+/* 1. Reutilizamos os estilos do "app-shell" e "app-header" 
+   que me mostraste no StandOrdersPageComponent.
+   (Assumindo que estão num ficheiro global styles.css ou
+   podemos copiá-los se for preciso) 
+*/
+.app-shell {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.app-header {
+  background: linear-gradient(135deg, #1d4ed8, #0f172a);
+  color: #fff;
+  padding: 32px;
+  border-radius: 20px;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+}
+
+.app-header h1 {
+  margin: 6px 0;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.eyebrow {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  margin: 0;
+}
+
+/* 2. Estilos específicos para a nossa lista de produtos */
+
+.product-list-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px; /* Espaço entre cada item da lista */
+}
+
+.product-item {
+  /* O fundo escuro como no Figma */
+  background-color: #333; /* Ajusta esta cor se for diferente */
+  color: #fff;
+  padding: 20px 24px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+
+  /* Isto alinha o nome à esquerda e o toggle à direita */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.product-name {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.no-products {
+  text-align: center;
+  padding: 40px;
+  color: #555;
+}
+
+
+/* 3. A MÁGICA DO "TOGGLE SWITCH" 
+   Isto transforma o <input type="checkbox"> feio
+   no interruptor bonito do Figma.
+*/
+
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 60px;  /* Largura do toggle */
+  height: 34px; /* Altura do toggle */
+}
+
+/* Esconde o checkbox original */
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+/* O fundo do toggle (a parte cinzenta/verde) */
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #555; /* Cor de "inativo" (cinzento escuro) */
+  transition: .4s;
+  border-radius: 34px;
+}
+
+/* A bola branca que desliza */
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 26px;
+  width: 26px;
+  left: 4px;
+  bottom: 4px;
+  background-color: white;
+  transition: .4s;
+  border-radius: 50%;
+}
+
+/* QUANDO O CHECKBOX ESTÁ "checked" (ativo) */
+input:checked + .slider {
+  background-color: #28a745; /* Cor "Ativo" (verde) */
+}
+
+/* Faz a bola deslizar para a direita */
+input:checked + .slider:before {
+  transform: translateX(26px);
+}

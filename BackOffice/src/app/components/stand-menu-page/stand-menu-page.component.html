@@ -1,0 +1,31 @@
+<div class="app-shell">
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">BackOffice</p>
+      <h1>Menu do Stand</h1>
+      <p class="subtitle">Gere os produtos e a sua disponibilidade.</p>
+    </div>
+  </header>
+
+  <div class="product-list-container">
+    
+    <div *ngFor="let product of products" class="product-item">
+      
+      <span class="product-name">{{ product.name }}</span>
+
+      <label class="toggle-switch">
+        <input 
+          type="checkbox" 
+          [checked]="product.isActive"
+          (change)="onToggleProduct(product)"
+        >
+        <span class="slider"></span>
+      </label>
+
+    </div>
+
+    <div *ngIf="products.length === 0" class="no-products">
+      <p>Ainda não foram adicionados produtos a este stand.</p>
+    </div>
+  </div>
+</div>

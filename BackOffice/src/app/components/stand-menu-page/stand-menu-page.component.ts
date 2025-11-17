@@ -1,0 +1,56 @@
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription, filter } from 'rxjs';
+import { AuthService } from '../../services/auth.service';
+import { CurrentUser } from '../../models/user.model';
+import { StandProductDto } from '../../models/stand-product.model'; 
+import { StandProductService } from '../../services/stand-product.service'; 
+
+@Component({
+  selector: 'app-stand-menu-page',
+  templateUrl: './stand-menu-page.component.html',
+  styleUrls: ['./stand-menu-page.component.css']
+})
+export class StandMenuPageComponent implements OnInit, OnDestroy{
+
+  activeStandId: string | null = null;
+  products: StandProductDto[] = []; 
+  
+  private authSub?: Subscription;
+
+  constructor(
+    private readonly auth: AuthService,
+    private readonly productService: StandProductService) { }
+
+  ngOnInit(): void {
+    this.auth.loadCurrentUserIfTokenPresent();
+    
+    this.authSub = this.auth.currentUser$
+      .pipe(filter((u): u is CurrentUser => u !== null && u.userType === 'Stand'))
+      .subscribe((user) => {
+        this.activeStandId = user.id;
+        
+        this.loadMenu();
+      });
+  }
+
+  ngOnDestroy(): void {
+    this.authSub?.unsubscribe();
+  }
+
+  loadMenu(): void {
+    if(!this.activeStandId) return;
+
+    this.productService.getStandMenu(this.activeStandId).subscribe(data => {
+        this.products = data;
+        console.log('Produtos carregados: ', this.products);
+    });
+  }
+
+  onToggleProduct(product: StandProductDto): void{
+    if(!this.activeStandId) return;
+
+    this.productService.toggleProductStatus(this.activeStandId, product.id).subscribe(updatedProduct => {
+        product.isActive = updatedProduct.isActive;
+    });
+  }
+}
