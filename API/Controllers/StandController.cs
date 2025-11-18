@@ -57,6 +57,10 @@ public class StandsController : ControllerBase
     /// </summary>
     /// <remarks>
     /// Returns a list of all stands with event and location info.
+    /// 
+    /// TODO: Add eventId query parameter to filter stands by event on the backend.
+    /// Currently, clients must filter by eventName after receiving all stands.
+    /// Example: GET /api/stands?eventId={guid}
     /// </remarks>
     /// <returns>
     /// <c>200 OK</c> with a list of stands.
