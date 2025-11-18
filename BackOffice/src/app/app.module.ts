@@ -12,10 +12,11 @@ import { StandOrdersComponent } from './components/stand-orders/stand-orders.com
 import { StandOrdersPageComponent } from './components/stand-orders-page/stand-orders-page.component';
 import { StandMenuPageComponent } from './components/stand-menu-page/stand-menu-page.component';
 import { StandAddProductModalComponent } from './components/stand-add-product-modal/stand-add-product-modal.component';
+import { StandProfileEditComponent } from './components/stand-profile-edit/stand-profile-edit.component';
 import { AppRoutingModule } from './app-routing.module';
 
 @NgModule({
-  declarations: [AppComponent, StandOrdersComponent, StandOrdersPageComponent, LoginComponent, AdminPageComponent, EventPageComponent, StandMenuPageComponent, StandAddProductModalComponent],
+  declarations: [AppComponent, StandOrdersComponent, StandOrdersPageComponent, LoginComponent, AdminPageComponent, EventPageComponent, StandMenuPageComponent, StandAddProductModalComponent, StandProfileEditComponent],
   imports: [BrowserModule, FormsModule, HttpClientModule, AppRoutingModule],
   providers: [
     { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true }
