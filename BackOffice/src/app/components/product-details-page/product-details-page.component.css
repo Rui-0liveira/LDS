@@ -1,0 +1,83 @@
+/* EM: src/app/components/stand-details-page/stand-details-page.component.css */
+
+.app-shell {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 40px 24px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.app-header {
+    background: linear-gradient(135deg, #1d4ed8, #0f172a);
+    color: #fff;
+    padding: 32px;
+    border-radius: 20px;
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+    position: relative;
+}
+
+.back-button {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    margin-bottom: 15px;
+    transition: background-color 0.2s;
+}
+.back-button:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.content-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: 0 8px 32px rgba(15, 23, 42, 0.08);
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid #eee;
+    align-items: center;
+}
+
+.detail-row:last-child {
+    border-bottom: none;
+}
+
+.detail-label {
+    font-weight: 600;
+    color: #333;
+}
+
+.detail-value {
+    color: #555;
+    font-size: 1rem;
+    max-width: 60%;
+    text-align: right;
+}
+
+.description-area .detail-value {
+    max-width: 100%;
+    text-align: left;
+    margin-top: 8px;
+    color: #666;
+}
+
+.detail-value.active {
+    font-weight: bold;
+    color: #28a745;
+}
+
+.loading-message, .error-message {
+    text-align: center;
+    padding: 20px;
+    color: #888;
+}

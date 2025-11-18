@@ -13,9 +13,11 @@
     </div>
     
     <div *ngFor="let product of products" class="product-item">
-      
-      <span class="product-name">{{ product.name }}</span>
 
+      <div class="product-info" (click)="openDetailsPage(product.id)" style="cursor: pointer;">
+        <span class="product-name">{{ product.name }}</span>
+        </div>
+    
       <label class="toggle-switch">
         <input 
           type="checkbox" 
@@ -25,12 +27,16 @@
         <span class="slider"></span>
       </label>
 
-    </div>
-
-    <div *ngIf="products.length === 0" class="no-products">
+    </div> <div *ngIf="products.length === 0" class="no-products">
       <p>Ainda não foram adicionados produtos a este stand.</p>
     </div>
-  </div>
+    
+  </div> <app-stand-add-product-modal 
+    *ngIf="modalVisible" 
+    [standId]="activeStandId" 
+    (created)="onProductCreated()" 
+    (closed)="onModalClosed()">
+  </app-stand-add-product-modal>
 
-  <app-stand-add-product-modal *ngIf="modalVisible" [standId]="activeStandId" (created)="onProductCreated()" (closed)="onModalClosed()"></app-stand-add-product-modal>
 </div>
+

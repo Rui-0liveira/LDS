@@ -4,3 +4,19 @@ export interface StandProductDto {
   price: number;
   isActive: boolean;
 }
+
+export interface ProductDetailsDto {
+    id: string;
+    name: string;
+    description: string;
+    price: number;
+    productType: string;
+    isActive: boolean;
+}
+
+export interface ProductUpdateDto {
+    name: string;
+    description: string;
+    price: number;
+    productType: string;
+}

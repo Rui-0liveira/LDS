@@ -297,6 +297,54 @@ public class StandsController : ControllerBase
     }
 
     /// <summary>
+    /// Update product information.
+    /// </summary>
+    /// <param name="standId">ID of the stand that owns the product.</param>
+    /// <param name="productId">ID of the product to update.</param>
+    /// <param name="dto">Object containing the updated product data.</param>
+    /// <returns>
+    /// <c>200 OK</c> if the product was updated successfully.
+    /// <c>404 Not Found</c> if the stand or product does not exist.
+    /// <c>400 Bad Request</c> if the provided data is invalid.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [HttpPut("{standId}/update_product_info/{productId}")]
+    public async Task<IActionResult> UpdateProductInfo([FromRoute] Guid standId, [FromRoute] Guid productId, [FromBody] ProductUpdateDto dto)
+    {
+        var stand = await _context.Stands.FirstOrDefaultAsync(s => s.Id == standId);
+        if (stand == null)
+            return NotFound("Stand not found");
+
+        var product = await _context.Products.FirstOrDefaultAsync(p => p.Id == productId && p.StandId == standId);
+        if (product == null)
+            return NotFound("Product not found");
+
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        if (!string.IsNullOrWhiteSpace(dto.Name))
+            product.Name = dto.Name;
+
+        if (!string.IsNullOrWhiteSpace(dto.Description))
+            product.Description = dto.Description;
+
+        if (dto.Price > 0)
+            product.Price = dto.Price;
+
+        if (dto.ProductType != ProductTypeEnum.OTHER)
+            product.ProductType = dto.ProductType;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(product);
+    }
+
+    /// <summary>
     /// Updates the status of a stand (open or closed).
     /// </summary>
     /// <remarks>
