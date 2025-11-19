@@ -11,6 +11,18 @@
     <div class="profile-card">
       <h2>Editar Perfil</h2>
 
+      <div class="status-section">
+        <div class="status-info">
+          <span class="status-label">Status do Stand:</span>
+          <span class="status-badge" [class.open]="standStatus === 'OPEN'" [class.closed]="standStatus === 'CLOSED'">
+            {{ standStatus === 'OPEN' ? 'Aberto' : 'Fechado' }}
+          </span>
+        </div>
+        <button type="button" class="btn btn-toggle" [disabled]="togglingStatus" (click)="toggleStatus()">
+          {{ standStatus === 'OPEN' ? 'Fechar Stand' : 'Abrir Stand' }}
+        </button>
+      </div>
+
       <form (ngSubmit)="submit()">
         <div class="form-row">
           <label class="form-label">Nome</label>

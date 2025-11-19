@@ -10,6 +10,10 @@ interface StandEditDto {
   type?: string;
 }
 
+interface StandUpdateStatusDto {
+  status: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -19,5 +23,9 @@ export class StandProfileService {
 
   updateProfile(standId: string, dto: StandEditDto): Observable<any> {
     return this.http.post<any>(`${this.baseUrl}/${standId}/edit_info`, dto);
+  }
+
+  toggleStandStatus(standId: string, status: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/${standId}/open_close`, { status });
   }
 }

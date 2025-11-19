@@ -18,13 +18,16 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
   email = '';
   password = '';
   standType = 'FOOD_TRUCK';
+  standStatus = 'OPEN';
   
   submitting = false;
+  togglingStatus = false;
   errorMessage: string | null = null;
   successMessage: string | null = null;
   fieldErrors: Record<string, string[]> | null = null;
 
   standTypes = ['FOOD_TRUCK', 'DRINKING_STAND', 'OTHER'];
+  standStatuses = ['OPEN', 'CLOSED'];
 
   private authSub?: Subscription;
 
@@ -37,6 +40,7 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
         this.standId = user.id;
         this.name = user.name || '';
         this.email = user.email || '';
+        this.standStatus = (user as any)?.status || 'OPEN';
       });
   }
 
@@ -93,6 +97,27 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
         } else {
           this.errorMessage = `Erro ao atualizar dados (status=${err?.status ?? '??'})`;
         }
+      }
+    });
+  }
+
+  toggleStatus(): void {
+    if (!this.standId) return;
+    
+    const newStatus = this.standStatus === 'OPEN' ? 'CLOSED' : 'OPEN';
+    
+    this.togglingStatus = true;
+    this.profileService.toggleStandStatus(this.standId, newStatus).subscribe({
+      next: () => {
+        this.togglingStatus = false;
+        this.standStatus = newStatus;
+        this.successMessage = `Stand ${newStatus === 'OPEN' ? 'aberto' : 'fechado'} com sucesso!`;
+        setTimeout(() => this.successMessage = null, 3000);
+      },
+      error: (err) => {
+        this.togglingStatus = false;
+        console.error('Erro ao mudar status do stand:', err);
+        this.errorMessage = err?.error?.message || `Erro ao ${newStatus === 'OPEN' ? 'abrir' : 'fechar'} o stand.`;
       }
     });
   }
