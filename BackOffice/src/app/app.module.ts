@@ -10,13 +10,33 @@ import { EventPageComponent } from './components/event-page/event-page.component
 import { AuthInterceptor } from './auth/auth.interceptor';
 import { StandOrdersComponent } from './components/stand-orders/stand-orders.component';
 import { StandOrdersPageComponent } from './components/stand-orders-page/stand-orders-page.component';
+import { StandMenuPageComponent } from './components/stand-menu-page/stand-menu-page.component';
+import { StandAddProductModalComponent } from './components/stand-add-product-modal/stand-add-product-modal.component';
+import { ProductDetailsPageComponent } from './components/product-details-page/product-details-page.component';
+import { StandProfileEditComponent } from './components/stand-profile-edit/stand-profile-edit.component';
+ 
+
 import { AppRoutingModule } from './app-routing.module';
 
 @NgModule({
-  declarations: [AppComponent, StandOrdersComponent, StandOrdersPageComponent, LoginComponent, AdminPageComponent, EventPageComponent],
+  declarations: [AppComponent, 
+    StandOrdersComponent, 
+    StandOrdersPageComponent, 
+    LoginComponent, 
+    AdminPageComponent, 
+    EventPageComponent, 
+    StandMenuPageComponent, 
+    StandAddProductModalComponent, 
+    StandProfileEditComponent,
+    ProductDetailsPageComponent
+  ],
   imports: [BrowserModule, FormsModule, HttpClientModule, AppRoutingModule],
   providers: [
-    { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true }
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: AuthInterceptor,
+      multi: true
+    }
   ],
   bootstrap: [AppComponent]
 })
