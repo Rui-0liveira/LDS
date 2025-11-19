@@ -1,3 +1,5 @@
+import 'dart:math';
+
 class Event {
   final String id;
   final String name;
@@ -56,15 +58,15 @@ class Event {
     final dLat = _toRadians(lat2 - lat1);
     final dLon = _toRadians(lon2 - lon1);
     
-    final a = (dLat / 2).sin() * (dLat / 2).sin() +
-        _toRadians(lat1).cos() * _toRadians(lat2).cos() *
-        (dLon / 2).sin() * (dLon / 2).sin();
+    final a = sin(dLat / 2) * sin(dLat / 2) +
+        cos(_toRadians(lat1)) * cos(_toRadians(lat2)) *
+        sin(dLon / 2) * sin(dLon / 2);
     
-    final c = 2 * (a.sqrt()).atan2((1 - a).sqrt());
+    final c = 2 * atan2(sqrt(a), sqrt(1 - a));
     return earthRadius * c;
   }
 
   static double _toRadians(double degrees) {
-    return degrees * (3.141592653589793 / 180);
+    return degrees * (pi / 180);
   }
 }

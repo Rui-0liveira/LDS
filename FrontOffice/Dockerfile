@@ -1,5 +1,5 @@
 # Multi-stage Dockerfile to build Flutter web app and serve with nginx
-FROM cirrusci/flutter:stable AS build
+FROM ghcr.io/cirruslabs/flutter:stable AS build
 
 WORKDIR /app
 
