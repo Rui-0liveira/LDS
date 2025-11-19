@@ -13,6 +13,9 @@ import { StandOrdersPageComponent } from './components/stand-orders-page/stand-o
 import { StandMenuPageComponent } from './components/stand-menu-page/stand-menu-page.component';
 import { StandAddProductModalComponent } from './components/stand-add-product-modal/stand-add-product-modal.component';
 import { ProductDetailsPageComponent } from './components/product-details-page/product-details-page.component';
+import { StandProfileEditComponent } from './components/stand-profile-edit/stand-profile-edit.component';
+ 
+
 import { AppRoutingModule } from './app-routing.module';
 
 @NgModule({
@@ -24,6 +27,7 @@ import { AppRoutingModule } from './app-routing.module';
     EventPageComponent, 
     StandMenuPageComponent, 
     StandAddProductModalComponent, 
+    StandProfileEditComponent,
     ProductDetailsPageComponent
   ],
   imports: [BrowserModule, FormsModule, HttpClientModule, AppRoutingModule],
