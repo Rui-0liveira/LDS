@@ -93,7 +93,7 @@ class _StandsPageState extends State<StandsPage> {
     if (mounted) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (context) => const EventSelectionPage(),
+          builder: (context) => const EventSelectionPage(allowBackNavigation: true),
         ),
       );
     }
@@ -106,6 +106,11 @@ class _StandsPageState extends State<StandsPage> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: _changeEvent,
+          tooltip: 'Voltar para eventos',
+        ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -8,7 +8,12 @@ import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/pages/stands_page.dart';
 
 class EventSelectionPage extends StatefulWidget {
-  const EventSelectionPage({super.key});
+  final bool allowBackNavigation;
+
+  const EventSelectionPage({
+    super.key,
+    this.allowBackNavigation = false,
+  });
 
   @override
   State<EventSelectionPage> createState() => _EventSelectionPageState();
@@ -173,9 +178,23 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
 
   @override
   Widget build(BuildContext context) {
+    final eventContext = context.watch<EventContext>();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Escolher Evento'),
+        leading: widget.allowBackNavigation && eventContext.hasSelectedEvent
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () {
+                  Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(
+                      builder: (context) => const StandsPage(),
+                    ),
+                  );
+                },
+              )
+            : null,
         actions: [
           IconButton(
             icon: Icon(_sortByDistance ? Icons.my_location : Icons.location_searching),
