@@ -4,6 +4,7 @@ import { AuthService } from '../../services/auth.service';
 import { CurrentUser } from '../../models/user.model';
 import { StandProductDto } from '../../models/stand-product.model'; 
 import { StandProductService } from '../../services/stand-product.service'; 
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-stand-menu-page',
@@ -20,7 +21,9 @@ export class StandMenuPageComponent implements OnInit, OnDestroy{
 
   constructor(
     private readonly auth: AuthService,
-    private readonly productService: StandProductService) { }
+    private readonly productService: StandProductService,
+    private router: Router
+  ) { }
 
   ngOnInit(): void {
     this.auth.loadCurrentUserIfTokenPresent();
@@ -66,5 +69,9 @@ export class StandMenuPageComponent implements OnInit, OnDestroy{
 
   onModalClosed(): void{
     this.modalVisible = false;
+  }
+
+  openDetailsPage(productId: string): void {
+    this.router.navigate(['stand-menu', productId]);
   }
 }

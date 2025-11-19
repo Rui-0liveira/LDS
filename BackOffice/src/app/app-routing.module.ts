@@ -6,6 +6,7 @@ import { AdminPageComponent } from './components/admin-page/admin-page.component
 import { EventPageComponent } from './components/event-page/event-page.component';
 import { AuthGuard, RoleGuard } from './guards/auth.guard';
 import { StandMenuPageComponent } from './components/stand-menu-page/stand-menu-page.component';
+import { ProductDetailsPageComponent } from './components/product-details-page/product-details-page.component';
 
 const routes: Routes = [
     {
@@ -41,6 +42,13 @@ const routes: Routes = [
     {
         path: 'stand-menu',
         component: StandMenuPageComponent,
+        canActivate: [RoleGuard],
+        data: { roles: ['Stand'] }
+    },
+
+    {
+        path: 'stand-menu/:id',
+        component: ProductDetailsPageComponent,
         canActivate: [RoleGuard],
         data: { roles: ['Stand'] }
     },
