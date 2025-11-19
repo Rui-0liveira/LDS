@@ -50,7 +50,7 @@ const routes: Routes = [
     {
         path: 'stand-profile',
         component: StandProfileEditComponent,
-        anActivate: [RoleGuard],
+        canActivate: [RoleGuard],
         data: { roles: ['Stand'] }
 
     },
