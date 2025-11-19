@@ -15,7 +15,10 @@ export class StandMenuPageComponent implements OnInit, OnDestroy{
 
   activeStandId: string | null = null;
   products: StandProductDto[] = []; 
+  filteredProducts: StandProductDto[] = [];
   modalVisible = false;
+  selectedProductType: string | null = null;
+  productTypes = ['FOOD', 'DRINK', 'ALCOHOL', 'OTHER'];
   
   private authSub?: Subscription;
 
@@ -46,8 +49,22 @@ export class StandMenuPageComponent implements OnInit, OnDestroy{
 
     this.productService.getStandMenu(this.activeStandId).subscribe(data => {
         this.products = data;
+        this.applyFilter();
         console.log('Produtos carregados: ', this.products);
     });
+  }
+
+  applyFilter(): void {
+    if (!this.selectedProductType) {
+      this.filteredProducts = this.products;
+    } else {
+      this.filteredProducts = this.products.filter(p => p.productType === this.selectedProductType);
+    }
+  }
+
+  selectProductType(type: string | null): void {
+    this.selectedProductType = type;
+    this.applyFilter();
   }
 
   onToggleProduct(product: StandProductDto): void{
@@ -64,6 +81,7 @@ export class StandMenuPageComponent implements OnInit, OnDestroy{
 
   onProductCreated(): void{
     this.modalVisible = false;
+    this.selectedProductType = null;
     this.loadMenu();
   }
 

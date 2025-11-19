@@ -251,7 +251,8 @@ public class StandsController : ControllerBase
                 p.Id,
                 p.Name,
                 p.Price,
-                p.IsActive
+                p.IsActive,
+                p.ProductType
             })
             .ToListAsync();
 

@@ -1,33 +1,10 @@
 <ng-container *ngIf="standId; else noStandSelected">
     <section class="orders-panel">
-        <header class="orders-panel__header">
-            <div>
-                <p class="eyebrow">Stand ID</p>
-                <h2>{{ standId }}</h2>
-                <p *ngIf="lastUpdatedAt" class="timestamp">
-                    Última atualização: {{ lastUpdatedAt | date: 'short' }}
-                </p>
-            </div>
-            <div class="header-actions">
-                <button type="button" (click)="loadOrders()" [disabled]="loading">
-                    {{ loading ? 'A atualizar…' : 'Atualizar' }}
-                </button>
-            </div>
-        </header>
-
-        <section *ngIf="errorMessage" class="status-message error">
-            {{ errorMessage }}
-        </section>
-        <section *ngIf="loading" class="status-message info">
-            A carregar pedidos ativos…
-        </section>
-
         <div class="orders-columns">
             <article class="orders-column">
                 <header>
                     <div>
-                        <p class="eyebrow">Fila</p>
-                        <h3>On-going</h3>
+                        <h3>Em Preparação</h3>
                     </div>
                     <span class="badge">{{ ongoingOrders.length }}</span>
                 </header>
@@ -35,6 +12,13 @@
                 <p *ngIf="!ongoingOrders.length && !loading" class="empty-state">
                     Não existem pedidos em preparação.
                 </p>
+
+                <section *ngIf="errorMessage && ongoingOrders.length === 0" class="status-message error">
+                    {{ errorMessage }}
+                </section>
+                <section *ngIf="loading" class="status-message info">
+                    A carregar pedidos…
+                </section>
 
                 <ul>
                     <li *ngFor="let order of ongoingOrders; trackBy: trackByOrderId" class="order-card">
@@ -63,7 +47,7 @@
 
                         <button type="button" class="primary" (click)="markAsDone(order)"
                             [disabled]="isUpdating(order.id)">
-                            {{ isUpdating(order.id) ? 'A atualizar…' : 'Mover para done' }}
+                            {{ isUpdating(order.id) ? 'A atualizar…' : 'Concluído' }}
                         </button>
                     </li>
                 </ul>
@@ -72,14 +56,13 @@
             <article class="orders-column">
                 <header>
                     <div>
-                        <p class="eyebrow">Concluídos</p>
-                        <h3>Done</h3>
+                        <h3>Concluídos</h3>
                     </div>
                     <span class="badge secondary">{{ doneOrders.length }}</span>
                 </header>
 
                 <p *ngIf="!doneOrders.length && !loading" class="empty-state">
-                    Ainda não existem pedidos marcados como done.
+                    Ainda não existem pedidos marcados como concluídos.
                 </p>
 
                 <ul>

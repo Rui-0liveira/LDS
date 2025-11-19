@@ -1,0 +1,10 @@
+<nav class="sidebar" aria-label="Main navigation">
+  <ul>
+    <li *ngFor="let it of items">
+      <a [routerLink]="it.route" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        <span class="icon" [innerHTML]="it.svg"></span>
+        <span class="label">{{ it.label }}</span>
+      </a>
+    </li>
+  </ul>
+</nav>

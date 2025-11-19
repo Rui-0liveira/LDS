@@ -14,7 +14,7 @@ import { StandMenuPageComponent } from './components/stand-menu-page/stand-menu-
 import { StandAddProductModalComponent } from './components/stand-add-product-modal/stand-add-product-modal.component';
 import { ProductDetailsPageComponent } from './components/product-details-page/product-details-page.component';
 import { StandProfileEditComponent } from './components/stand-profile-edit/stand-profile-edit.component';
- 
+import { SidebarComponent } from './components/sidebar/sidebar.component';
 
 import { AppRoutingModule } from './app-routing.module';
 
@@ -28,7 +28,8 @@ import { AppRoutingModule } from './app-routing.module';
     StandMenuPageComponent, 
     StandAddProductModalComponent, 
     StandProfileEditComponent,
-    ProductDetailsPageComponent
+    ProductDetailsPageComponent,
+    SidebarComponent
   ],
   imports: [BrowserModule, FormsModule, HttpClientModule, AppRoutingModule],
   providers: [
