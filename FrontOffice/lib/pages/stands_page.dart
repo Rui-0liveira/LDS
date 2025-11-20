@@ -5,6 +5,7 @@ import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/providers/event_context.dart';
 import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/pages/event_selection_page.dart';
+import 'package:frontoffice/pages/stand_menu_page.dart';
 
 class StandsPage extends StatefulWidget {
   const StandsPage({super.key});
@@ -225,9 +226,13 @@ class _StandsPageState extends State<StandsPage> {
                               ),
                               trailing: const Icon(Icons.arrow_forward_ios),
                               onTap: () {
-                                // TODO: Navigate to stand details/menu page
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Abrir ${stand.name}')),
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (context) => StandMenuPage(
+                                      standId: stand.id,
+                                      standName: stand.name,
+                                    ),
+                                  ),
                                 );
                               },
                             ),

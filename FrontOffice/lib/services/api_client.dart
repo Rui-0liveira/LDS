@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:frontoffice/models/event.dart';
 import 'package:frontoffice/models/stand.dart';
+import 'package:frontoffice/models/product.dart';
 
 class ApiClient {
   // TODO: Configurar baseUrl conforme ambiente (dev/prod)
@@ -46,4 +47,20 @@ class ApiClient {
     final allStands = await getStands();
     return allStands.where((stand) => stand.eventName == eventName).toList();
   }
+
+  Future<List<Product>> getMenuByStandId(String standId) async {
+    final url = Uri.parse('$baseUrl/stands/$standId/view_stand_menu');
+    
+    final response = await http.get(url); 
+
+    if (response.statusCode == 200) {
+      final List<dynamic> jsonList = json.decode(response.body); 
+      
+      return jsonList.map((json) => Product.fromJson(json)).toList();
+    } else {
+      throw Exception('Falha ao carregar o menu do stand. Código: ${response.statusCode}');
+    }
+  }
+  
 }
+
