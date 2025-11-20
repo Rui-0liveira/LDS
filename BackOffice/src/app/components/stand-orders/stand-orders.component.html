@@ -20,29 +20,19 @@
                     A carregar pedidos…
                 </section>
 
-                <ul>
+                    <ul>
                     <li *ngFor="let order of ongoingOrders; trackBy: trackByOrderId" class="order-card">
-                        <div class="order-card__top">
-                            <div>
-                                <p class="order-code">Pickup {{ order.pickupCode || '—' }}</p>
-                                <p class="order-client">{{ order.clientName || 'Cliente' }}</p>
-                                <p class="order-time">{{ order.placedAt | date: 'shortTime' }}</p>
-                            </div>
-                            <div class="order-amount">
-                                {{ order.totalAmount | currency: 'EUR':'symbol':'1.2-2' }}
-                            </div>
-                        </div>
-
                         <ul class="order-items">
                             <li *ngFor="let item of order.items">
-                                <span>{{ item.productName || item.productId }}</span>
-                                <span>x{{ item.quantity }}</span>
+                                <span class="item-name">{{ item.productName || item.productId }}</span>
+                                <span class="item-qty">x{{ item.quantity }}</span>
+                                <span class="item-price">{{ item.lineTotal | currency: 'EUR':'symbol':'1.2-2' }}</span>
                             </li>
                         </ul>
 
-                        <div class="order-meta">
-                            <span *ngIf="order.queuePosition != null">Posição: {{ order.queuePosition }}</span>
-                            <span *ngIf="order.etaMinutes != null">ETA: {{ order.etaMinutes }} min</span>
+                        <div class="order-footer">
+                            <div class="order-amount">{{ order.totalAmount | currency: 'EUR':'symbol':'1.2-2' }}</div>
+                            <div class="order-timer">⏱ {{ getElapsedTime(order.placedAt) }}</div>
                         </div>
 
                         <button type="button" class="primary" (click)="markAsDone(order)"
@@ -67,23 +57,22 @@
 
                 <ul>
                     <li *ngFor="let order of doneOrders; trackBy: trackByOrderId" class="order-card done">
-                        <div class="order-card__top">
-                            <div>
-                                <p class="order-code">Pickup {{ order.pickupCode || '—' }}</p>
-                                <p class="order-client">{{ order.clientName || 'Cliente' }}</p>
-                                <p class="order-time">{{ order.placedAt | date: 'shortTime' }}</p>
-                            </div>
-                            <div class="order-amount">
-                                {{ order.totalAmount | currency: 'EUR':'symbol':'1.2-2' }}
-                            </div>
-                        </div>
-
                         <ul class="order-items">
                             <li *ngFor="let item of order.items">
-                                <span>{{ item.productName || item.productId }}</span>
-                                <span>x{{ item.quantity }}</span>
+                                <span class="item-name">{{ item.productName || item.productId }}</span>
+                                <span class="item-qty">x{{ item.quantity }}</span>
+                                <span class="item-price">{{ item.lineTotal | currency: 'EUR':'symbol':'1.2-2' }}</span>
                             </li>
                         </ul>
+
+                        <div class="order-footer">
+                            <div class="order-amount">{{ order.totalAmount | currency: 'EUR':'symbol':'1.2-2' }}</div>
+                            <div class="order-timer">⏱ {{ getElapsedTime(order.placedAt) }}</div>
+                        </div>
+
+                        <button type="button" class="primary deliver" (click)="openDeliveryModal(order)">
+                            Entregar
+                        </button>
                     </li>
                 </ul>
             </article>
@@ -96,3 +85,13 @@
         Seleciona ou introduz um Stand ID para veres os pedidos ativos.
     </section>
 </ng-template>
+
+<app-pickup-code-modal
+    *ngIf="modalVisible && selectedOrderForDelivery"
+    [orderId]="selectedOrderForDelivery.id"
+    [correctCode]="selectedOrderForDelivery.pickupCode"
+    [isSubmitting]="deliverySubmitting"
+    (confirmed)="onDeliveryConfirmed($event)"
+    (closed)="onDeliveryModalClosed()"
+>
+</app-pickup-code-modal>

@@ -1,0 +1,47 @@
+<div class="modal-backdrop" (click)="onBackdropClick($event)">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>Validar Pickup</h2>
+      <button type="button" class="modal-close" (click)="onClose()" aria-label="Fechar">
+        ✕
+      </button>
+    </div>
+
+    <div class="modal-content">
+      <p class="modal-text">Insere o código de pickup para completar a entrega.</p>
+
+      <input
+        type="text"
+        class="modal-input"
+        placeholder="Código de pickup"
+        [(ngModel)]="enteredCode"
+        (keyup.enter)="onSubmit()"
+        [disabled]="isSubmitting"
+        autocomplete="off"
+      />
+
+      <div *ngIf="errorMessage" class="error-message">
+        {{ errorMessage }}
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="onClose()"
+        [disabled]="isSubmitting"
+      >
+        Cancelar
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="onSubmit()"
+        [disabled]="isSubmitting"
+      >
+        {{ isSubmitting ? 'A validar...' : 'Confirmar' }}
+      </button>
+    </div>
+  </div>
+</div>
