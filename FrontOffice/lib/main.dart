@@ -3,7 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:frontoffice/providers/event_context.dart';
 import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/pages/event_selection_page.dart';
-import 'package:frontoffice/pages/stands_page.dart';
+import 'package:frontoffice/providers/auth_service.dart';
+import 'package:frontoffice/pages/login_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -18,6 +19,7 @@ class MyApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => EventContext()),
         ChangeNotifierProvider(create: (_) => Cart()),
+        ChangeNotifierProvider(create: (_) => AuthService()),
       ],
       child: MaterialApp(
         title: 'FrontOffice',
@@ -36,15 +38,14 @@ class InitialPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<EventContext>(
-      builder: (context, eventContext, child) {
-        // If there's a selected event, go to stands page
-        // Otherwise, go to event selection page
-        if (eventContext.hasSelectedEvent) {
-          return const StandsPage();
-        } else {
-          return const EventSelectionPage();
+    return Consumer2<EventContext, AuthService>(
+      builder: (context, eventContext, authService, child) {
+        
+        if (!authService.isAuthenticated) {
+          return const LoginPage();
         }
+
+        return const EventSelectionPage(allowBackNavigation: false);
       },
     );
   }
