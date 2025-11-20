@@ -3,6 +3,7 @@ export interface StandProductDto {
   name: string;
   price: number;
   isActive: boolean;
+  productType: string;
 }
 
 export interface ProductDetailsDto {

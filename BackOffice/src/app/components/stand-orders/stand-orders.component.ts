@@ -1,5 +1,5 @@
-import { Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
+import { Subscription, interval } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import {
     StandActiveOrdersDto,
@@ -12,7 +12,7 @@ import {
     templateUrl: './stand-orders.component.html',
     styleUrls: ['./stand-orders.component.css']
 })
-export class StandOrdersComponent implements OnChanges, OnDestroy {
+export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
     @Input() standId: string | null = null;
 
     ongoingOrders: StandOrderDto[] = [];
@@ -20,13 +20,26 @@ export class StandOrdersComponent implements OnChanges, OnDestroy {
     loading = false;
     errorMessage: string | null = null;
     lastUpdatedAt: Date | null = null;
+    currentTime: Date = new Date();
+    
+    modalVisible = false;
+    selectedOrderForDelivery: StandOrderDto | null = null;
+    deliverySubmitting = false;
 
     private readonly updatingOrderIds = new Set<string>();
     private fetchSubscription?: Subscription;
+    private timerSubscription?: Subscription;
     private readonly uuidRegex =
         /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/;
 
     constructor(private readonly standOrdersService: StandOrdersService) { }
+
+    ngOnInit(): void {
+        // Update currentTime every second for timer display
+        this.timerSubscription = interval(1000).subscribe(() => {
+            this.currentTime = new Date();
+        });
+    }
 
     ngOnChanges(changes: SimpleChanges): void {
         if ('standId' in changes) {
@@ -51,6 +64,22 @@ export class StandOrdersComponent implements OnChanges, OnDestroy {
 
     ngOnDestroy(): void {
         this.fetchSubscription?.unsubscribe();
+        this.timerSubscription?.unsubscribe();
+    }
+
+    getElapsedTime(placedAt: string): string {
+        const orderTime = new Date(placedAt).getTime();
+        const currentTimeMs = this.currentTime.getTime();
+        const elapsedMs = currentTimeMs - orderTime;
+
+        if (elapsedMs < 0) return '0m 0s';
+
+        const totalSeconds = Math.floor(elapsedMs / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+
+        if (minutes === 0) return `${seconds}s`;
+        return `${minutes}m ${seconds}s`;
     }
 
     loadOrders(): void {
@@ -110,6 +139,40 @@ export class StandOrdersComponent implements OnChanges, OnDestroy {
 
     trackByOrderId(_: number, order: StandOrderDto): string {
         return order.id;
+    }
+
+    openDeliveryModal(order: StandOrderDto): void {
+        this.selectedOrderForDelivery = order;
+        this.modalVisible = true;
+    }
+
+    onDeliveryConfirmed(orderId: string): void {
+        if (!this.standId || !this.selectedOrderForDelivery) {
+            return;
+        }
+
+        this.deliverySubmitting = true;
+
+        this.standOrdersService
+            .updateOrderStatus(this.standId, orderId, 'DELIVERED')
+            .pipe(finalize(() => (this.deliverySubmitting = false)))
+            .subscribe({
+                next: (updated) => {
+                    this.doneOrders = this.doneOrders.filter((o) => o.id !== updated.id);
+                    this.modalVisible = false;
+                    this.selectedOrderForDelivery = null;
+                    this.lastUpdatedAt = new Date();
+                },
+                error: (err) => {
+                    const backendMessage = err?.error?.message ?? err?.message;
+                    this.errorMessage = backendMessage || 'Falha ao marcar como entregue.';
+                }
+            });
+    }
+
+    onDeliveryModalClosed(): void {
+        this.modalVisible = false;
+        this.selectedOrderForDelivery = null;
     }
 
     private resetState(): void {

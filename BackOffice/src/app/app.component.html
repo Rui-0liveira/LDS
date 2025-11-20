@@ -1,1 +1,5 @@
-<router-outlet></router-outlet>
+<app-sidebar *ngIf="showSidebar"></app-sidebar>
+
+<div class="page-with-sidebar" [class.sidebar-visible]="showSidebar">
+  <router-outlet></router-outlet>
+</div>

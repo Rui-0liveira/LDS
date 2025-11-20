@@ -1,11 +1,12 @@
 <div class="app-shell">
-    <header class="app-header">
-        <button (click)="goBack()" class="back-button">← Voltar ao Menu</button>
-        <h1>Detalhes do Produto</h1>
-        <p *ngIf="productDetails" class="subtitle">A editar: {{ productDetails.name }}</p>
-    </header>
-
     <div class="content-card">
+        <div class="card-header">
+            <button (click)="goBack()" class="back-button">← Voltar</button>
+            <div class="card-title">
+                <h2>Detalhes do Produto</h2>
+                <p *ngIf="productDetails" class="subtitle">A editar: {{ productDetails.name }}</p>
+            </div>
+        </div>
         <div *ngIf="loading" class="loading-message">
             <p>Carregando detalhes do produto...</p>
         </div>
