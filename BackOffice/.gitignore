@@ -34,10 +34,6 @@ coverage/
 # Production
 /env.local
 
-# Docker
-Dockerfile
-.dockerignore
-
 # Lockfiles (usually committed, but ignore if you prefer not to)
 # package-lock.json
 # yarn.lock
