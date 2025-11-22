@@ -37,7 +37,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     super.initState();
     _loadEvents();
   }
-  
+
   // ⬇️ Métodos existentes (_loadEvents, _requestLocationAndSort, _sortEventsByDistance, _showError) ⬇️
   // ... (manter todo o código dos métodos _loadEvents, _requestLocationAndSort, _sortEventsByDistance, _showError) ...
 
@@ -50,9 +50,10 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     try {
       final events = await _apiClient.getEvents();
       final now = DateTime.now();
-      
-      final activeEvents = events.where((event) => event.endAt.isAfter(now)).toList();
-      
+
+      final activeEvents =
+          events.where((event) => event.endAt.isAfter(now)).toList();
+
       setState(() {
         _events = activeEvents;
         _filteredEvents = activeEvents;
@@ -110,8 +111,10 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     if (_currentPosition == null) return;
 
     _filteredEvents.sort((a, b) {
-      final distA = a.distanceFrom(_currentPosition!.latitude, _currentPosition!.longitude);
-      final distB = b.distanceFrom(_currentPosition!.latitude, _currentPosition!.longitude);
+      final distA = a.distanceFrom(
+          _currentPosition!.latitude, _currentPosition!.longitude);
+      final distB = b.distanceFrom(
+          _currentPosition!.latitude, _currentPosition!.longitude);
       return distA.compareTo(distB);
     });
   }
@@ -122,15 +125,14 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     );
   }
   // ⬆️ Fim dos métodos existentes ⬆️
-  
+
   Future<void> _selectEvent(Event event) async {
     final eventContext = Provider.of<EventContext>(context, listen: false);
     final cart = Provider.of<Cart>(context, listen: false);
 
-    if (eventContext.hasSelectedEvent && 
-        eventContext.selectedEvent?.id != event.id && 
+    if (eventContext.hasSelectedEvent &&
+        eventContext.selectedEvent?.id != event.id &&
         !cart.isEmpty) {
-      
       final shouldChange = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -152,7 +154,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
       );
 
       if (shouldChange != true) return;
-      
+
       cart.clear();
     }
 
@@ -174,7 +176,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
       return '${(meters / 1000).toStringAsFixed(1)}km';
     }
   }
-  
+
   String _formatDate(DateTime date) {
     return '${date.day}/${date.month}/${date.year}';
   }
@@ -183,11 +185,12 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
   Widget build(BuildContext context) {
     // ⬇️ Acede ao contexto do Evento e da Autenticação ⬇️
     final eventContext = context.watch<EventContext>();
-    final authService = context.watch<AuthService>(); 
+    final authService = context.watch<AuthService>();
 
-    final userName = authService.currentUser?.name ?? authService.currentUser?.email ?? 'Cliente';
+    final userName = authService.currentUser?.name ??
+        authService.currentUser?.email ??
+        'Cliente';
     final userType = authService.currentUser?.userType ?? 'Convidado';
-
 
     return Scaffold(
       appBar: AppBar(
@@ -213,13 +216,15 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
           ),
           // Botão de Localização
           IconButton(
-            icon: Icon(_sortByDistance ? Icons.my_location : Icons.location_searching),
+            icon: Icon(
+                _sortByDistance ? Icons.my_location : Icons.location_searching),
             onPressed: _requestLocationAndSort,
             tooltip: 'Eventos perto de mim',
           ),
         ],
       ),
-      body: Column( // Estrutura vertical para separar a saudação da lista
+      body: Column(
+        // Estrutura vertical para separar a saudação da lista
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // ⬇️ MENSAGEM DE BOAS-VINDAS (Saudação) ⬇️
@@ -230,7 +235,8 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
               children: [
                 Text(
                   'Olá, ${userName}!',
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 Text(
                   'Perfil: ${userType}',
@@ -245,9 +251,9 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
             ),
           ),
           const Divider(height: 1),
-          
+
           // ⬇️ CONTEÚDO PRINCIPAL (Lista de Eventos) ⬇️
-          Expanded( 
+          Expanded(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _errorMessage != null
@@ -289,10 +295,12 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
                                   child: ListTile(
                                     title: Text(
                                       event.name,
-                                      style: const TextStyle(fontWeight: FontWeight.bold),
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold),
                                     ),
                                     subtitle: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(event.venueName),
                                         Text(
@@ -313,7 +321,8 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
                                           ),
                                       ],
                                     ),
-                                    trailing: const Icon(Icons.arrow_forward_ios),
+                                    trailing:
+                                        const Icon(Icons.arrow_forward_ios),
                                     onTap: () => _selectEvent(event),
                                   ),
                                 );

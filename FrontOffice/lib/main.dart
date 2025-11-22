@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:frontoffice/providers/event_context.dart';
 import 'package:frontoffice/providers/cart.dart';
-import 'package:frontoffice/pages/event_selection_page.dart';
 import 'package:frontoffice/providers/auth_service.dart';
 import 'package:frontoffice/pages/login_page.dart';
+import 'package:frontoffice/pages/home_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -45,7 +45,7 @@ class InitialPage extends StatelessWidget {
           return const LoginPage();
         }
 
-        return const EventSelectionPage(allowBackNavigation: false);
+        return const HomePage();
       },
     );
   }

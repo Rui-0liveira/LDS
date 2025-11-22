@@ -23,18 +23,20 @@ class AuthService extends ChangeNotifier {
 
   Future<void> _fetchCurrentUserDetails(String token) async {
     try {
-      // 1. Chama a API
       final user = await _apiClient.getCurrentUser(token);
 
-      // 2. Armazena no estado
-      _currentUser = user;
+      if (user.userType != "Client") {
+        await _clearTokens();
+        throw Exception(
+            'Acesso negado: Apenas o tipo de utilizador Cliente é permitido.');
+      }
 
+      _currentUser = user;
       notifyListeners();
     } catch (e) {
       debugPrint('Erro ao buscar dados do utilizador: $e');
-      // Se a busca falhar (token inválido/expirado), fazemos logout forçado
       await _clearTokens();
-      throw Exception('Falha na autenticação. Sessão inválida.');
+      rethrow;
     }
   }
 

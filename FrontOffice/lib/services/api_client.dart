@@ -5,6 +5,7 @@ import 'package:frontoffice/models/event.dart';
 import 'package:frontoffice/models/stand.dart';
 import 'package:frontoffice/models/product.dart';
 import 'package:frontoffice/models/auth.dart';
+import 'package:frontoffice/models/order.dart';
 
 class ApiClient {
   // TODO: Configurar baseUrl conforme ambiente (dev/prod)
@@ -74,7 +75,10 @@ class ApiClient {
 
     final response = await http.post(
       url,
-      headers: {'Content-Type': 'application/json'},
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Client-App': 'FrontOffice',
+      },
       body: json.encode(dto.toJson()),
     );
 
@@ -92,7 +96,10 @@ class ApiClient {
 
     await http.post(
       url,
-      headers: {'Content-Type': 'application/json'},
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Client-App': 'FrontOffice',
+      },
       body: json.encode(dto.toJson()),
     );
   }
@@ -102,6 +109,7 @@ class ApiClient {
     final headers = {
       'Content-Type': 'application/json',
       'Authorization': 'Bearer $accessToken',
+      'X-Client-App': 'FrontOffice',
     };
 
     return await http.post(
@@ -116,6 +124,7 @@ class ApiClient {
     final headers = {
       'Content-Type': 'application/json',
       'Authorization': 'Bearer $accessToken',
+      'X-Client-App': 'FrontOffice',
     };
 
     return await http.get(url, headers: headers);
@@ -137,6 +146,40 @@ class ApiClient {
     } else {
       throw Exception(
           'Falha ao carregar dados do utilizador: ${response.statusCode}');
+    }
+  }
+
+  Future<List<OrderSummaryDto>> getAllOrdersByClient(
+      String clientId, String accessToken) async {
+    final url = Uri.parse('$baseUrl/clients/$clientId/list_all_orders');
+
+    final response = await getAuthenticated(url, accessToken: accessToken);
+
+    if (response.statusCode == 200) {
+      final List<dynamic> jsonList = json.decode(response.body);
+      return jsonList.map((json) => OrderSummaryDto.fromJson(json)).toList();
+    } else if (response.statusCode == 404 &&
+        response.body.contains("Orders not found")) {
+      return [];
+    } else {
+      throw Exception('Falha ao carregar encomendas: ${response.statusCode}');
+    }
+  }
+
+  Future<List<OrderProgressDto>> getOrdersInProgress(
+      String clientId, String accessToken) async {
+    final url = Uri.parse('$baseUrl/orders/$clientId/get_orders_in_progress');
+
+    final response = await getAuthenticated(url, accessToken: accessToken);
+
+    if (response.statusCode == 200) {
+      final List<dynamic> jsonList = json.decode(response.body);
+      return jsonList.map((json) => OrderProgressDto.fromJson(json)).toList();
+    } else if (response.statusCode == 404) {
+      return [];
+    } else {
+      throw Exception(
+          'Falha ao carregar encomendas em progresso: ${response.statusCode}');
     }
   }
 
