@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:frontoffice/models/event.dart';
 import 'package:frontoffice/models/stand.dart';
 import 'package:frontoffice/models/product.dart';
+import 'package:frontoffice/models/post.dart';
 import 'package:frontoffice/models/auth.dart';
 import 'package:frontoffice/models/order.dart';
 
@@ -67,6 +68,21 @@ class ApiClient {
     } else {
       throw Exception(
           'Falha ao carregar o menu do stand. Código: ${response.statusCode}');
+    }
+  }
+
+  Future<List<FeedPost>> getFeedByStandId(String standId) async {
+    final url = Uri.parse('$baseUrl/stands/view_feed/$standId');
+
+    final response = await http.get(url);
+
+    if (response.statusCode == 200) {
+      final List<dynamic> jsonList = json.decode(response.body);
+      return jsonList.map((j) => FeedPost.fromJson(j)).toList();
+    } else if (response.statusCode == 404) {
+      return [];
+    } else {
+      throw Exception('Falha ao carregar feed do stand. Código: ${response.statusCode}');
     }
   }
 
