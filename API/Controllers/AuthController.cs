@@ -62,6 +62,7 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
+        var isMobileApp = Request.Headers.TryGetValue("X-Client-App", out var clientHeader) && clientHeader.ToString() == "FrontOffice";
   
         if (dto == null || string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Password))
             return Unauthorized();
@@ -75,6 +76,7 @@ public class AuthController : ControllerBase
         var admin = _ctx.Admins.FirstOrDefault(a => a.Email == dto.Email && a.Password == hashedPassword);
         if (admin != null)
         {
+            if (isMobileApp) return Forbid("Apenas Clientes podem autenticar no app móvel.");
             return await IssueTokens(admin.Id, "Admin", admin.Email);
         }
 
@@ -87,6 +89,7 @@ public class AuthController : ControllerBase
         var stand = _ctx.Stands.FirstOrDefault(s => s.Email == dto.Email && s.Password == hashedPassword);
         if (stand != null)
         {
+            if (isMobileApp) return Forbid("Apenas Clientes podem autenticar no app móvel.");
             return await IssueTokens(stand.Id, "Stand", stand.Email);
         }
 
@@ -94,6 +97,7 @@ public class AuthController : ControllerBase
         var events = _ctx.Events.FirstOrDefault(e => e.Email == dto.Email && e.Password == hashedPassword);
         if (events != null)
         {
+            if (isMobileApp) return Forbid("Apenas Clientes podem autenticar no app móvel.");
             return await IssueTokens(events.Id, "Event", events.Email);
         }
 
@@ -159,12 +163,17 @@ public class AuthController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> Refresh([FromBody] AuthResponseDto dto)
     {
+        var isMobileApp = Request.Headers.TryGetValue("X-Client-App", out var clientHeader) && clientHeader.ToString() == "FrontOffice";
+
         if (dto == null || string.IsNullOrWhiteSpace(dto.Refresh))
             return BadRequest();
 
         var existing = _ctx.RefreshTokens.FirstOrDefault(r => r.Token == dto.Refresh);
         if (existing == null || existing.Revoked || existing.ExpiresAt <= DateTime.UtcNow)
             return Unauthorized();
+
+        if (isMobileApp && existing.UserType != "Client")
+            return Forbid("Apenas Clientes podem renovar tokens através do app móvel.");
 
         existing.Revoked = true;
 

@@ -5,6 +5,7 @@ import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/providers/event_context.dart';
 import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/pages/event_selection_page.dart';
+import 'package:frontoffice/pages/stand_menu_page.dart'; // Import necessário
 
 class StandsPage extends StatefulWidget {
   const StandsPage({super.key});
@@ -27,9 +28,9 @@ class _StandsPageState extends State<StandsPage> {
 
   Future<void> _loadStands() async {
     final eventContext = Provider.of<EventContext>(context, listen: false);
-    
+
     if (!eventContext.hasSelectedEvent) {
-      // No event selected, navigate to event selection
+      // Se por algum motivo o evento for perdido, redireciona para a seleção.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
@@ -48,7 +49,7 @@ class _StandsPageState extends State<StandsPage> {
     try {
       final eventName = eventContext.selectedEvent!.name;
       final stands = await _apiClient.getStandsByEvent(eventName);
-      
+
       setState(() {
         _stands = stands;
         _isLoading = false;
@@ -63,7 +64,7 @@ class _StandsPageState extends State<StandsPage> {
 
   void _changeEvent() async {
     final cart = Provider.of<Cart>(context, listen: false);
-    
+
     if (!cart.isEmpty) {
       final shouldChange = await showDialog<bool>(
         context: context,
@@ -86,16 +87,21 @@ class _StandsPageState extends State<StandsPage> {
       );
 
       if (shouldChange != true) return;
-      
+
       cart.clear();
     }
 
     if (mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => const EventSelectionPage(allowBackNavigation: true),
-        ),
-      );
+      // ⬇️ Usa PUSH para adicionar a EventSelectionPage ao topo da pilha ⬇️
+      Navigator.of(context)
+          .push(
+            MaterialPageRoute(
+              builder: (context) =>
+                  const EventSelectionPage(allowBackNavigation: true),
+            ),
+          )
+          .then((_) =>
+              _loadStands()); // Recarrega os stands se a seleção de evento for alterada
     }
   }
 
@@ -106,10 +112,13 @@ class _StandsPageState extends State<StandsPage> {
 
     return Scaffold(
       appBar: AppBar(
+        // ⬇️ CORREÇÃO: leading usa POP para voltar para a página anterior (HomePage) ⬇️
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: _changeEvent,
-          tooltip: 'Voltar para eventos',
+          onPressed: () {
+            Navigator.of(context).pop(); 
+          },
+          tooltip: 'Voltar',
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,7 +127,8 @@ class _StandsPageState extends State<StandsPage> {
             if (eventContext.hasSelectedEvent)
               Text(
                 eventContext.selectedEvent!.name,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
+                style: const TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.normal),
               ),
           ],
         ),
@@ -134,7 +144,8 @@ class _StandsPageState extends State<StandsPage> {
                     onPressed: () {
                       // TODO: Navigate to cart page
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Carrinho em desenvolvimento')),
+                        const SnackBar(
+                            content: Text('Carrinho em desenvolvimento')),
                       );
                     },
                   ),
@@ -143,7 +154,7 @@ class _StandsPageState extends State<StandsPage> {
             ),
           IconButton(
             icon: const Icon(Icons.event),
-            onPressed: _changeEvent,
+            onPressed: _changeEvent, // Chama a função que faz PUSH para EventSelectionPage
             tooltip: 'Mudar evento',
           ),
         ],
@@ -184,21 +195,22 @@ class _StandsPageState extends State<StandsPage> {
                         itemCount: _stands.length,
                         itemBuilder: (context, index) {
                           final stand = _stands[index];
-                          
+
                           return Card(
                             margin: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
+                                horizontal: 16, vertical: 8),
                             child: ListTile(
                               leading: Icon(
-                                stand.isOpen ? Icons.store : Icons.store_mall_directory,
+                                stand.isOpen
+                                    ? Icons.store
+                                    : Icons.store_mall_directory,
                                 color: stand.isOpen ? Colors.green : Colors.grey,
                                 size: 40,
                               ),
                               title: Text(
                                 stand.name,
-                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold),
                               ),
                               subtitle: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,15 +219,21 @@ class _StandsPageState extends State<StandsPage> {
                                   Row(
                                     children: [
                                       Icon(
-                                        stand.isOpen ? Icons.check_circle : Icons.cancel,
+                                        stand.isOpen
+                                            ? Icons.check_circle
+                                            : Icons.cancel,
                                         size: 14,
-                                        color: stand.isOpen ? Colors.green : Colors.red,
+                                        color: stand.isOpen
+                                            ? Colors.green
+                                            : Colors.red,
                                       ),
                                       const SizedBox(width: 4),
                                       Text(
                                         stand.isOpen ? 'Aberto' : 'Fechado',
                                         style: TextStyle(
-                                          color: stand.isOpen ? Colors.green : Colors.red,
+                                          color: stand.isOpen
+                                              ? Colors.green
+                                              : Colors.red,
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
@@ -225,9 +243,14 @@ class _StandsPageState extends State<StandsPage> {
                               ),
                               trailing: const Icon(Icons.arrow_forward_ios),
                               onTap: () {
-                                // TODO: Navigate to stand details/menu page
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Abrir ${stand.name}')),
+                                // ⬇️ Navegação para o Menu ⬇️
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (context) => StandMenuPage(
+                                      standId: stand.id,
+                                      standName: stand.name,
+                                    ),
+                                  ),
                                 );
                               },
                             ),

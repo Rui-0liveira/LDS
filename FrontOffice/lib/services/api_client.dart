@@ -1,17 +1,26 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:frontoffice/models/event.dart';
 import 'package:frontoffice/models/stand.dart';
+import 'package:frontoffice/models/product.dart';
+import 'package:frontoffice/models/post.dart';
+import 'package:frontoffice/models/auth.dart';
+import 'package:frontoffice/models/order.dart';
 
 class ApiClient {
   // TODO: Configurar baseUrl conforme ambiente (dev/prod)
-  static const String baseUrl = 'http://localhost:5000/api';
+  // Use `localhost` when running in a browser; 10.0.2.2 is Android emulator host.
+  static String get baseUrl {
+    if (kIsWeb) return 'http://localhost:5000/api';
+    return 'http://10.0.2.2:5000/api';
+  }
 
   /// Fetch all active events
   Future<List<Event>> getEvents() async {
     try {
       final response = await http.get(Uri.parse('$baseUrl/events'));
-      
+
       if (response.statusCode == 200) {
         final List<dynamic> data = json.decode(response.body);
         return data.map((json) => Event.fromJson(json)).toList();
@@ -29,7 +38,7 @@ class ApiClient {
   Future<List<Stand>> getStands() async {
     try {
       final response = await http.get(Uri.parse('$baseUrl/stands'));
-      
+
       if (response.statusCode == 200) {
         final List<dynamic> data = json.decode(response.body);
         return data.map((json) => Stand.fromJson(json)).toList();
@@ -46,4 +55,148 @@ class ApiClient {
     final allStands = await getStands();
     return allStands.where((stand) => stand.eventName == eventName).toList();
   }
+
+  Future<List<Product>> getMenuByStandId(String standId) async {
+    final url = Uri.parse('$baseUrl/stands/$standId/view_stand_menu');
+
+    final response = await http.get(url);
+
+    if (response.statusCode == 200) {
+      final List<dynamic> jsonList = json.decode(response.body);
+
+      return jsonList.map((json) => Product.fromJson(json)).toList();
+    } else {
+      throw Exception(
+          'Falha ao carregar o menu do stand. Código: ${response.statusCode}');
+    }
+  }
+
+  Future<List<FeedPost>> getFeedByStandId(String standId) async {
+    final url = Uri.parse('$baseUrl/stands/view_feed/$standId');
+
+    final response = await http.get(url);
+
+    if (response.statusCode == 200) {
+      final List<dynamic> jsonList = json.decode(response.body);
+      return jsonList.map((j) => FeedPost.fromJson(j)).toList();
+    } else if (response.statusCode == 404) {
+      return [];
+    } else {
+      throw Exception('Falha ao carregar feed do stand. Código: ${response.statusCode}');
+    }
+  }
+
+  Future<AuthResponseDto> login(LoginDto dto) async {
+    final url = Uri.parse('$baseUrl/auth/login');
+
+    final response = await http.post(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Client-App': 'FrontOffice',
+      },
+      body: json.encode(dto.toJson()),
+    );
+
+    if (response.statusCode == 200) {
+      return AuthResponseDto.fromJson(json.decode(response.body));
+    } else if (response.statusCode == 401) {
+      throw Exception('Credenciais inválidas.');
+    } else {
+      throw Exception('Falha no login: ${response.statusCode}');
+    }
+  }
+
+  Future<void> logout(AuthResponseDto dto) async {
+    final url = Uri.parse('$baseUrl/auth/logout');
+
+    await http.post(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Client-App': 'FrontOffice',
+      },
+      body: json.encode(dto.toJson()),
+    );
+  }
+
+  Future<http.Response> postAuthenticated(Uri url,
+      {required Object body, required String accessToken}) async {
+    final headers = {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer $accessToken',
+      'X-Client-App': 'FrontOffice',
+    };
+
+    return await http.post(
+      url,
+      headers: headers,
+      body: json.encode(body),
+    );
+  }
+
+  Future<http.Response> getAuthenticated(Uri url,
+      {required String accessToken}) async {
+    final headers = {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer $accessToken',
+      'X-Client-App': 'FrontOffice',
+    };
+
+    return await http.get(url, headers: headers);
+  }
+
+  Future<CurrentUserDto> getCurrentUser(String accessToken) async {
+    final url = Uri.parse('$baseUrl/auth/me');
+
+    final response = await getAuthenticated(
+      url,
+      accessToken: accessToken,
+    );
+
+    if (response.statusCode == 200) {
+      return CurrentUserDto.fromJson(json.decode(response.body));
+    } else if (response.statusCode == 401) {
+      throw Exception(
+          'Token expirado ou inválido. Necessário re-autenticação.');
+    } else {
+      throw Exception(
+          'Falha ao carregar dados do utilizador: ${response.statusCode}');
+    }
+  }
+
+  Future<List<OrderSummaryDto>> getAllOrdersByClient(
+      String clientId, String accessToken) async {
+    final url = Uri.parse('$baseUrl/clients/$clientId/list_all_orders');
+
+    final response = await getAuthenticated(url, accessToken: accessToken);
+
+    if (response.statusCode == 200) {
+      final List<dynamic> jsonList = json.decode(response.body);
+      return jsonList.map((json) => OrderSummaryDto.fromJson(json)).toList();
+    } else if (response.statusCode == 404 &&
+        response.body.contains("Orders not found")) {
+      return [];
+    } else {
+      throw Exception('Falha ao carregar encomendas: ${response.statusCode}');
+    }
+  }
+
+  Future<List<OrderProgressDto>> getOrdersInProgress(
+      String clientId, String accessToken) async {
+    final url = Uri.parse('$baseUrl/orders/$clientId/get_orders_in_progress');
+
+    final response = await getAuthenticated(url, accessToken: accessToken);
+
+    if (response.statusCode == 200) {
+      final List<dynamic> jsonList = json.decode(response.body);
+      return jsonList.map((json) => OrderProgressDto.fromJson(json)).toList();
+    } else if (response.statusCode == 404) {
+      return [];
+    } else {
+      throw Exception(
+          'Falha ao carregar encomendas em progresso: ${response.statusCode}');
+    }
+  }
+
 }

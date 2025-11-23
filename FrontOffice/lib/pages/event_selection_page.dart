@@ -1,3 +1,5 @@
+// Em: lib/pages/event_selection_page.dart
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:geolocator/geolocator.dart';
@@ -6,6 +8,8 @@ import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/providers/event_context.dart';
 import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/pages/stands_page.dart';
+// ⬇️ Imports Adicionados ⬇️
+import 'package:frontoffice/providers/auth_service.dart';
 
 class EventSelectionPage extends StatefulWidget {
   final bool allowBackNavigation;
@@ -34,6 +38,9 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     _loadEvents();
   }
 
+  // ⬇️ Métodos existentes (_loadEvents, _requestLocationAndSort, _sortEventsByDistance, _showError) ⬇️
+  // ... (manter todo o código dos métodos _loadEvents, _requestLocationAndSort, _sortEventsByDistance, _showError) ...
+
   Future<void> _loadEvents() async {
     setState(() {
       _isLoading = true;
@@ -43,10 +50,10 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     try {
       final events = await _apiClient.getEvents();
       final now = DateTime.now();
-      
-      // Filter only active events (happening now or in the future)
-      final activeEvents = events.where((event) => event.endAt.isAfter(now)).toList();
-      
+
+      final activeEvents =
+          events.where((event) => event.endAt.isAfter(now)).toList();
+
       setState(() {
         _events = activeEvents;
         _filteredEvents = activeEvents;
@@ -62,14 +69,12 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
 
   Future<void> _requestLocationAndSort() async {
     try {
-      // Check if location services are enabled
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         _showError('Serviços de localização estão desativados.');
         return;
       }
 
-      // Check location permissions
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
@@ -84,7 +89,6 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
         return;
       }
 
-      // Get current position
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
       );
@@ -107,8 +111,10 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     if (_currentPosition == null) return;
 
     _filteredEvents.sort((a, b) {
-      final distA = a.distanceFrom(_currentPosition!.latitude, _currentPosition!.longitude);
-      final distB = b.distanceFrom(_currentPosition!.latitude, _currentPosition!.longitude);
+      final distA = a.distanceFrom(
+          _currentPosition!.latitude, _currentPosition!.longitude);
+      final distB = b.distanceFrom(
+          _currentPosition!.latitude, _currentPosition!.longitude);
       return distA.compareTo(distB);
     });
   }
@@ -118,17 +124,15 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
       SnackBar(content: Text(message), backgroundColor: Colors.red),
     );
   }
+  // ⬆️ Fim dos métodos existentes ⬆️
 
   Future<void> _selectEvent(Event event) async {
     final eventContext = Provider.of<EventContext>(context, listen: false);
     final cart = Provider.of<Cart>(context, listen: false);
 
-    // Check if changing event and cart has items
-    if (eventContext.hasSelectedEvent && 
-        eventContext.selectedEvent?.id != event.id && 
+    if (eventContext.hasSelectedEvent &&
+        eventContext.selectedEvent?.id != event.id &&
         !cart.isEmpty) {
-      
-      // Show confirmation dialog
       final shouldChange = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -150,16 +154,13 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
       );
 
       if (shouldChange != true) return;
-      
-      // Clear cart when changing events
+
       cart.clear();
     }
 
-    // Select the event
     await eventContext.selectEvent(event);
 
     if (mounted) {
-      // Navigate to stands page
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (context) => const StandsPage(),
@@ -176,9 +177,20 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     }
   }
 
+  String _formatDate(DateTime date) {
+    return '${date.day}/${date.month}/${date.year}';
+  }
+
   @override
   Widget build(BuildContext context) {
+    // ⬇️ Acede ao contexto do Evento e da Autenticação ⬇️
     final eventContext = context.watch<EventContext>();
+    final authService = context.watch<AuthService>();
+
+    final userName = authService.currentUser?.name ??
+        authService.currentUser?.email ??
+        'Cliente';
+    final userType = authService.currentUser?.userType ?? 'Convidado';
 
     return Scaffold(
       appBar: AppBar(
@@ -196,89 +208,130 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
               )
             : null,
         actions: [
+          // ⬇️ Botão de Logout ⬇️
           IconButton(
-            icon: Icon(_sortByDistance ? Icons.my_location : Icons.location_searching),
+            icon: const Icon(Icons.logout),
+            onPressed: authService.logout,
+            tooltip: 'Logout',
+          ),
+          // Botão de Localização
+          IconButton(
+            icon: Icon(
+                _sortByDistance ? Icons.my_location : Icons.location_searching),
             onPressed: _requestLocationAndSort,
             tooltip: 'Eventos perto de mim',
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _errorMessage != null
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(_errorMessage!, textAlign: TextAlign.center),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: _loadEvents,
-                        child: const Text('Tentar novamente'),
-                      ),
-                    ],
-                  ),
-                )
-              : _filteredEvents.isEmpty
-                  ? const Center(
-                      child: Text('Nenhum evento ativo disponível'),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: _loadEvents,
-                      child: ListView.builder(
-                        itemCount: _filteredEvents.length,
-                        itemBuilder: (context, index) {
-                          final event = _filteredEvents[index];
-                          final distance = _currentPosition != null
-                              ? event.distanceFrom(
-                                  _currentPosition!.latitude,
-                                  _currentPosition!.longitude,
-                                )
-                              : null;
+      body: Column(
+        // Estrutura vertical para separar a saudação da lista
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ⬇️ MENSAGEM DE BOAS-VINDAS (Saudação) ⬇️
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Olá, ${userName}!',
+                  style: const TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  'Perfil: ${userType}',
+                  style: const TextStyle(fontSize: 14, color: Colors.grey),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Selecione um evento para continuar:',
+                  style: TextStyle(fontSize: 16, color: Colors.black87),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
 
-                          return Card(
-                            margin: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
+          // ⬇️ CONTEÚDO PRINCIPAL (Lista de Eventos) ⬇️
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _errorMessage != null
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(_errorMessage!, textAlign: TextAlign.center),
+                            const SizedBox(height: 16),
+                            ElevatedButton(
+                              onPressed: _loadEvents,
+                              child: const Text('Tentar novamente'),
                             ),
-                            child: ListTile(
-                              title: Text(
-                                event.name,
-                                style: const TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                              subtitle: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(event.venueName),
-                                  Text(
-                                    '${_formatDate(event.startAt)} - ${_formatDate(event.endAt)}',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey[600],
-                                    ),
+                          ],
+                        ),
+                      )
+                    : _filteredEvents.isEmpty
+                        ? const Center(
+                            child: Text('Nenhum evento ativo disponível'),
+                          )
+                        : RefreshIndicator(
+                            onRefresh: _loadEvents,
+                            child: ListView.builder(
+                              itemCount: _filteredEvents.length,
+                              itemBuilder: (context, index) {
+                                final event = _filteredEvents[index];
+                                final distance = _currentPosition != null
+                                    ? event.distanceFrom(
+                                        _currentPosition!.latitude,
+                                        _currentPosition!.longitude,
+                                      )
+                                    : null;
+
+                                return Card(
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
                                   ),
-                                  if (distance != null)
-                                    Text(
-                                      'Distância: ${_formatDistance(distance)}',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.blue[700],
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                  child: ListTile(
+                                    title: Text(
+                                      event.name,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold),
                                     ),
-                                ],
-                              ),
-                              trailing: const Icon(Icons.arrow_forward_ios),
-                              onTap: () => _selectEvent(event),
+                                    subtitle: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(event.venueName),
+                                        Text(
+                                          '${_formatDate(event.startAt)} - ${_formatDate(event.endAt)}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey[600],
+                                          ),
+                                        ),
+                                        if (distance != null)
+                                          Text(
+                                            'Distância: ${_formatDistance(distance)}',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: Colors.blue[700],
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    trailing:
+                                        const Icon(Icons.arrow_forward_ios),
+                                    onTap: () => _selectEvent(event),
+                                  ),
+                                );
+                              },
                             ),
-                          );
-                        },
-                      ),
-                    ),
+                          ),
+          ),
+        ],
+      ),
     );
-  }
-
-  String _formatDate(DateTime date) {
-    return '${date.day}/${date.month}/${date.year}';
   }
 }
