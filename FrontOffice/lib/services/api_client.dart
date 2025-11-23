@@ -82,7 +82,8 @@ class ApiClient {
     } else if (response.statusCode == 404) {
       return [];
     } else {
-      throw Exception('Falha ao carregar feed do stand. Código: ${response.statusCode}');
+      throw Exception(
+          'Falha ao carregar feed do stand. Código: ${response.statusCode}');
     }
   }
 
@@ -199,4 +200,34 @@ class ApiClient {
     }
   }
 
+  Future<Map<String, dynamic>> createOrder(
+      OrderCreateDto dto, String accessToken) async {
+    final url = Uri.parse('$baseUrl/orders/create_order');
+
+    final response = await postAuthenticated(
+      url,
+      body: dto.toJson(),
+      accessToken: accessToken,
+    );
+
+    if (response.statusCode == 201) {
+      return json.decode(response.body) as Map<String, dynamic>;
+    }
+
+    String message = 'Falha ao criar encomenda. Código: ${response.statusCode}';
+    try {
+      final decoded = json.decode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        if (decoded.containsKey('message')) {
+          message = decoded['message']!.toString();
+        } else if (decoded.values.isNotEmpty) {
+          message = decoded.values.first.toString();
+        }
+      }
+    } catch (_) {
+      // Mantemos mensagem padrão quando o body não é JSON.
+    }
+
+    throw Exception(message);
+  }
 }

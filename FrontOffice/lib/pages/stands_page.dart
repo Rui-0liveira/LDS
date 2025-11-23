@@ -6,6 +6,7 @@ import 'package:frontoffice/providers/event_context.dart';
 import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/pages/event_selection_page.dart';
 import 'package:frontoffice/pages/stand_menu_page.dart'; // Import necessário
+import 'package:frontoffice/pages/cart_page.dart';
 
 class StandsPage extends StatefulWidget {
   const StandsPage({super.key});
@@ -116,7 +117,7 @@ class _StandsPageState extends State<StandsPage> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
-            Navigator.of(context).pop(); 
+            Navigator.of(context).pop();
           },
           tooltip: 'Voltar',
         ),
@@ -142,10 +143,8 @@ class _StandsPageState extends State<StandsPage> {
                   child: IconButton(
                     icon: const Icon(Icons.shopping_cart),
                     onPressed: () {
-                      // TODO: Navigate to cart page
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text('Carrinho em desenvolvimento')),
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const CartPage()),
                       );
                     },
                   ),
@@ -154,7 +153,8 @@ class _StandsPageState extends State<StandsPage> {
             ),
           IconButton(
             icon: const Icon(Icons.event),
-            onPressed: _changeEvent, // Chama a função que faz PUSH para EventSelectionPage
+            onPressed:
+                _changeEvent, // Chama a função que faz PUSH para EventSelectionPage
             tooltip: 'Mudar evento',
           ),
         ],
@@ -204,7 +204,8 @@ class _StandsPageState extends State<StandsPage> {
                                 stand.isOpen
                                     ? Icons.store
                                     : Icons.store_mall_directory,
-                                color: stand.isOpen ? Colors.green : Colors.grey,
+                                color:
+                                    stand.isOpen ? Colors.green : Colors.grey,
                                 size: 40,
                               ),
                               title: Text(
