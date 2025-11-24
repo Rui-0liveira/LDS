@@ -16,6 +16,7 @@ import { ProductDetailsPageComponent } from './components/product-details-page/p
 import { StandProfileEditComponent } from './components/stand-profile-edit/stand-profile-edit.component';
 import { SidebarComponent } from './components/sidebar/sidebar.component';
 import { PickupCodeModalComponent } from './components/pickup-code-modal/pickup-code-modal.component';
+import { StandPostsPageComponent } from './components/stand-posts-page/stand-posts-page.component';
 
 import { AppRoutingModule } from './app-routing.module';
 
@@ -31,7 +32,8 @@ import { AppRoutingModule } from './app-routing.module';
     StandProfileEditComponent,
     ProductDetailsPageComponent,
     SidebarComponent,
-    PickupCodeModalComponent
+    PickupCodeModalComponent,
+    StandPostsPageComponent
   ],
   imports: [BrowserModule, FormsModule, HttpClientModule, AppRoutingModule],
   providers: [
