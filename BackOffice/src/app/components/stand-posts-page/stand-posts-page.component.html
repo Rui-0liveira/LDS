@@ -11,10 +11,7 @@
     <ul class="posts">
       <li class="post" *ngFor="let post of posts">
         <div>
-          <div class="post-body">
-            <h4 *ngIf="getPostTitle(post)" class="post-title">{{ getPostTitle(post) }}</h4>
-            <p class="text">{{ getPostBody(post) }}</p>
-          </div>
+          <p class="text">{{ post.text }}</p>
           <div class="post-footer">
             <span class="date">{{post.createdAt | date:'short'}}</span>
             <div class="post-actions">
@@ -29,14 +26,13 @@
 
     <div class="modal-backdrop" *ngIf="modalVisible">
       <div class="composer">
-        <h3>Nova publicação</h3>
-        <input placeholder="Título (opcional)" [(ngModel)]="modalTitle" />
+        <h3>{{ editingPostId ? 'Editar publicação' : 'Nova publicação' }}</h3>
         <textarea rows="6" placeholder="Texto" [(ngModel)]="modalText"></textarea>
         <div class="composer-actions">
           <div class="count">{{(modalText || '').length}} caracteres</div>
           <div>
             <button class="secondary" (click)="closeModal()" [disabled]="submitting">Cancelar</button>
-            <button (click)="publish()" [disabled]="!canSubmit() || submitting">Publicar</button>
+            <button (click)="publish()" [disabled]="!canSubmit() || submitting">{{ editingPostId ? 'Guardar' : 'Publicar' }}</button>
           </div>
         </div>
         <div class="error" *ngIf="errorMessage">{{errorMessage}}</div>

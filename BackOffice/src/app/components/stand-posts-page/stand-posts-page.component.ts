@@ -18,7 +18,6 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
 
   // modal/composer state
   modalVisible = false;
-  modalTitle = '';
   modalText = '';
   submitting = false;
 
@@ -60,12 +59,11 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
   }
 
   canSubmit(): boolean {
-    return !!((this.modalTitle || '').trim() || (this.modalText || '').trim());
+    return !!((this.modalText || '').trim());
   }
 
   openModal(): void {
     this.modalVisible = true;
-    this.modalTitle = '';
     this.modalText = '';
     this.editingPostId = null;
     this.errorMessage = null;
@@ -73,7 +71,6 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
 
   closeModal(): void {
     this.modalVisible = false;
-    this.modalTitle = '';
     this.modalText = '';
     this.editingPostId = null;
   }
@@ -81,9 +78,7 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
   publish(): void {
     if (!this.canSubmit() || !this.activeStandId) return;
     this.submitting = true;
-    const title = (this.modalTitle || '').trim();
-    const textBody = (this.modalText || '').trim();
-    const payloadText = title ? `${title}\n\n${textBody}` : textBody;
+    const payloadText = (this.modalText || '').trim();
 
     if (this.editingPostId) {
       // edit existing post
@@ -116,45 +111,13 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Open modal to edit an existing post
+  // Open modal to edit an existing post (single-text)
   openEditModal(post: StandFeedPost): void {
     if (!post || !post.id) return;
-    const parsed = this.parseTitleBody(post.text || '');
     this.editingPostId = post.id;
-    this.modalTitle = parsed.title;
-    this.modalText = parsed.body;
+    this.modalText = post.text || '';
     this.modalVisible = true;
     this.errorMessage = null;
-  }
-
-  // Helpers to parse combined text into title/body
-  private parseTitleBody(text: string): { title: string; body: string } {
-    if (!text) return { title: '', body: '' };
-    // Prefer double-newline as separator (used when creating posts)
-    const parts = text.split(/\r?\n\r?\n/);
-    if (parts.length > 1) {
-      const title = parts[0];
-      const body = parts.slice(1).join('\n\n');
-      return { title, body };
-    }
-    // Fallback: if single newline present, first line is title
-    if (text.includes('\n')) {
-      const lines = text.split(/\r?\n/);
-      const title = lines[0];
-      const body = lines.slice(1).join('\n');
-      return { title, body };
-    }
-    // No separators: no title, all text is body
-    return { title: '', body: text };
-  }
-
-  // Helper accessors for template
-  getPostTitle(post: StandFeedPost): string {
-    return this.parseTitleBody(post.text || '').title;
-  }
-
-  getPostBody(post: StandFeedPost): string {
-    return this.parseTitleBody(post.text || '').body || (this.parseTitleBody(post.text || '').title ? '' : post.text || '');
   }
 
 
