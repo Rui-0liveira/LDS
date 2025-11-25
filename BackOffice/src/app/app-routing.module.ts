@@ -8,6 +8,7 @@ import { AuthGuard, RoleGuard } from './guards/auth.guard';
 import { StandMenuPageComponent } from './components/stand-menu-page/stand-menu-page.component';
 import { StandProfileEditComponent } from './components/stand-profile-edit/stand-profile-edit.component';
 import { ProductDetailsPageComponent } from './components/product-details-page/product-details-page.component';
+import { StandPostsPageComponent } from './components/stand-posts-page/stand-posts-page.component';
 
 const routes: Routes = [
     {
@@ -53,6 +54,13 @@ const routes: Routes = [
         canActivate: [RoleGuard],
         data: { roles: ['Stand'] }
 
+    },
+
+    {
+        path: 'stand-posts',
+        component: StandPostsPageComponent,
+        canActivate: [RoleGuard],
+        data: { roles: ['Stand'] }
     },
 
     {

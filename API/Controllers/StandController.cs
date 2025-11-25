@@ -651,8 +651,10 @@ public class StandsController : ControllerBase
             .Where(fp => fp.StandId == standId)
             .Select(fp => new
             {
+                fp.Id,
                 fp.Text,
-                fp.CreatedAt
+                fp.CreatedAt,
+                StandId = fp.StandId
             }).ToListAsync();
 
         if (posts == null)

@@ -1,0 +1,42 @@
+<div class="app-shell">
+  <div class="feed">
+    <header>
+      <h2>Publicações</h2>
+      <p *ngIf="standName">@{{standName}}</p>
+    </header>
+
+    <div class="info" *ngIf="loading">A carregar…</div>
+    <div class="empty" *ngIf="!loading && posts.length === 0">Ainda não tens publicações.</div>
+
+    <ul class="posts">
+      <li class="post" *ngFor="let post of posts">
+        <div>
+          <p class="text">{{ post.text }}</p>
+          <div class="post-footer">
+            <span class="date">{{post.createdAt | date:'short'}}</span>
+            <div class="post-actions">
+              <button class="link" (click)="openEditModal(post)">Editar</button>
+            </div>
+          </div>
+        </div>
+      </li>
+    </ul>
+
+    <button title="Adicionar publicação" class="fab" (click)="openModal()">+</button>
+
+    <div class="modal-backdrop" *ngIf="modalVisible">
+      <div class="composer">
+        <h3>{{ editingPostId ? 'Editar publicação' : 'Nova publicação' }}</h3>
+        <textarea rows="6" placeholder="Texto" [(ngModel)]="modalText"></textarea>
+        <div class="composer-actions">
+          <div class="count">{{(modalText || '').length}} caracteres</div>
+          <div>
+            <button class="secondary" (click)="closeModal()" [disabled]="submitting">Cancelar</button>
+            <button (click)="publish()" [disabled]="!canSubmit() || submitting">{{ editingPostId ? 'Guardar' : 'Publicar' }}</button>
+          </div>
+        </div>
+        <div class="error" *ngIf="errorMessage">{{errorMessage}}</div>
+      </div>
+    </div>
+  </div>
+</div>
