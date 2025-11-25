@@ -215,7 +215,7 @@ public class OrdersController : ControllerBase
             StandId = standId,
             EventId = dto.EventId,
             PlacedAt = DateTime.UtcNow,
-            Status = OrderStatusEnum.ONGOING,
+            Status = OrderStatusEnum.AWAITING_PAYMENT,
             PickupCode = pickupCode,
             TotalAmount = totalAmount,
             Items = items
