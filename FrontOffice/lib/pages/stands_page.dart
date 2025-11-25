@@ -5,6 +5,7 @@ import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/providers/event_context.dart';
 import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/pages/event_selection_page.dart';
+import 'package:frontoffice/pages/cart_page.dart';
 import 'package:frontoffice/pages/stand_menu_page.dart'; // Import necessário
 import 'package:frontoffice/pages/cart_page.dart';
 
@@ -39,26 +40,19 @@ class _StandsPageState extends State<StandsPage> {
           ),
         );
       });
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final eventName = eventContext.selectedEvent!.name;
-      final stands = await _apiClient.getStandsByEvent(eventName);
-
-      setState(() {
-        _stands = stands;
-        _isLoading = false;
-      });
-    } catch (e) {
-      setState(() {
-        _errorMessage = 'Erro ao carregar stands: $e';
-        _isLoading = false;
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8.0),
+            child: Badge(
+              isLabelVisible: cart.itemCount > 0,
+              label: Text('${cart.itemCount}'),
+              child: IconButton(
+                icon: const Icon(Icons.shopping_cart),
+                tooltip: 'Ver carrinho',
+                onPressed: _openCart,
+              ),
+            ),
+          ),
       });
     }
   }
@@ -250,6 +244,7 @@ class _StandsPageState extends State<StandsPage> {
                                     builder: (context) => StandMenuPage(
                                       standId: stand.id,
                                       standName: stand.name,
+                                      isStandOpen: stand.isOpen,
                                     ),
                                   ),
                                 );
@@ -259,6 +254,12 @@ class _StandsPageState extends State<StandsPage> {
                         },
                       ),
                     ),
+    );
+  }
+
+  void _openCart() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const CartPage()),
     );
   }
 }

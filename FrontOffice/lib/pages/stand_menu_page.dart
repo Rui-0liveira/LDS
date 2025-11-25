@@ -2,20 +2,23 @@
 
 import 'package:flutter/material.dart';
 import 'package:frontoffice/models/product.dart';
-import 'package:frontoffice/services/api_client.dart';
+import 'package:frontoffice/pages/cart_page.dart';
 import 'package:frontoffice/pages/stand_feed_page.dart';
 import 'package:frontoffice/providers/cart.dart';
+import 'package:frontoffice/services/api_client.dart';
 import 'package:provider/provider.dart';
 
 // 1. O Widget Principal (Stateless, para aceitar os parâmetros)
 class StandMenuPage extends StatefulWidget {
   final String standId;
   final String standName;
+  final bool isStandOpen;
 
   const StandMenuPage({
     super.key,
     required this.standId,
     required this.standName,
+    required this.isStandOpen,
   });
 
   @override
@@ -63,6 +66,10 @@ class _StandMenuPageState extends State<StandMenuPage>
 
   Future<void> _handleAddProduct(Product product) async {
     if (!product.isActive) return;
+    if (!widget.isStandOpen) {
+      _showMessage('Este stand está fechado no momento.', isError: true);
+      return;
+    }
 
     final cart = context.read<Cart>();
 
@@ -90,6 +97,8 @@ class _StandMenuPageState extends State<StandMenuPage>
       if (shouldReplace == true) {
         cart.clear();
       } else {
+        _showMessage('Não é possível misturar produtos de stands diferentes.',
+            isError: true);
         return;
       }
     }
@@ -105,14 +114,10 @@ class _StandMenuPageState extends State<StandMenuPage>
     if (!mounted) return;
 
     if (added) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${product.name} adicionado ao carrinho.')),
-      );
+      _showMessage('${product.name} adicionado ao carrinho.');
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Não foi possível adicionar o produto ao carrinho.')),
-      );
+      _showMessage('Não foi possível adicionar o produto ao carrinho.',
+          isError: true);
     }
   }
 
@@ -121,6 +126,32 @@ class _StandMenuPageState extends State<StandMenuPage>
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.standName),
+        actions: [
+          Consumer<Cart>(
+            builder: (context, cart, _) => Padding(
+              padding: const EdgeInsets.only(right: 8.0),
+              child: Badge(
+                isLabelVisible: cart.itemCount > 0,
+                label: Text('${cart.itemCount}'),
+                child: IconButton(
+                  icon: const Icon(Icons.shopping_cart),
+                  tooltip: 'Ver carrinho',
+                  onPressed: _openCart,
+                ),
+              ),
+            ),
+
+            void _showMessage(String message, {bool isError = false}) {
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(message),
+                  backgroundColor: isError ? Colors.red : null,
+                ),
+              );
+            }
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           tabs: const [Tab(text: 'Menu'), Tab(text: 'Feed')],
@@ -185,7 +216,12 @@ class _StandMenuPageState extends State<StandMenuPage>
                                         const SizedBox(height: 12),
                                         Row(
                                           children: [
-                                            if (!product.isActive)
+                                            if (!widget.isStandOpen)
+                                              const Chip(
+                                                label: Text('Stand fechado'),
+                                                backgroundColor: Colors.grey,
+                                              )
+                                            else if (!product.isActive)
                                               const Chip(
                                                 label: Text('Indisponível'),
                                                 backgroundColor:
@@ -202,7 +238,8 @@ class _StandMenuPageState extends State<StandMenuPage>
                                                     ? 'Adicionar (+${quantity.toString()})'
                                                     : 'Adicionar',
                                               ),
-                                              onPressed: product.isActive
+                                              onPressed: (product.isActive &&
+                                                      widget.isStandOpen)
                                                   ? () =>
                                                       _handleAddProduct(product)
                                                   : null,
@@ -221,6 +258,12 @@ class _StandMenuPageState extends State<StandMenuPage>
           StandFeedPage(standId: widget.standId),
         ],
       ),
+    );
+  }
+
+  void _openCart() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const CartPage()),
     );
   }
 }
