@@ -7,7 +7,6 @@ import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/pages/event_selection_page.dart';
 import 'package:frontoffice/pages/cart_page.dart';
 import 'package:frontoffice/pages/stand_menu_page.dart'; // Import necessário
-import 'package:frontoffice/pages/cart_page.dart';
 
 class StandsPage extends StatefulWidget {
   const StandsPage({super.key});
@@ -40,20 +39,7 @@ class _StandsPageState extends State<StandsPage> {
           ),
         );
       });
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8.0),
-            child: Badge(
-              isLabelVisible: cart.itemCount > 0,
-              label: Text('${cart.itemCount}'),
-              child: IconButton(
-                icon: const Icon(Icons.shopping_cart),
-                tooltip: 'Ver carrinho',
-                onPressed: _openCart,
-              ),
-            ),
-          ),
-      });
+      return;
     }
   }
 
@@ -128,23 +114,18 @@ class _StandsPageState extends State<StandsPage> {
           ],
         ),
         actions: [
-          if (cart.itemCount > 0)
-            Padding(
-              padding: const EdgeInsets.only(right: 8.0),
-              child: Center(
-                child: Badge(
-                  label: Text('${cart.itemCount}'),
-                  child: IconButton(
-                    icon: const Icon(Icons.shopping_cart),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const CartPage()),
-                      );
-                    },
-                  ),
-                ),
+          Padding(
+            padding: const EdgeInsets.only(right: 8.0),
+            child: Badge(
+              isLabelVisible: cart.itemCount > 0,
+              label: Text('${cart.itemCount}'),
+              child: IconButton(
+                icon: const Icon(Icons.shopping_cart),
+                tooltip: 'Ver carrinho',
+                onPressed: _openCart,
               ),
             ),
+          ),
           IconButton(
             icon: const Icon(Icons.event),
             onPressed:

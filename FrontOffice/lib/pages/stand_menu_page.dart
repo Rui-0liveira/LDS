@@ -140,16 +140,6 @@ class _StandMenuPageState extends State<StandMenuPage>
                 ),
               ),
             ),
-
-            void _showMessage(String message, {bool isError = false}) {
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(message),
-                  backgroundColor: isError ? Colors.red : null,
-                ),
-              );
-            }
           ),
         ],
         bottom: TabBar(
@@ -264,6 +254,16 @@ class _StandMenuPageState extends State<StandMenuPage>
   void _openCart() {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const CartPage()),
+    );
+  }
+
+  void _showMessage(String message, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? Colors.red : null,
+      ),
     );
   }
 }
