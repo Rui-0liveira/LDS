@@ -5,6 +5,7 @@ import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/providers/event_context.dart';
 import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/pages/event_selection_page.dart';
+import 'package:frontoffice/pages/cart_page.dart';
 import 'package:frontoffice/pages/stand_menu_page.dart'; // Import necessário
 
 class StandsPage extends StatefulWidget {
@@ -50,11 +51,13 @@ class _StandsPageState extends State<StandsPage> {
       final eventName = eventContext.selectedEvent!.name;
       final stands = await _apiClient.getStandsByEvent(eventName);
 
+      if (!mounted) return;
       setState(() {
         _stands = stands;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _errorMessage = 'Erro ao carregar stands: $e';
         _isLoading = false;
@@ -116,7 +119,7 @@ class _StandsPageState extends State<StandsPage> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
-            Navigator.of(context).pop(); 
+            Navigator.of(context).pop();
           },
           tooltip: 'Voltar',
         ),
@@ -133,28 +136,22 @@ class _StandsPageState extends State<StandsPage> {
           ],
         ),
         actions: [
-          if (cart.itemCount > 0)
-            Padding(
-              padding: const EdgeInsets.only(right: 8.0),
-              child: Center(
-                child: Badge(
-                  label: Text('${cart.itemCount}'),
-                  child: IconButton(
-                    icon: const Icon(Icons.shopping_cart),
-                    onPressed: () {
-                      // TODO: Navigate to cart page
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text('Carrinho em desenvolvimento')),
-                      );
-                    },
-                  ),
-                ),
+          Padding(
+            padding: const EdgeInsets.only(right: 8.0),
+            child: Badge(
+              isLabelVisible: cart.itemCount > 0,
+              label: Text('${cart.itemCount}'),
+              child: IconButton(
+                icon: const Icon(Icons.shopping_cart),
+                tooltip: 'Ver carrinho',
+                onPressed: _openCart,
               ),
             ),
+          ),
           IconButton(
             icon: const Icon(Icons.event),
-            onPressed: _changeEvent, // Chama a função que faz PUSH para EventSelectionPage
+            onPressed:
+                _changeEvent, // Chama a função que faz PUSH para EventSelectionPage
             tooltip: 'Mudar evento',
           ),
         ],
@@ -204,7 +201,8 @@ class _StandsPageState extends State<StandsPage> {
                                 stand.isOpen
                                     ? Icons.store
                                     : Icons.store_mall_directory,
-                                color: stand.isOpen ? Colors.green : Colors.grey,
+                                color:
+                                    stand.isOpen ? Colors.green : Colors.grey,
                                 size: 40,
                               ),
                               title: Text(
@@ -249,6 +247,7 @@ class _StandsPageState extends State<StandsPage> {
                                     builder: (context) => StandMenuPage(
                                       standId: stand.id,
                                       standName: stand.name,
+                                      isStandOpen: stand.isOpen,
                                     ),
                                   ),
                                 );
@@ -258,6 +257,12 @@ class _StandsPageState extends State<StandsPage> {
                         },
                       ),
                     ),
+    );
+  }
+
+  void _openCart() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const CartPage()),
     );
   }
 }
