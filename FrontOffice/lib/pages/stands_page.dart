@@ -41,6 +41,28 @@ class _StandsPageState extends State<StandsPage> {
       });
       return;
     }
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final eventName = eventContext.selectedEvent!.name;
+      final stands = await _apiClient.getStandsByEvent(eventName);
+
+      if (!mounted) return;
+      setState(() {
+        _stands = stands;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Erro ao carregar stands: $e';
+        _isLoading = false;
+      });
+    }
   }
 
   void _changeEvent() async {

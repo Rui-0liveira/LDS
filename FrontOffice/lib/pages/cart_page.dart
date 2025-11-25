@@ -11,6 +11,8 @@ import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/providers/event_context.dart';
 import 'package:frontoffice/services/api_client.dart';
 
+enum _CartCompletionAction { stayOnCart, viewOrders }
+
 class CartPage extends StatefulWidget {
   const CartPage({super.key});
 
@@ -133,7 +135,7 @@ class _CartPageState extends State<CartPage> {
 
       cart.clear();
 
-      await showDialog<void>(
+      final action = await showDialog<_CartCompletionAction>(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Pedido criado com sucesso'),
@@ -151,16 +153,13 @@ class _CartPageState extends State<CartPage> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () =>
+                  Navigator.of(context).pop(_CartCompletionAction.stayOnCart),
               child: const Text('Continuar'),
             ),
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const MyOrdersPage()),
-                );
-              },
+              onPressed: () =>
+                  Navigator.of(context).pop(_CartCompletionAction.viewOrders),
               child: const Text('Ver encomendas'),
             ),
           ],
@@ -168,7 +167,14 @@ class _CartPageState extends State<CartPage> {
       );
 
       if (!mounted) return;
-      Navigator.of(context).pop();
+
+      if (action == _CartCompletionAction.viewOrders) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const MyOrdersPage()),
+        );
+      } else {
+        Navigator.of(context).pop();
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
