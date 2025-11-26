@@ -140,7 +140,7 @@ namespace API.Data
             {
                 e.ToTable("orders");
                 e.HasKey(x => x.Id);
-                e.Property(x => x.Status).HasConversion<string>().HasMaxLength(10).IsRequired();
+                e.Property(x => x.Status).HasConversion<string>().HasMaxLength(25).IsRequired();
                 e.Property(x => x.QueuePosition);
                 e.Property(x => x.EtaMinutes);
                 e.Property(x => x.PlacedAt).IsRequired();
