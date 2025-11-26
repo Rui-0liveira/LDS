@@ -1,5 +1,3 @@
-// Em: lib/pages/event_selection_page.dart
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:geolocator/geolocator.dart';
@@ -8,7 +6,6 @@ import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/providers/event_context.dart';
 import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/pages/stands_page.dart';
-// ⬇️ Imports Adicionados ⬇️
 import 'package:frontoffice/providers/auth_service.dart';
 
 class EventSelectionPage extends StatefulWidget {
