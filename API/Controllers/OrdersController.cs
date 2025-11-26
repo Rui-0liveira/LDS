@@ -352,6 +352,12 @@ public class OrdersController : ControllerBase
             }
         }
 
+        // Once payment is confirmed the order enters the ONGOING queue
+        if (order.Status == OrderStatusEnum.AWAITING_PAYMENT)
+        {
+            order.Status = OrderStatusEnum.ONGOING;
+        }
+
         await _db.SaveChangesAsync();
 
         return Ok(new { message = "Payment marked as successful", orderId = order.Id, paymentStatus = order.Payment.Status });
