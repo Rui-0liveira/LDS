@@ -1,6 +1,7 @@
 using API.Data;
 using API.Models;
 using API.Hubs;
+using API.Controllers.DTO;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
@@ -305,6 +306,56 @@ public class OrdersController : ControllerBase
         return Ok(order);
     }
     private static double ToRadians(double deg) => deg * (Math.PI / 180.0);
+
+    /// <summary>
+    /// Simple callback endpoint to mark an order as paid (simulating Stripe webhook).
+    /// </summary>
+    /// <remarks>
+    /// WARNING: This is a simplified, insecure endpoint for development purposes only.
+    /// In production, you should validate Stripe webhook signatures properly.
+    /// </remarks>
+    /// <param name="orderId">Order ID to mark as paid.</param>
+    /// <param name="dto">Payload containing the Stripe payment intent ID.</param>
+    /// <returns>
+    /// <c>200 OK</c> when the payment is successfully marked as paid.
+    /// <c>404 Not Found</c> if the order does not exist.
+    /// </returns>
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [AllowAnonymous]
+    [HttpPost("{orderId}/payment-callback")]
+    public async Task<IActionResult> PaymentCallback(Guid orderId, [FromBody] PaymentCallbackDto dto)
+    {
+        var order = await _db.Orders.Include(o => o.Payment).FirstOrDefaultAsync(o => o.Id == orderId);
+        if (order == null) return NotFound(new { message = "Order not found" });
+
+        // Create or update payment record
+        if (order.Payment == null)
+        {
+            order.Payment = new Payment
+            {
+                Id = Guid.NewGuid(),
+                OrderId = order.Id,
+                Amount = order.TotalAmount,
+                Status = PaymentStatusEnum.SUCCESSFUL,
+                StripePaymentIntentId = dto.StripePaymentIntentId
+            };
+            _db.Payments.Add(order.Payment);
+        }
+        else
+        {
+            order.Payment.Status = PaymentStatusEnum.SUCCESSFUL;
+            if (!string.IsNullOrEmpty(dto.StripePaymentIntentId))
+            {
+                order.Payment.StripePaymentIntentId = dto.StripePaymentIntentId;
+            }
+        }
+
+        await _db.SaveChangesAsync();
+
+        return Ok(new { message = "Payment marked as successful", orderId = order.Id, paymentStatus = order.Payment.Status });
+    }
 
     /// <summary>
     /// Validate a pickup code for an order at a given stand.
