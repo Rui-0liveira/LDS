@@ -216,7 +216,7 @@ public class OrdersController : ControllerBase
             StandId = standId,
             EventId = dto.EventId,
             PlacedAt = DateTime.UtcNow,
-            Status = OrderStatusEnum.AWAITING_PAYMENT,
+            Status = OrderStatusEnum.WAIT_PAY,
             PickupCode = pickupCode,
             TotalAmount = totalAmount,
             Items = items
@@ -353,7 +353,7 @@ public class OrdersController : ControllerBase
         }
 
         // Once payment is confirmed the order enters the ONGOING queue
-        if (order.Status == OrderStatusEnum.AWAITING_PAYMENT)
+        if (order.Status == OrderStatusEnum.WAIT_PAY)
         {
             order.Status = OrderStatusEnum.ONGOING;
         }

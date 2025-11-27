@@ -3,7 +3,7 @@ namespace API.Models;
 /// <summary>
 /// Order status enumeration
 /// </summary>
-public enum OrderStatusEnum { AWAITING_PAYMENT, ONGOING, DONE, DELIVERED, CANCELED }
+public enum OrderStatusEnum { WAIT_PAY, ONGOING, DONE, DELIVERED, CANCELED }
 
 /// <summary>
 /// Order model
