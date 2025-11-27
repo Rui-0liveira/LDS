@@ -27,7 +27,6 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
   @override
   void initState() {
     super.initState();
-    // Inicia o carregamento com o filtro padrão (Todas)
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadOrders());
   }
 
@@ -55,10 +54,8 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       final List<dynamic> fetchedOrders;
 
       if (_currentFilter == OrderFilter.ongoing) {
-        // Chamada para encomendas em progresso
         fetchedOrders = await _apiClient.getOrdersInProgress(clientId, accessToken);
       } else {
-        // Chamada para todas as encomendas
         fetchedOrders = await _apiClient.getAllOrdersByClient(clientId, accessToken);
       }
 
@@ -128,31 +125,50 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                               : RefreshIndicator(
                                   onRefresh: _loadOrders,
                                   child: ListView.builder(
-                                      itemCount: _orders.length,
-                                      itemBuilder: (context, index) {
-                                          final order = _orders[index];
-                                          
-                                          // Como _orders pode ser OrderSummaryDto ou OrderProgressDto, acedemos de forma segura:
-                                          final orderId = order.id as String; 
-                                          final statusText = order.status as String;
-                                          final titleText = order is OrderProgressDto ? order.name : (order.standName ?? 'Encomenda');
-                                          
-                                          return Card(
+                                        itemCount: _orders.length,
+                                          itemBuilder: (context, index) {
+                                            final order = _orders[index];
+
+                                            String orderId;
+                                            String statusText;
+                                            String titleText;
+
+                                            if (order is OrderProgressDto) {
+                                            orderId = order.id;
+                                            statusText = 'ONGOING';
+                                            titleText = order.name;
+                                            } else if (order is OrderSummaryDto) {
+                                            orderId = order.id;
+                                            statusText = order.status;
+                                            titleText = order.standName ?? 'Encomenda';
+                                            } else if (order is Map) {
+                                            // fallback for raw JSON maps
+                                            orderId = order['id']?.toString() ?? '';
+                                            statusText = order['status']?.toString() ?? '';
+                                            titleText = order['standName']?.toString() ?? 'Encomenda';
+                                            } else {
+                                            orderId = '';
+                                            statusText = '';
+                                            titleText = 'Encomenda';
+                                            }
+
+                                            return Card(
                                               margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                               child: ListTile(
-                                                  title: Text(titleText),
-                                                  subtitle: Text('Status: $statusText'),
-                                                  
-                                                  onTap: () {
-                                                      Navigator.of(context).push(
-                                                          MaterialPageRoute(
-                                                              builder: (context) => OrderDetailPage(orderId: orderId),
-                                                          ),
-                                                      );
-                                                  },
+                                                title: Text(titleText),
+                                                subtitle: Text('Status: $statusText'),
+
+                                                onTap: () {
+                                                  if (orderId.isEmpty) return;
+                                                  Navigator.of(context).push(
+                                                    MaterialPageRoute(
+                                                      builder: (context) => OrderDetailPage(orderId: orderId),
+                                                    ),
+                                                  );
+                                                },
                                               ),
-                                          );
-                                      },
+                                            );
+                                          },
                                   ),
                               ),
               ),

@@ -98,3 +98,69 @@ class OrderCreateDto {
   }
 }
 
+@immutable
+class OrderItemDetailsDto {
+  final String productId;
+  final String? productName;
+  final int quantity;
+  final double unitPrice;
+  final double lineTotal;
+
+  const OrderItemDetailsDto({
+    required this.productId,
+    this.productName,
+    required this.quantity,
+    required this.unitPrice,
+    required this.lineTotal,
+  });
+
+  factory OrderItemDetailsDto.fromJson(Map<String, dynamic> json) {
+    return OrderItemDetailsDto(
+      productId: json['productId'],
+      productName: json['productName'],
+      quantity: json['quantity'],
+      // JSON usa 'float' (num), Dart usa double
+      unitPrice: (json['unitPrice'] as num).toDouble(), 
+      lineTotal: (json['lineTotal'] as num).toDouble(),
+    );
+  }
+}
+
+// 2. DTO de Detalhes da Encomenda (Container Principal)
+@immutable
+class OrderDetailsDto {
+  final String? standName;
+  final String? clientName;
+  final String pickupCode;
+  final String status;
+  final DateTime placedAt;
+  final double totalAmount;
+  final List<OrderItemDetailsDto> items; // ⬅️ Lista aninhada
+
+  const OrderDetailsDto({
+    this.standName,
+    this.clientName,
+    required this.pickupCode,
+    required this.status,
+    required this.placedAt,
+    required this.totalAmount,
+    required this.items,
+  });
+
+  factory OrderDetailsDto.fromJson(Map<String, dynamic> json) {
+    // Mapeamento da lista aninhada 'Items'
+    final itemsList = json['items'] as List;
+    final items = itemsList.map((i) => OrderItemDetailsDto.fromJson(i)).toList();
+
+    return OrderDetailsDto(
+      standName: json['standName'],
+      clientName: json['clientName'],
+      pickupCode: json['pickupCode'],
+      status: json['status'],
+      placedAt: DateTime.parse(json['placedAt']),
+      totalAmount: (json['totalAmount'] as num).toDouble(),
+      items: items,
+    );
+  }
+}
+
