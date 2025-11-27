@@ -185,7 +185,7 @@ class ApiClient {
 
   Future<List<OrderProgressDto>> getOrdersInProgress(
       String clientId, String accessToken) async {
-    final url = Uri.parse('$baseUrl/orders/$clientId/get_orders_in_progress');
+    final url = Uri.parse('$baseUrl/clients/$clientId/get_orders_in_progress');
 
     final response = await getAuthenticated(url, accessToken: accessToken);
 
@@ -197,6 +197,28 @@ class ApiClient {
     } else {
       throw Exception(
           'Falha ao carregar encomendas em progresso: ${response.statusCode}');
+    }
+  }
+
+  Future<OrderDetailsDto?> getOrderDetails(
+      String clientId, String orderId, String accessToken) async {
+    final url = Uri.parse('$baseUrl/orders/$clientId/view_order/$orderId');
+
+    final response = await getAuthenticated(url, accessToken: accessToken);
+
+    if (response.statusCode == 200) {
+      final List<dynamic> jsonList = json.decode(response.body);
+
+      if (jsonList.isEmpty) {
+        return null;
+      }
+
+      return OrderDetailsDto.fromJson(jsonList.first);
+    } else if (response.statusCode == 404) {
+      return null;
+    } else {
+      throw Exception(
+          'Falha ao carregar detalhes da encomenda: ${response.statusCode}');
     }
   }
 
