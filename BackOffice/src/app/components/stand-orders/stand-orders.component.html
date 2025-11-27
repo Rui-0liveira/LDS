@@ -20,7 +20,7 @@
                     A carregar pedidos…
                 </section>
 
-                    <ul>
+                <ul>
                     <li *ngFor="let order of ongoingOrders; trackBy: trackByOrderId" class="order-card">
                         <ul class="order-items">
                             <li *ngFor="let item of order.items">
@@ -82,16 +82,11 @@
 
 <ng-template #noStandSelected>
     <section class="status-message info">
-        Seleciona ou introduz um Stand ID para veres os pedidos ativos.
+        A carregar dados do stand...
     </section>
 </ng-template>
 
-<app-pickup-code-modal
-    *ngIf="modalVisible && selectedOrderForDelivery"
-    [orderId]="selectedOrderForDelivery.id"
-    [correctCode]="selectedOrderForDelivery.pickupCode"
-    [isSubmitting]="deliverySubmitting"
-    (confirmed)="onDeliveryConfirmed($event)"
-    (closed)="onDeliveryModalClosed()"
->
+<app-pickup-code-modal *ngIf="modalVisible && selectedOrderForDelivery" [orderId]="selectedOrderForDelivery.id"
+    [correctCode]="selectedOrderForDelivery.pickupCode" [isSubmitting]="deliverySubmitting"
+    (confirmed)="onDeliveryConfirmed($event)" (closed)="onDeliveryModalClosed()">
 </app-pickup-code-modal>

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import 'package:frontoffice/models/order.dart';
 import 'package:frontoffice/pages/my_orders_page.dart';
+import 'package:frontoffice/pages/payment_page.dart';
 import 'package:frontoffice/providers/auth_service.dart';
 import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/providers/event_context.dart';
@@ -127,53 +128,77 @@ class _CartPageState extends State<CartPage> {
 
       final response = await _apiClient.createOrder(dto, token);
 
+      final orderId = (response['id'] ?? response['Id'])?.toString();
+      if (orderId == null) {
+        throw Exception('Resposta inválida do servidor: orderId ausente.');
+      }
+
       if (!mounted) return;
 
       final pickupCode =
           response['pickupCode'] ?? response['PickupCode'] ?? '------';
-      final total = response['totalAmount'] ?? response['TotalAmount'];
+      final totalResponse = response['totalAmount'] ??
+          response['TotalAmount'] ??
+          cart.totalAmount;
+      final totalAsDouble =
+          (totalResponse is num) ? totalResponse.toDouble() : cart.totalAmount;
 
-      cart.clear();
-
-      final action = await showDialog<_CartCompletionAction>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Pedido criado com sucesso'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Código de levantamento: $pickupCode'),
-              if (total != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8.0),
-                  child: Text('Total: €${(total as num).toStringAsFixed(2)}'),
-                ),
-            ],
+      final paymentCompleted = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => PaymentPage(
+            orderId: orderId,
+            totalAmount: totalAsDouble,
+            authToken: token,
           ),
-          actions: [
-            TextButton(
-              onPressed: () =>
-                  Navigator.of(context).pop(_CartCompletionAction.stayOnCart),
-              child: const Text('Continuar'),
-            ),
-            TextButton(
-              onPressed: () =>
-                  Navigator.of(context).pop(_CartCompletionAction.viewOrders),
-              child: const Text('Ver encomendas'),
-            ),
-          ],
         ),
       );
 
       if (!mounted) return;
 
-      if (action == _CartCompletionAction.viewOrders) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const MyOrdersPage()),
+      if (paymentCompleted == true) {
+        cart.clear();
+
+        final action = await showDialog<_CartCompletionAction>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Pedido pago com sucesso'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Código de levantamento: $pickupCode'),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8.0),
+                  child: Text('Total: €${totalAsDouble.toStringAsFixed(2)}'),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(context).pop(_CartCompletionAction.stayOnCart),
+                child: const Text('Continuar'),
+              ),
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(context).pop(_CartCompletionAction.viewOrders),
+                child: const Text('Ver encomendas'),
+              ),
+            ],
+          ),
         );
+
+        if (!mounted) return;
+
+        if (action == _CartCompletionAction.viewOrders) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const MyOrdersPage()),
+          );
+        } else {
+          Navigator.of(context).pop();
+        }
       } else {
-        Navigator.of(context).pop();
+        _showMessage('Pagamento cancelado ou por concluir.', isError: true);
       }
     } catch (e) {
       if (!mounted) return;

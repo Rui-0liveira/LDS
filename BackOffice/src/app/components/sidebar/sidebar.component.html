@@ -2,7 +2,7 @@
   <ul>
     <li *ngFor="let it of items">
       <a [routerLink]="it.route" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-        <span class="icon" [innerHTML]="it.svg"></span>
+        <span class="icon" [innerHTML]="it.icon"></span>
         <span class="label">{{ it.label }}</span>
       </a>
     </li>

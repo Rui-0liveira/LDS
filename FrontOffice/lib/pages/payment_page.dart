@@ -7,11 +7,13 @@ import 'dart:js' as js;
 class PaymentPage extends StatefulWidget {
   final String orderId;
   final double totalAmount;
+  final String authToken;
 
   const PaymentPage({
     Key? key,
     required this.orderId,
     required this.totalAmount,
+    required this.authToken,
   }) : super(key: key);
 
   @override
@@ -36,7 +38,10 @@ class _PaymentPageState extends State<PaymentPage> {
       // Request payment intent from API
       final response = await http.post(
         Uri.parse('${ApiClient.baseUrl}/orders/${widget.orderId}/pay'),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${widget.authToken}',
+        },
         body: json.encode({'totalAmount': widget.totalAmount}),
       );
 
@@ -53,7 +58,8 @@ class _PaymentPageState extends State<PaymentPage> {
       } else {
         setState(() {
           _isLoading = false;
-          _errorMessage = 'Erro ao inicializar pagamento: ${response.statusCode}';
+          _errorMessage =
+              'Erro ao inicializar pagamento: ${response.statusCode}';
         });
       }
     } catch (e) {
@@ -66,19 +72,21 @@ class _PaymentPageState extends State<PaymentPage> {
 
   void _injectStripeScript() {
     // Inject Stripe.js script
-    js.context.callMethod('eval', ['''
+    js.context.callMethod('eval', [
+      '''
       if (!document.getElementById('stripe-js')) {
         var script = document.createElement('script');
         script.id = 'stripe-js';
         script.src = 'https://js.stripe.com/v3/';
         document.head.appendChild(script);
       }
-    ''']);
+    '''
+    ]);
   }
 
   Future<void> _processPayment() async {
     if (_paymentProcessing) return;
-    
+
     setState(() {
       _paymentProcessing = true;
     });
@@ -86,7 +94,7 @@ class _PaymentPageState extends State<PaymentPage> {
     try {
       // Call Stripe via JS interop
       final result = await _confirmCardPayment();
-      
+
       if (result == 'success') {
         await _handlePaymentSuccess();
       } else {
@@ -114,13 +122,16 @@ class _PaymentPageState extends State<PaymentPage> {
     try {
       // Send webhook callback to mark order as paid
       final response = await http.post(
-        Uri.parse('${ApiClient.baseUrl}/orders/${widget.orderId}/payment-callback'),
-        headers: {'Content-Type': 'application/json'},
+        Uri.parse(
+            '${ApiClient.baseUrl}/orders/${widget.orderId}/payment-callback'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${widget.authToken}',
+        },
         body: json.encode({'stripePaymentIntentId': _stripePaymentIntentId}),
       );
 
       if (response.statusCode == 200) {
-        // Navigate back to home page with success
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -129,9 +140,7 @@ class _PaymentPageState extends State<PaymentPage> {
               duration: Duration(seconds: 2),
             ),
           );
-          
-          // Pop all routes and go back to home
-          Navigator.of(context).popUntil((route) => route.isFirst);
+          Navigator.of(context).pop(true);
         }
       } else {
         throw Exception('Falha ao confirmar pagamento: ${response.statusCode}');
@@ -162,7 +171,8 @@ class _PaymentPageState extends State<PaymentPage> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                        const Icon(Icons.error_outline,
+                            size: 64, color: Colors.red),
                         const SizedBox(height: 16),
                         Text(
                           _errorMessage!,
@@ -215,21 +225,25 @@ class _PaymentPageState extends State<PaymentPage> {
                                 child: Column(
                                   children: [
                                     Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
                                         const Text(
                                           'Order ID:',
-                                          style: TextStyle(fontSize: 14, color: Colors.grey),
+                                          style: TextStyle(
+                                              fontSize: 14, color: Colors.grey),
                                         ),
                                         Text(
-                                          widget.orderId.substring(0, 8) + '...',
+                                          widget.orderId.substring(0, 8) +
+                                              '...',
                                           style: const TextStyle(fontSize: 14),
                                         ),
                                       ],
                                     ),
                                     const Divider(height: 24),
                                     Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
                                         const Text(
                                           'Total:',
@@ -280,7 +294,8 @@ class _PaymentPageState extends State<PaymentPage> {
                                         labelText: 'Validade',
                                         hintText: 'MM/AA',
                                         border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(8),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
                                         ),
                                       ),
                                       keyboardType: TextInputType.datetime,
@@ -293,7 +308,8 @@ class _PaymentPageState extends State<PaymentPage> {
                                         labelText: 'CVV',
                                         hintText: '123',
                                         border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(8),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
                                         ),
                                       ),
                                       keyboardType: TextInputType.number,
@@ -304,9 +320,11 @@ class _PaymentPageState extends State<PaymentPage> {
                               ),
                               const SizedBox(height: 32),
                               ElevatedButton(
-                                onPressed: _paymentProcessing ? null : _processPayment,
+                                onPressed:
+                                    _paymentProcessing ? null : _processPayment,
                                 style: ElevatedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(vertical: 16),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 16),
                                   backgroundColor: Colors.blue,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(8),
@@ -349,4 +367,3 @@ class _PaymentPageState extends State<PaymentPage> {
     );
   }
 }
-
