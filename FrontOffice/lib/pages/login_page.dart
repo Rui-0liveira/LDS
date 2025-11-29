@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:frontoffice/providers/auth_service.dart';
+import 'package:frontoffice/widgets/error_dialog.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -36,16 +37,23 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     try {
-      await authService.login(_emailController.text.trim(), _passwordController.text);
-      
-
+      await authService.login(
+        _emailController.text.trim(),
+        _passwordController.text,
+      );
     } catch (e) {
+      if (!mounted) return;
+      final message = e.toString().contains('Credenciais inválidas') ||
+              e.toString().contains('401')
+          ? 'Credenciais inválidas. Tente novamente.'
+          : 'Ocorreu um erro ao iniciar sessão. Verifique a ligação ou tente mais tarde.';
+
       setState(() {
-        _errorMessage = e.toString().contains('401') 
-            ? 'Credenciais inválidas. Tente novamente.'
-            : 'Erro de conexão: Verifique a rede ou a URL da API.';
+        _errorMessage = message;
         _isLoading = false;
       });
+
+      await ErrorDialog.show(context, message, title: 'Falha no login');
     }
   }
 

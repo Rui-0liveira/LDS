@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:frontoffice/services/api_client.dart';
+import 'package:frontoffice/widgets/error_dialog.dart';
 import 'dart:js' as js;
 
 class PaymentPage extends StatefulWidget {
@@ -56,17 +57,23 @@ class _PaymentPageState extends State<PaymentPage> {
 
         _injectStripeScript();
       } else {
+        final message =
+            'Erro ao inicializar pagamento: ${response.statusCode}';
+        if (!mounted) return;
         setState(() {
           _isLoading = false;
-          _errorMessage =
-              'Erro ao inicializar pagamento: ${response.statusCode}';
+          _errorMessage = message;
         });
+        await ErrorDialog.show(context, message, title: 'Pagamento');
       }
     } catch (e) {
+      if (!mounted) return;
+      final message = 'Erro: $e';
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Erro: $e';
+        _errorMessage = message;
       });
+      await ErrorDialog.show(context, message, title: 'Pagamento');
     }
   }
 
@@ -98,16 +105,21 @@ class _PaymentPageState extends State<PaymentPage> {
       if (result == 'success') {
         await _handlePaymentSuccess();
       } else {
+        if (!mounted) return;
         setState(() {
           _errorMessage = result;
           _paymentProcessing = false;
         });
+        await ErrorDialog.show(context, result, title: 'Pagamento');
       }
     } catch (e) {
+      if (!mounted) return;
+      final message = 'Erro ao processar pagamento: $e';
       setState(() {
-        _errorMessage = 'Erro ao processar pagamento: $e';
+        _errorMessage = message;
         _paymentProcessing = false;
       });
+      await ErrorDialog.show(context, message, title: 'Pagamento');
     }
   }
 
@@ -146,12 +158,13 @@ class _PaymentPageState extends State<PaymentPage> {
         throw Exception('Falha ao confirmar pagamento: ${response.statusCode}');
       }
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _errorMessage = 'Erro ao confirmar pagamento: $e';
-          _paymentProcessing = false;
-        });
-      }
+      if (!mounted) return;
+      final message = 'Erro ao confirmar pagamento: $e';
+      setState(() {
+        _errorMessage = message;
+        _paymentProcessing = false;
+      });
+      await ErrorDialog.show(context, message, title: 'Pagamento');
     }
   }
 
