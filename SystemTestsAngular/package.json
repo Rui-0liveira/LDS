@@ -1,8 +1,7 @@
 {
-  "name": "systemtests",
+  "name": "systemtestsangular",
   "version": "1.0.0",
-  "type": "module",
-  "main": "index.js",
+  "main": "create-post-test.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -13,8 +12,5 @@
   "dependencies": {
     "chromedriver": "^142.0.3",
     "selenium-webdriver": "^4.38.0"
-  },
-  "devDependencies": {
-    "@types/selenium-webdriver": "^4.35.4"
   }
 }
