@@ -119,7 +119,13 @@ public class StandsController : ControllerBase
             stand.Name = dto.Name;
 
         if (!string.IsNullOrEmpty(dto.Password))
-            stand.Password = dto.Password;
+        {
+            using var sha256 = System.Security.Cryptography.SHA256.Create();
+            var bytes = System.Text.Encoding.UTF8.GetBytes(dto.Password);
+            var hashBytes = sha256.ComputeHash(bytes);
+            var hashedPassword = BitConverter.ToString(hashBytes).Replace("-", string.Empty).ToLowerInvariant();
+            stand.Password = hashedPassword;
+        }
 
         if (dto.Type.HasValue)
             stand.Type = dto.Type.Value;

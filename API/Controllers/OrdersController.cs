@@ -187,6 +187,9 @@ public class OrdersController : ControllerBase
         if (stand == null)
             return NotFound("Stand not found for the products.");
 
+        if (client.Age < 18 && products.Any(p => p.ProductType == ProductTypeEnum.ALCOHOL))
+            return BadRequest("Clients under 18 cannot order alcoholic products.");
+
         var items = new List<OrderItem>();
         float totalAmount = 0f;
         foreach (var itemDto in dto.Items)

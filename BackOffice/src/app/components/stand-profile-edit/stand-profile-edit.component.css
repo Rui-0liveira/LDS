@@ -25,10 +25,27 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
+.profile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
 .profile-card h2 {
   margin-top: 0;
   margin-bottom: 20px;
   color: #333;
+}
+
+.logout-btn {
+  background: #e53935;
+  color: #fff;
+}
+
+.logout-btn:hover:not(:disabled) {
+  background: #c62828;
 }
 
 .status-section {

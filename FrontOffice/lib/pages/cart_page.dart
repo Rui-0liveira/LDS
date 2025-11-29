@@ -11,6 +11,7 @@ import 'package:frontoffice/providers/auth_service.dart';
 import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/providers/event_context.dart';
 import 'package:frontoffice/services/api_client.dart';
+import 'package:frontoffice/widgets/error_dialog.dart';
 
 enum _CartCompletionAction { stayOnCart, viewOrders }
 
@@ -202,10 +203,11 @@ class _CartPageState extends State<CartPage> {
       }
     } catch (e) {
       if (!mounted) return;
+      final friendly = _extractErrorMessage(e);
       setState(() {
-        _submissionError = e.toString();
+        _submissionError = friendly;
       });
-      _showMessage('Não foi possível concluir a encomenda: $e', isError: true);
+      _showMessage(friendly, isError: true);
     } finally {
       if (mounted) {
         setState(() {
@@ -243,12 +245,28 @@ class _CartPageState extends State<CartPage> {
   }
 
   void _showMessage(String message, {bool isError = false}) {
+    if (!mounted) return;
+
+    if (isError) {
+      ErrorDialog.show(context, message);
+      return;
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? Colors.red : null,
+        backgroundColor: null,
       ),
     );
+  }
+
+  String _extractErrorMessage(Object error) {
+    final raw = error.toString();
+    final cleaned = raw.replaceFirst(RegExp(r'^Exception:\s*'), '').trim();
+    if (cleaned.isEmpty) {
+      return 'Ocorreu um erro inesperado. Tente novamente.';
+    }
+    return cleaned;
   }
 }
 

@@ -1,8 +1,9 @@
 import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { StandProfileService } from '../../services/stand-profile.service';
-import { CurrentUser } from '../../models/user.model';
+import { CurrentUser, StandUser } from '../../models/user.model';
 
 @Component({
   selector: 'app-stand-profile-edit',
@@ -12,13 +13,14 @@ import { CurrentUser } from '../../models/user.model';
 export class StandProfileEditComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly profileService = inject(StandProfileService);
+  private readonly router = inject(Router);
 
   standId: string | null = null;
   name = '';
   email = '';
   password = '';
   standType = 'FOOD_TRUCK';
-  standStatus = 'OPEN';
+  standStatus = 'CLOSED';
   
   submitting = false;
   togglingStatus = false;
@@ -37,10 +39,12 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
     this.authSub = this.auth.currentUser$
       .pipe(filter((u): u is CurrentUser => u !== null && u.userType === 'Stand'))
       .subscribe((user) => {
-        this.standId = user.id;
-        this.name = user.name || '';
-        this.email = user.email || '';
-        this.standStatus = (user as any)?.status || 'OPEN';
+        const standUser = user as StandUser;
+        this.standId = standUser.id;
+        this.name = standUser.name || '';
+        this.email = standUser.email || '';
+        this.standType = standUser.standType || this.standType;
+        this.standStatus = standUser.standStatus || 'CLOSED';
       });
   }
 
@@ -124,4 +128,9 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
 
   // expose Object.keys for template iteration
   objectKeys = Object.keys;
+
+  logout(): void {
+    this.auth.logout();
+    this.router.navigate(['/login']);
+  }
 }

@@ -237,17 +237,30 @@ class ApiClient {
     }
 
     String message = 'Falha ao criar encomenda. Código: ${response.statusCode}';
+    dynamic decoded;
     try {
-      final decoded = json.decode(response.body);
-      if (decoded is Map<String, dynamic>) {
-        if (decoded.containsKey('message')) {
-          message = decoded['message']!.toString();
-        } else if (decoded.values.isNotEmpty) {
-          message = decoded.values.first.toString();
-        }
+      if (response.body.isNotEmpty) {
+        decoded = json.decode(response.body);
       }
     } catch (_) {
-      // Mantemos mensagem padrão quando o body não é JSON.
+      decoded = null;
+    }
+
+    if (decoded is Map<String, dynamic>) {
+      if (decoded.containsKey('message')) {
+        message = decoded['message']!.toString();
+      } else if (decoded.values.isNotEmpty) {
+        message = decoded.values.first.toString();
+      }
+    } else if (decoded is List && decoded.isNotEmpty) {
+      message = decoded.first.toString();
+    } else if (decoded is String && decoded.trim().isNotEmpty) {
+      message = decoded.trim();
+    } else {
+      final bodyTrimmed = response.body.trim();
+      if (bodyTrimmed.isNotEmpty) {
+        message = bodyTrimmed;
+      }
     }
 
     throw Exception(message);
