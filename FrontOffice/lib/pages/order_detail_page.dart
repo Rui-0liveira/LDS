@@ -6,6 +6,9 @@ import 'package:frontoffice/providers/auth_service.dart';
 import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/models/order.dart'; // Contém OrderDetailDto e OrderItemDto
 import 'package:intl/intl.dart'; 
+import 'package:frontoffice/widgets/main_bottom_nav.dart';
+import 'package:frontoffice/pages/event_selection_page.dart';
+import 'package:frontoffice/pages/my_orders_page.dart';
 
 class OrderDetailPage extends StatefulWidget {
   final String orderId;
@@ -19,6 +22,7 @@ class OrderDetailPage extends StatefulWidget {
 class _OrderDetailPageState extends State<OrderDetailPage> {
   final ApiClient _apiClient = ApiClient();
   OrderDetailsDto? _orderDetails;
+  OrderProgressDto? _orderProgress;
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -54,9 +58,23 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
 
       // Chamada segura à API, usando clientId e orderId
       final details = await _apiClient.getOrderDetails(clientId, widget.orderId, accessToken);
+      OrderProgressDto? progress;
+      try {
+        final progressList =
+            await _apiClient.getOrdersInProgress(clientId, accessToken);
+        for (final p in progressList) {
+          if (p.id == widget.orderId) {
+            progress = p;
+            break;
+          }
+        }
+      } catch (_) {
+        progress = null;
+      }
       
       setState(() {
         _orderDetails = details;
+        _orderProgress = progress;
         _isLoading = false;
       });
     } catch (e) {
@@ -71,16 +89,49 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detalhes da Encomenda'),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Pedido',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _errorMessage != null
+                        ? Center(child: Text('Erro: $_errorMessage'))
+                        : _orderDetails == null
+                            ? const Center(
+                                child: Text('Detalhes não encontrados.'),
+                              )
+                            : _buildDetailsView(_orderDetails!),
+              ),
+            ],
+          ),
+        ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _errorMessage != null
-              ? Center(child: Text('Erro: $_errorMessage'))
-              : _orderDetails == null
-                  ? const Center(child: Text('Detalhes não encontrados.'))
-                  : _buildDetailsView(_orderDetails!),
+      bottomNavigationBar: MainBottomNav(
+        currentItem: MainBottomNavItem.account,
+        onItemSelected: _handleNavigation,
+      ),
     );
   }
 
@@ -88,55 +139,169 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     final formatter = DateFormat('dd/MM/yyyy HH:mm');
     final currencyFormatter = NumberFormat.currency(locale: 'pt_PT', symbol: '€');
 
+    final queuePosition =
+        _orderProgress?.queuePosition != null ? '${_orderProgress!.queuePosition}' : '—';
+    final etaText = _orderProgress?.etaMinutes != null
+        ? '${_orderProgress!.etaMinutes} min'
+        : '—';
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Stand: ${details.standName}',
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Text('Código de Levantamento: ${details.pickupCode}', style: TextStyle(color: Colors.grey[700])),
-          Text('Data: ${formatter.format(details.placedAt)}', style: TextStyle(color: Colors.grey[700])),
-          const SizedBox(height: 16),
-          
-          Chip(
-            label: Text(details.status, style: const TextStyle(color: Colors.white)),
-            backgroundColor: details.status == 'ONGOING' ? Colors.blue : Colors.green,
-          ),
-          const Divider(height: 32),
-
-          const Text('Items Pedidos', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 12),
-          ...details.items.map((item) => ListTile(
-                title: Text(item.productName ?? 'Produto'),
-                trailing: Text(
-                  '${item.quantity} x ${currencyFormatter.format(item.unitPrice)}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5EFFB),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Column(
+              children: [
+                const Icon(Icons.qr_code_2, size: 180, color: Colors.black87),
+                const SizedBox(height: 16),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: const Color(0xFFB5B1C7)),
+                    borderRadius: BorderRadius.circular(14),
+                    color: Colors.white,
+                  ),
+                  child: Text(
+                    'Código de levantamento: ${details.pickupCode}',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
-                subtitle: Text('Total: ${currencyFormatter.format(item.lineTotal)}'),
-              )).toList(),
-          
-          const Divider(height: 32, thickness: 2),
-
+                const SizedBox(height: 20),
+                _InfoRow(label: 'Lugar na fila', value: queuePosition),
+                const SizedBox(height: 8),
+                _InfoRow(label: 'Tempo estimado', value: etaText),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            details.standName ?? 'Stand',
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Estado: ${details.status}',
+            style: const TextStyle(color: Color(0xFF8E8A9E)),
+          ),
+          Text(
+            'Data: ${formatter.format(details.placedAt)}',
+            style: const TextStyle(color: Color(0xFF8E8A9E)),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Itens',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 12),
+          ...details.items.map(
+            (item) => Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF4F1F8),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.productName ?? 'Produto',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text('${item.quantity}x',
+                            style:
+                                const TextStyle(color: Color(0xFF8E8A9E))),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    currencyFormatter.format(item.lineTotal),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 16),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('TOTAL DA ENCOMENDA', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+              const Text('Total',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
               Text(
                 currencyFormatter.format(details.totalAmount),
-                style: TextStyle(
-                  fontSize: 24, 
-                  fontWeight: FontWeight.bold, 
-                  color: Theme.of(context).primaryColor
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
             ],
           ),
         ],
       ),
+    );
+  }
+
+  void _handleNavigation(MainBottomNavItem item) {
+    if (item == MainBottomNavItem.account) return;
+
+    if (item == MainBottomNavItem.home) {
+      _navigateToEventList();
+    } else if (item == MainBottomNavItem.map) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Mapa ainda não disponível.')),
+      );
+    }
+  }
+
+  void _navigateToEventList() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const EventSelectionPage()),
+      (route) => false,
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _InfoRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: Color(0xFF8E8A9E)),
+        ),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     );
   }
 }

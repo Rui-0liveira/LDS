@@ -56,6 +56,26 @@ class ApiClient {
     return allStands.where((stand) => stand.eventName == eventName).toList();
   }
 
+  /// Fetch stands directly associated with an event (server-side filtering)
+  Future<List<Stand>> getStandsByEventId(String eventId) async {
+    try {
+      final response =
+          await http.get(Uri.parse('$baseUrl/clients/get_event/$eventId/stands'));
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body);
+        return data.map((json) => Stand.fromJson(json)).toList();
+      } else if (response.statusCode == 404) {
+        return [];
+      } else {
+        throw Exception(
+            'Failed to load stands for event: ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception('Error fetching stands for event: $e');
+    }
+  }
+
   Future<List<Product>> getMenuByStandId(String standId) async {
     final url = Uri.parse('$baseUrl/stands/$standId/view_stand_menu');
 

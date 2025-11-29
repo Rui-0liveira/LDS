@@ -6,6 +6,8 @@ import 'package:frontoffice/providers/auth_service.dart';
 import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/models/order.dart';
 import 'package:frontoffice/pages/order_detail_page.dart';
+import 'package:frontoffice/pages/event_selection_page.dart';
+import 'package:frontoffice/widgets/main_bottom_nav.dart';
 
 enum OrderFilter { all, ongoing }
 
@@ -174,6 +176,29 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
               ),
           ],
       ),
+      bottomNavigationBar: MainBottomNav(
+        currentItem: MainBottomNavItem.account,
+        onItemSelected: _handleNavigation,
+      ),
+    );
+  }
+
+  void _handleNavigation(MainBottomNavItem item) {
+    if (item == MainBottomNavItem.account) return;
+
+    if (item == MainBottomNavItem.home) {
+      _navigateToEventList();
+    } else if (item == MainBottomNavItem.map) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Mapa ainda não disponível.')),
+      );
+    }
+  }
+
+  void _navigateToEventList() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const EventSelectionPage()),
+      (route) => false,
     );
   }
 }

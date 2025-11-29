@@ -3,9 +3,12 @@
 import 'package:flutter/material.dart';
 import 'package:frontoffice/models/product.dart';
 import 'package:frontoffice/pages/cart_page.dart';
+import 'package:frontoffice/pages/event_selection_page.dart';
+import 'package:frontoffice/pages/my_orders_page.dart';
 import 'package:frontoffice/pages/stand_feed_page.dart';
 import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/services/api_client.dart';
+import 'package:frontoffice/widgets/main_bottom_nav.dart';
 import 'package:provider/provider.dart';
 
 // 1. O Widget Principal (Stateless, para aceitar os parâmetros)
@@ -39,6 +42,12 @@ class _StandMenuPageState extends State<StandMenuPage>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _loadMenu();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   // Método que chama o serviço e atualiza o estado
@@ -124,129 +133,154 @@ class _StandMenuPageState extends State<StandMenuPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.standName),
-        actions: [
-          Consumer<Cart>(
-            builder: (context, cart, _) => Padding(
-              padding: const EdgeInsets.only(right: 8.0),
-              child: Badge(
-                isLabelVisible: cart.itemCount > 0,
-                label: Text('${cart.itemCount}'),
-                child: IconButton(
-                  icon: const Icon(Icons.shopping_cart),
-                  tooltip: 'Ver carrinho',
-                  onPressed: _openCart,
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.standName,
+                          style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey.shade900,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          widget.isStandOpen ? 'Aberto agora' : 'Fechado',
+                          style: TextStyle(
+                            color: widget.isStandOpen
+                                ? const Color(0xFF2E7D32)
+                                : const Color(0xFFD32F2F),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Consumer<Cart>(
+                    builder: (context, cart, _) => Badge(
+                      isLabelVisible: cart.itemCount > 0,
+                      label: Text('${cart.itemCount}'),
+                      child: IconButton(
+                        icon: const Icon(Icons.shopping_bag_outlined),
+                        tooltip: 'Ver carrinho',
+                        onPressed: _openCart,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF5EFFB),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: TabBar(
+                  controller: _tabController,
+                  indicator: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  labelColor: const Color(0xFF5E4B9B),
+                  unselectedLabelColor: const Color(0xFF8E8A9E),
+                  tabs: const [
+                    Tab(text: 'Menu'),
+                    Tab(text: 'Feed'),
+                  ],
                 ),
               ),
             ),
-          ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: const [Tab(text: 'Menu'), Tab(text: 'Feed')],
+            const SizedBox(height: 12),
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildMenuBody(),
+                  StandFeedPage(standId: widget.standId),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          // Menu tab
-          _isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : _errorMessage != null
-                  ? Center(child: Text(_errorMessage!))
-                  : _menuItems.isEmpty
-                      ? const Center(
-                          child: Text('Nenhum item de menu disponível.'))
-                      : ListView.builder(
-                          itemCount: _menuItems.length,
-                          itemBuilder: (context, index) {
-                            final product = _menuItems[index];
-                            return Consumer<Cart>(
-                              builder: (context, cart, _) {
-                                final quantity = cart.quantityFor(product.id);
-                                return Card(
-                                  margin: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 6),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(12.0),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                product.name,
-                                                style: const TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 16),
-                                              ),
-                                            ),
-                                            Text(
-                                                '€${product.price.toStringAsFixed(2)}',
-                                                style: const TextStyle(
-                                                    fontSize: 15,
-                                                    fontWeight:
-                                                        FontWeight.w600)),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          product.description,
-                                          style: TextStyle(
-                                            color: product.isActive
-                                                ? Colors.black87
-                                                : Colors.grey,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 12),
-                                        Row(
-                                          children: [
-                                            if (!widget.isStandOpen)
-                                              const Chip(
-                                                label: Text('Stand fechado'),
-                                                backgroundColor: Colors.grey,
-                                              )
-                                            else if (!product.isActive)
-                                              const Chip(
-                                                label: Text('Indisponível'),
-                                                backgroundColor:
-                                                    Colors.redAccent,
-                                                labelStyle: TextStyle(
-                                                    color: Colors.white),
-                                              ),
-                                            const Spacer(),
-                                            FilledButton.icon(
-                                              icon: const Icon(
-                                                  Icons.add_shopping_cart),
-                                              label: Text(
-                                                quantity > 0
-                                                    ? 'Adicionar (+${quantity.toString()})'
-                                                    : 'Adicionar',
-                                              ),
-                                              onPressed: (product.isActive &&
-                                                      widget.isStandOpen)
-                                                  ? () =>
-                                                      _handleAddProduct(product)
-                                                  : null,
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            );
-                          },
-                        ),
-          // Feed tab
-          StandFeedPage(standId: widget.standId),
-        ],
+      bottomNavigationBar: MainBottomNav(
+        currentItem: MainBottomNavItem.home,
+        onItemSelected: _handleNavigation,
+      ),
+    );
+  }
+
+  Widget _buildMenuBody() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_errorMessage != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(_errorMessage!),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadMenu,
+              child: const Text('Recarregar'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_menuItems.isEmpty) {
+      return const Center(child: Text('Nenhum item de menu disponível.'));
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadMenu,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        itemBuilder: (context, index) {
+          final product = _menuItems[index];
+          return Consumer<Cart>(
+            builder: (context, cart, _) {
+              final quantity = cart.quantityFor(product.id);
+              return _ProductCard(
+                product: product,
+                quantity: quantity,
+                isStandOpen: widget.isStandOpen,
+                onAdd: () => _handleAddProduct(product),
+                onRemove: quantity > 0
+                    ? () =>
+                        cart.updateQuantity(product.id, quantity - 1)
+                    : null,
+              );
+            },
+          );
+        },
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemCount: _menuItems.length,
       ),
     );
   }
@@ -263,6 +297,152 @@ class _StandMenuPageState extends State<StandMenuPage>
       SnackBar(
         content: Text(message),
         backgroundColor: isError ? Colors.red : null,
+      ),
+    );
+  }
+
+  void _handleNavigation(MainBottomNavItem item) {
+    if (item == MainBottomNavItem.home) {
+      _navigateToEventList();
+      return;
+    } else if (item == MainBottomNavItem.account) {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const MyOrdersPage()),
+      );
+    } else if (item == MainBottomNavItem.map) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Mapa ainda não disponível.')),
+      );
+    }
+  }
+
+  void _navigateToEventList() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const EventSelectionPage()),
+      (route) => false,
+    );
+  }
+}
+
+class _ProductCard extends StatelessWidget {
+  final Product product;
+  final int quantity;
+  final bool isStandOpen;
+  final VoidCallback onAdd;
+  final VoidCallback? onRemove;
+
+  const _ProductCard({
+    required this.product,
+    required this.quantity,
+    required this.isStandOpen,
+    required this.onAdd,
+    this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isAvailable = product.isActive && isStandOpen;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F1F8),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2DCEC)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(Icons.image_outlined, color: Color(0xFFB5B1C7)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  product.name,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  product.description,
+                  style: TextStyle(
+                    color:
+                        isAvailable ? const Color(0xFF5C5A65) : Colors.grey,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Text(
+                      '€${product.price.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const Spacer(),
+                    _QuantityButton(
+                      icon: Icons.remove,
+                      onTap: quantity > 0 ? onRemove : null,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        '$quantity',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    _QuantityButton(
+                      icon: Icons.add,
+                      onTap: isAvailable ? onAdd : null,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuantityButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  const _QuantityButton({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          color: onTap == null ? const Color(0xFFE2DCEC) : Colors.black,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(
+          icon,
+          color: onTap == null ? const Color(0xFFB5B1C7) : Colors.white,
+          size: 16,
+        ),
       ),
     );
   }
