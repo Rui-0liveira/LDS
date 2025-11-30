@@ -7,11 +7,13 @@ import 'package:provider/provider.dart';
 import 'package:frontoffice/models/order.dart';
 import 'package:frontoffice/pages/my_orders_page.dart';
 import 'package:frontoffice/pages/payment_page.dart';
+import 'package:frontoffice/pages/event_selection_page.dart';
 import 'package:frontoffice/providers/auth_service.dart';
 import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/providers/event_context.dart';
 import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/widgets/error_dialog.dart';
+import 'package:frontoffice/widgets/main_bottom_nav.dart';
 
 enum _CartCompletionAction { stayOnCart, viewOrders }
 
@@ -30,34 +32,76 @@ class _CartPageState extends State<CartPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Carrinho'),
-      ),
-      body: Consumer<Cart>(
-        builder: (context, cart, _) {
-          if (cart.isEmpty) {
-            return _buildEmptyState(context);
-          }
-
-          return Column(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Carrinho',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
               Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.all(12),
-                  itemCount: cart.items.length,
-                  itemBuilder: (context, index) =>
-                      _CartItemCard(item: cart.items[index]),
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                child: Consumer<Cart>(
+                  builder: (context, cart, _) {
+                    if (cart.isEmpty) {
+                      return _buildEmptyState(context);
+                    }
+
+                    return Column(
+                      children: [
+                        Expanded(
+                          child: ListView.separated(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            itemCount: cart.items.length,
+                            itemBuilder: (context, index) {
+                              final item = cart.items[index];
+                              return _CartItemTile(
+                                item: item,
+                                onIncrement: () => cart.updateQuantity(
+                                    item.productId, item.quantity + 1),
+                                onDecrement: () => cart.updateQuantity(
+                                    item.productId, item.quantity - 1),
+                                onRemove: () => cart.removeItem(item.productId),
+                              );
+                            },
+                            separatorBuilder: (_, __) => const SizedBox(height: 12),
+                          ),
+                        ),
+                        _CheckoutPanel(
+                          cart: cart,
+                          isSubmitting: _isSubmitting,
+                          submissionError: _submissionError,
+                          onCheckout: _checkout,
+                          onClear: cart.clear,
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
-              _CartSummary(
-                isSubmitting: _isSubmitting,
-                submissionError: _submissionError,
-                onCheckout: _checkout,
-              ),
             ],
-          );
-        },
+          ),
+        ),
+      ),
+      bottomNavigationBar: MainBottomNav(
+        currentItem: MainBottomNavItem.home,
+        onItemSelected: _handleNavigation,
       ),
     );
   }
@@ -67,14 +111,24 @@ class _CartPageState extends State<CartPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.shopping_cart_outlined,
-              size: 48, color: Colors.grey),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5EFFB),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(Icons.shopping_cart_outlined,
+                size: 48, color: Color(0xFF9D95B3)),
+          ),
           const SizedBox(height: 16),
-          const Text('O carrinho está vazio.'),
-          const SizedBox(height: 16),
-          ElevatedButton(
+          const Text(
+            'O carrinho está vazio',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(height: 12),
+          TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Voltar'),
+            child: const Text('Voltar para o menu'),
           ),
         ],
       ),
@@ -268,140 +322,225 @@ class _CartPageState extends State<CartPage> {
     }
     return cleaned;
   }
+
+  void _handleNavigation(MainBottomNavItem item) {
+    if (item == MainBottomNavItem.home) {
+      _navigateToEventList();
+      return;
+    } else if (item == MainBottomNavItem.account) {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const MyOrdersPage()),
+      );
+    } else if (item == MainBottomNavItem.map) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Mapa ainda não disponível.')),
+      );
+    }
+  }
+
+  void _navigateToEventList() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const EventSelectionPage()),
+      (route) => false,
+    );
+  }
 }
 
-class _CartItemCard extends StatelessWidget {
+class _CartItemTile extends StatelessWidget {
   final CartItem item;
+  final VoidCallback onIncrement;
+  final VoidCallback onDecrement;
+  final VoidCallback onRemove;
 
-  const _CartItemCard({required this.item});
+  const _CartItemTile({
+    required this.item,
+    required this.onIncrement,
+    required this.onDecrement,
+    required this.onRemove,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final cart = context.read<Cart>();
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F1F8),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2DCEC)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(Icons.image_outlined, color: Color(0xFFB5B1C7)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    item.productName,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item.productName,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: onRemove,
+                      child: const Icon(Icons.close, size: 18, color: Color(0xFF9D95B3)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '€${item.price.toStringAsFixed(2)}',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
-                Text('€${item.price.toStringAsFixed(2)}'),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.remove_circle_outline),
-                  onPressed: () =>
-                      cart.updateQuantity(item.productId, item.quantity - 1),
-                ),
-                Text('${item.quantity}',
-                    style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w600)),
-                IconButton(
-                  icon: const Icon(Icons.add_circle_outline),
-                  onPressed: () =>
-                      cart.updateQuantity(item.productId, item.quantity + 1),
-                ),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => cart.removeItem(item.productId),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    _QuantityChip(icon: Icons.remove, onTap: onDecrement),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        '${item.quantity}',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    _QuantityChip(icon: Icons.add, onTap: onIncrement),
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _CartSummary extends StatelessWidget {
+class _QuantityChip extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _QuantityChip({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: Colors.black,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, color: Colors.white, size: 18),
+      ),
+    );
+  }
+}
+
+class _CheckoutPanel extends StatelessWidget {
+  final Cart cart;
   final bool isSubmitting;
   final String? submissionError;
   final Future<void> Function() onCheckout;
+  final VoidCallback onClear;
 
-  const _CartSummary({
+  const _CheckoutPanel({
+    required this.cart,
     required this.isSubmitting,
     required this.submissionError,
     required this.onCheckout,
+    required this.onClear,
   });
 
   @override
   Widget build(BuildContext context) {
-    final cart = context.watch<Cart>();
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        boxShadow: const [
-          BoxShadow(
-              color: Colors.black12, offset: Offset(0, -2), blurRadius: 6),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (cart.standName != null)
-            Text(
-              'Stand: ${cart.standName}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Total',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              Text('€${cart.totalAmount.toStringAsFixed(2)}',
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.bold)),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (cart.standName != null)
+          Text(
+            'Barraca: ${cart.standName}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              OutlinedButton.icon(
-                icon: const Icon(Icons.clear_all),
-                label: const Text('Limpar'),
-                onPressed: cart.isEmpty ? null : cart.clear,
-              ),
-              const Spacer(),
-              FilledButton.icon(
-                icon: isSubmitting
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Icon(Icons.check_circle_outline),
-                label: Text(isSubmitting ? 'Enviando...' : 'Finalizar pedido'),
-                onPressed: isSubmitting ? null : () => onCheckout(),
-              ),
-            ],
-          ),
-          if (submissionError != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              submissionError!,
-              style: const TextStyle(color: Colors.red),
-            ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Total',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            Text('€${cart.totalAmount.toStringAsFixed(2)}',
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            TextButton(
+              onPressed: cart.isEmpty ? null : onClear,
+              child: const Text('Limpar tudo'),
+            ),
+            const Spacer(),
+          ],
+        ),
+        ElevatedButton(
+          onPressed: isSubmitting ? null : () => onCheckout(),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.black,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: isSubmitting
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Text(
+                  'Check-out (Total €${cart.totalAmount.toStringAsFixed(2)})',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+        ),
+        if (submissionError != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            submissionError!,
+            style: const TextStyle(color: Colors.red),
+            textAlign: TextAlign.center,
+          ),
         ],
-      ),
+      ],
     );
   }
 }

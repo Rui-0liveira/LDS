@@ -6,6 +6,9 @@ import 'package:frontoffice/providers/auth_service.dart';
 import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/models/order.dart';
 import 'package:frontoffice/pages/order_detail_page.dart';
+import 'package:frontoffice/pages/event_selection_page.dart';
+import 'package:frontoffice/widgets/main_bottom_nav.dart';
+import 'package:intl/intl.dart';
 
 enum OrderFilter { all, ongoing }
 
@@ -23,6 +26,8 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
   String? _errorMessage;
   
   OrderFilter _currentFilter = OrderFilter.all;
+  final DateFormat _dateFormatter = DateFormat('dd/MM/yyyy HH:mm');
+  bool _sortDescending = true;
 
   @override
   void initState() {
@@ -62,6 +67,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       setState(() {
         _orders = fetchedOrders;
         _isLoading = false;
+        _sortOrders();
       });
     } catch (e) {
       setState(() {
@@ -114,6 +120,24 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                       ],
                   ),
               ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Mais recente'),
+                      selected: _sortDescending,
+                      onSelected: (_) => _setSortOrder(true),
+                    ),
+                    ChoiceChip(
+                      label: const Text('Mais antigo'),
+                      selected: !_sortDescending,
+                      onSelected: (_) => _setSortOrder(false),
+                    ),
+                  ],
+                ),
+              ),
 
               Expanded(
                   child: _isLoading
@@ -152,12 +176,29 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                                             titleText = 'Encomenda';
                                             }
 
+                                            final dateText = _formatOrderDate(order);
+
                                             return Card(
                                               margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                               child: ListTile(
                                                 title: Text(titleText),
                                                 subtitle: Text('Status: $statusText'),
-
+                                                trailing: Column(
+                                                  mainAxisAlignment: MainAxisAlignment.center,
+                                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                                  children: [
+                                                    if (dateText != null)
+                                                      Text(
+                                                        dateText,
+                                                        style: const TextStyle(
+                                                          fontSize: 12,
+                                                          fontWeight: FontWeight.w600,
+                                                        ),
+                                                      ),
+                                                    const SizedBox(height: 4),
+                                                    const Icon(Icons.arrow_forward_ios, size: 16),
+                                                  ],
+                                                ),
                                                 onTap: () {
                                                   if (orderId.isEmpty) return;
                                                   Navigator.of(context).push(
@@ -174,6 +215,78 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
               ),
           ],
       ),
+      bottomNavigationBar: MainBottomNav(
+        currentItem: MainBottomNavItem.account,
+        onItemSelected: _handleNavigation,
+      ),
     );
+  }
+
+  void _handleNavigation(MainBottomNavItem item) {
+    if (item == MainBottomNavItem.account) return;
+
+    if (item == MainBottomNavItem.home) {
+      _navigateToEventList();
+    } else if (item == MainBottomNavItem.map) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Mapa ainda não disponível.')),
+      );
+    }
+  }
+
+  void _navigateToEventList() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const EventSelectionPage()),
+      (route) => false,
+    );
+  }
+
+  String? _formatOrderDate(dynamic order) {
+    DateTime? placedAt;
+
+    if (order is OrderSummaryDto) {
+      placedAt = order.placedAt;
+    } else if (order is Map && order['placedAt'] != null) {
+      final value = order['placedAt'];
+      if (value is DateTime) {
+        placedAt = value;
+      } else if (value is String) {
+        placedAt = DateTime.tryParse(value);
+      }
+    }
+
+    return placedAt != null ? _dateFormatter.format(placedAt) : null;
+  }
+
+  void _sortOrders() {
+    _orders.sort((a, b) {
+      final aDate = _extractPlacedAt(a);
+      final bDate = _extractPlacedAt(b);
+
+      if (aDate == null && bDate == null) return 0;
+      if (aDate == null) return _sortDescending ? 1 : -1;
+      if (bDate == null) return _sortDescending ? -1 : 1;
+
+      final comparison = aDate.compareTo(bDate);
+      return _sortDescending ? -comparison : comparison;
+    });
+  }
+
+  DateTime? _extractPlacedAt(dynamic order) {
+    if (order is OrderSummaryDto) return order.placedAt;
+    if (order is Map && order['placedAt'] != null) {
+      final value = order['placedAt'];
+      if (value is DateTime) return value;
+      if (value is String) return DateTime.tryParse(value);
+    }
+    return null;
+  }
+
+  void _setSortOrder(bool descending) {
+    if (_sortDescending == descending) return;
+    setState(() {
+      _sortDescending = descending;
+      _sortOrders();
+    });
   }
 }

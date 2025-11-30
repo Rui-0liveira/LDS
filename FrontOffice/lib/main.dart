@@ -4,7 +4,7 @@ import 'package:frontoffice/providers/event_context.dart';
 import 'package:frontoffice/providers/cart.dart';
 import 'package:frontoffice/providers/auth_service.dart';
 import 'package:frontoffice/pages/login_page.dart';
-import 'package:frontoffice/pages/home_page.dart';
+import 'package:frontoffice/pages/event_selection_page.dart';
 
 void main() {
   runApp(const MyApp());
@@ -45,7 +45,7 @@ class InitialPage extends StatelessWidget {
           return const LoginPage();
         }
 
-        return const HomePage();
+        return const EventSelectionPage();
       },
     );
   }
