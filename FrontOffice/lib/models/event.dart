@@ -28,9 +28,13 @@ class Event {
       venueName: json['venueName'],
       startAt: DateTime.parse(json['startAt']),
       endAt: DateTime.parse(json['endAt']),
-      centerLat: json['centerLat'],
-      centerLng: json['centerLng'],
-      radiusMeters: json['radiusMeters'].toDouble(),
+      
+      // --- CORREÇÃO AQUI ---
+      // Usamos "as num" para aceitar int ou double, e depois convertemos para double.
+      // Isto previne o erro "type 'int' is not a subtype of type 'double'" no Windows.
+      centerLat: (json['centerLat'] as num).toDouble(),
+      centerLng: (json['centerLng'] as num).toDouble(),
+      radiusMeters: (json['radiusMeters'] as num).toDouble(),
     );
   }
 

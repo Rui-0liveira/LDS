@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/widgets/error_dialog.dart';
-import 'dart:js' as js;
+//import 'dart:js' as js;
 
 class PaymentPage extends StatefulWidget {
   final String orderId;
@@ -79,16 +79,16 @@ class _PaymentPageState extends State<PaymentPage> {
 
   void _injectStripeScript() {
     // Inject Stripe.js script
-    js.context.callMethod('eval', [
-      '''
-      if (!document.getElementById('stripe-js')) {
-        var script = document.createElement('script');
-        script.id = 'stripe-js';
-        script.src = 'https://js.stripe.com/v3/';
-        document.head.appendChild(script);
-      }
-    '''
-    ]);
+    //js.context.callMethod('eval', [
+    //  '''
+    //  if (!document.getElementById('stripe-js')) {
+    //    var script = document.createElement('script');
+    //    script.id = 'stripe-js';
+    //    script.src = 'https://js.stripe.com/v3/';
+    //    document.head.appendChild(script);
+    //  }
+    //'''
+    //]);
   }
 
   Future<void> _processPayment() async {

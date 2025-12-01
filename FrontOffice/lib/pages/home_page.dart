@@ -71,7 +71,6 @@ class HomePage extends StatelessWidget {
               },
             ),
             const SizedBox(height: 16),
-            // TODO: Adicionar Card para Publicações/Notícias
           ],
         ),
       ),

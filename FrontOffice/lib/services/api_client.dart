@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:frontoffice/models/event.dart';
@@ -9,11 +10,19 @@ import 'package:frontoffice/models/auth.dart';
 import 'package:frontoffice/models/order.dart';
 
 class ApiClient {
-  // TODO: Configurar baseUrl conforme ambiente (dev/prod)
   // Use `localhost` when running in a browser; 10.0.2.2 is Android emulator host.
   static String get baseUrl {
-    if (kIsWeb) return 'http://localhost:5000/api';
-    return 'http://10.0.2.2:5000/api';
+    if (kIsWeb) {
+      return 'http://localhost:5000/api'; 
+    }
+    
+    // Se for Android (Emulador)
+    if (Platform.isAndroid) {
+      return 'http://10.0.2.2:5000/api'; 
+    }
+    
+    // Se for Windows, iOS ou macOS
+    return 'http://localhost:5000/api'; 
   }
 
   /// Fetch all active events
