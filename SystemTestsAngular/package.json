@@ -1,0 +1,16 @@
+{
+  "name": "systemtestsangular",
+  "version": "1.0.0",
+  "main": "create-post-test.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "chromedriver": "^142.0.3",
+    "selenium-webdriver": "^4.38.0"
+  }
+}

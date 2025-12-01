@@ -1,5 +1,3 @@
-// Em: lib/pages/event_selection_page.dart
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:geolocator/geolocator.dart';
