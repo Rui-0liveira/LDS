@@ -18,7 +18,7 @@ Future<void> waitFor(WidgetTester tester, Finder finder, {Duration timeout = con
   }
   
   if (!found) {
-    throw Exception('TIMEOUT: O elemento ${finder.description} nunca apareceu após ${timeout.inSeconds} segundos.');
+    throw Exception('TIMEOUT: O elemento ${finder} nunca apareceu após ${timeout.inSeconds} segundos.');
   }
 }
 
