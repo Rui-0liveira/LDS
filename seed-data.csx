@@ -25,6 +25,7 @@ static class Runner
         await using var transaction = await connection.BeginTransactionAsync();
 
         await ResetDatabaseAsync(connection, transaction);
+        await UpsertAdminsAsync(connection, transaction, dataset.Admins);
         await UpsertClientsAsync(connection, transaction, dataset.Clients);
 
         foreach (var eventSeed in dataset.Events)
@@ -75,6 +76,42 @@ static class Runner
             AddClientParameters(insert, client, newId);
             await insert.ExecuteNonQueryAsync();
             Console.WriteLine($"[SeedScript] Client '{client.Email}' created.");
+        }
+    }
+
+    private static async Task UpsertAdminsAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, IReadOnlyCollection<AdminSeed> admins)
+    {
+        foreach (var admin in admins)
+        {
+            const string selectSql = @"select ""Id"" from admins where ""Email"" = @email limit 1";
+            await using var select = new NpgsqlCommand(selectSql, connection, transaction);
+            select.Parameters.AddWithValue("email", admin.Email);
+            var existingObj = await select.ExecuteScalarAsync();
+
+            if (existingObj is Guid existingId)
+            {
+                const string updateSql = @"update admins set
+                    ""Name"" = @name,
+                    ""Password"" = @password,
+                    ""Role"" = @role
+                    where ""Id"" = @id";
+
+                await using var update = new NpgsqlCommand(updateSql, connection, transaction);
+                AddAdminParameters(update, admin, existingId);
+                await update.ExecuteNonQueryAsync();
+                Console.WriteLine($"[SeedScript] Admin '{admin.Email}' updated.");
+                continue;
+            }
+
+            var newId = Guid.NewGuid();
+            const string insertSql = @"insert into admins
+                (""Id"", ""Name"", ""Email"", ""Password"", ""Role"")
+                values (@id, @name, @email, @password, @role)";
+
+            await using var insert = new NpgsqlCommand(insertSql, connection, transaction);
+            AddAdminParameters(insert, admin, newId);
+            await insert.ExecuteNonQueryAsync();
+            Console.WriteLine($"[SeedScript] Admin '{admin.Email}' created.");
         }
     }
 
@@ -257,6 +294,15 @@ static class Runner
         cmd.Parameters.AddWithValue("product_type", seed.ProductType.ToString());
     }
 
+    private static void AddAdminParameters(NpgsqlCommand cmd, AdminSeed seed, Guid id)
+    {
+        cmd.Parameters.AddWithValue("id", id);
+        cmd.Parameters.AddWithValue("name", seed.Name);
+        cmd.Parameters.AddWithValue("email", seed.Email);
+        cmd.Parameters.AddWithValue("password", Hash(seed.PlainPassword));
+        cmd.Parameters.AddWithValue("role", seed.Role);
+    }
+
     private static void AddClientParameters(NpgsqlCommand cmd, ClientSeed seed, Guid id)
     {
         cmd.Parameters.AddWithValue("id", id);
@@ -319,7 +365,7 @@ sealed class SeedOptions
     }
 }
 
-sealed record SeedData(List<EventSeed> Events, List<ClientSeed> Clients);
+sealed record SeedData(List<EventSeed> Events, List<ClientSeed> Clients, List<AdminSeed> Admins);
 
 sealed record EventSeed
 {
@@ -351,6 +397,8 @@ sealed record StandSeed
 sealed record ProductSeed(string Name, string Description, float Price, ProductTypeEnum ProductType);
 
 sealed record ClientSeed(string Name, string Email, string PlainPassword, int Age);
+
+sealed record AdminSeed(string Name, string Email, string PlainPassword, string Role);
 
 enum StandStatusEnum { OPEN, CLOSED, RUSH_HOUR, PAID }
 
@@ -540,6 +588,13 @@ static class SeedDataset
                 new("Duarte", "duarte@example.com", "123456", 23),
                 new("Duartinho", "duartinho@example.com", "123456", 17),
                 new("Conta Testes", "teste@example.com", "teste", 21)
+            },
+            Admins: new List<AdminSeed>
+            {
+                new("Rodrigo Admin", "rodrigo@example.com", "rodrigo", "APP"),
+                new("Guilherme Admin", "gui@example.com", "gui", "APP"),
+                new("Rui Admin", "rui@example.com", "rui", "APP"),
+                new("Manu Admin", "manu@example.com", "manu", "APP")
             });
     }
 }
