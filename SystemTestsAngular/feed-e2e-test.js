@@ -6,9 +6,9 @@ async function fazerLogin(driver) {
     await driver.get(`${URL_BASE}/login`);
 
     let inputEmail = await driver.wait(until.elementLocated(By.id('email')), 15000);
-    await inputEmail.sendKeys('stand@example.com'); 
+    await inputEmail.sendKeys('estgcafe@example.com'); 
 
-    await driver.findElement(By.id('password')).sendKeys('123456');
+    await driver.findElement(By.id('password')).sendKeys('estg');
 
     let btnLogin = await driver.findElement(By.css('button[type="submit"]'));
     await btnLogin.click();
