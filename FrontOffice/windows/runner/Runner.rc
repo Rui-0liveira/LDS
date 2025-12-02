@@ -52,7 +52,10 @@ END
 
 // Icon with lowest ID value placed first to ensure application icon
 // remains consistent on all systems.
-IDI_APP_ICON            ICON                    "resources\\app_icon.ico"
+// Temporarily commented out: some .ico files (old DIB format) cause
+// RC2176 (old DIB) errors. Commenting this line allows the project
+// to build while you replace/regenerate `resources\app_icon.ico`.
+// IDI_APP_ICON            ICON                    "resources\\app_icon.ico"
 
 
 /////////////////////////////////////////////////////////////////////////////

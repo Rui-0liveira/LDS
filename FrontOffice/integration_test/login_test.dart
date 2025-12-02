@@ -21,7 +21,7 @@ void main() {
     expect(emailFinder, findsOneWidget);
     expect(loginBtnFinder, findsOneWidget);
 
-    await tester.enterText(emailFinder, 'client@example.com');
+    await tester.enterText(emailFinder, 'duarte@example.com');
     await tester.pump(); 
 
     await tester.enterText(passwordFinder, '123456');

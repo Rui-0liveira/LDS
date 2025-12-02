@@ -41,7 +41,7 @@ void main() {
 
     // 2. LOGIN
     print('📍 Passo 1: Login');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Username'), 'client@example.com');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Username'), 'duarte@example.com');
     await tester.pump();
     await tester.enterText(find.widgetWithText(TextFormField, 'Password'), '123456');
     await tester.pump();
