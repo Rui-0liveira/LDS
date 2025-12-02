@@ -8,8 +8,8 @@ async function obterPedidoParaEntrega() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-            email: 'uni.stand@example.com',
-            password: 'UniStand#2025'
+            email: 'estgcafe@example.com',
+            password: 'estg'
         })
     });
 
@@ -53,9 +53,9 @@ async function fazerLogin(driver) {
     await driver.get(`${URL_BASE}/login`);
 
     const inputEmail = await driver.wait(until.elementLocated(By.id('email')), 15000);
-    await inputEmail.sendKeys('uni.stand@example.com');
+    await inputEmail.sendKeys('estgcafe@example.com');
 
-    await driver.findElement(By.id('password')).sendKeys('UniStand#2025');
+    await driver.findElement(By.id('password')).sendKeys('estg');
 
     const btnLogin = await driver.findElement(By.css('button[type="submit"]'));
     await btnLogin.click();
