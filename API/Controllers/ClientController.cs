@@ -456,7 +456,6 @@ public class ClientsController : ControllerBase
             .Where(o => o.ClientId == clinetId)
             .Select(o => new
             {
-                o.Id,
                 StandName = o.Stand != null ? o.Stand.Name : null,
                 ClientName = o.Client != null ? o.Client.Name : null,
                 o.Status,

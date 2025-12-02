@@ -62,7 +62,7 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
-        var isMobileApp = Request.Headers.TryGetValue("X-Client-App", out var clientHeader) && clientHeader.ToString() == "FrontOffice";
+        var isMobileApp = IsFrontOfficeRequest();
   
         if (dto == null || string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Password))
             return Unauthorized();
@@ -163,7 +163,7 @@ public class AuthController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> Refresh([FromBody] AuthResponseDto dto)
     {
-        var isMobileApp = Request.Headers.TryGetValue("X-Client-App", out var clientHeader) && clientHeader.ToString() == "FrontOffice";
+        var isMobileApp = IsFrontOfficeRequest();
 
         if (dto == null || string.IsNullOrWhiteSpace(dto.Refresh))
             return BadRequest();
@@ -305,5 +305,17 @@ public class AuthController : ControllerBase
             AverageDeliveryTime = averageDeliveryTime,
             EventId = eventId
         });
+    }
+
+    private bool IsFrontOfficeRequest()
+    {
+        var headers = HttpContext?.Request?.Headers;
+        if (headers == null)
+        {
+            return false;
+        }
+
+        return headers.TryGetValue("X-Client-App", out var clientHeader)
+            && string.Equals(clientHeader.ToString(), "FrontOffice", StringComparison.OrdinalIgnoreCase);
     }
 }

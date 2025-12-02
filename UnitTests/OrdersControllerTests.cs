@@ -66,7 +66,6 @@ public class OrdersControllerTests
             ClientId = client.Id,
             EventId = ev.Id,
             Items = new[] { new OrderItemDto { ProductId = product.Id, Quantity = 2 } },
-            PickupCode = "123456",
             ClientLat = 0,
             ClientLng = 0
         };
@@ -98,7 +97,7 @@ public class OrdersControllerTests
         context.SaveChanges();
 
         var controller = new OrdersController(context, EmptyConfig());
-        var dto = new OrderCreateDto { ClientId = Guid.NewGuid(), EventId = ev.Id, Items = new[] { new OrderItemDto { ProductId = product.Id, Quantity = 1 } }, PickupCode = "123456", ClientLat = 0, ClientLng = 0 };
+        var dto = new OrderCreateDto { ClientId = Guid.NewGuid(), EventId = ev.Id, Items = new[] { new OrderItemDto { ProductId = product.Id, Quantity = 1 } }, ClientLat = 0, ClientLng = 0 };
         var result = await controller.CreateOrder(dto);
         var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
         Assert.Equal("Client not found.", notFound.Value);
@@ -113,7 +112,7 @@ public class OrdersControllerTests
         context.SaveChanges();
 
         var controller = new OrdersController(context, EmptyConfig());
-        var dto = new OrderCreateDto { ClientId = client.Id, EventId = Guid.NewGuid(), Items = new[] { new OrderItemDto { ProductId = Guid.NewGuid(), Quantity = 1 } }, PickupCode = "123456", ClientLat = 0, ClientLng = 0 };
+        var dto = new OrderCreateDto { ClientId = client.Id, EventId = Guid.NewGuid(), Items = new[] { new OrderItemDto { ProductId = Guid.NewGuid(), Quantity = 1 } }, ClientLat = 0, ClientLng = 0 };
         var result = await controller.CreateOrder(dto);
         var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
         Assert.Equal("Event not found.", notFound.Value);
@@ -134,7 +133,7 @@ public class OrdersControllerTests
         context.SaveChanges();
 
         var controller = new OrdersController(context, EmptyConfig());
-        var dto = new OrderCreateDto { ClientId = client.Id, EventId = ev.Id, Items = new[] { new OrderItemDto { ProductId = product.Id, Quantity = 1 } }, PickupCode = "123456", ClientLat = 10.0, ClientLng = 10.0 };
+        var dto = new OrderCreateDto { ClientId = client.Id, EventId = ev.Id, Items = new[] { new OrderItemDto { ProductId = product.Id, Quantity = 1 } }, ClientLat = 10.0, ClientLng = 10.0 };
         var result = await controller.CreateOrder(dto);
         var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
         Assert.Equal("Client is outside the event geofence.", bad.Value);
@@ -151,7 +150,7 @@ public class OrdersControllerTests
         context.SaveChanges();
 
         var controller = new OrdersController(context, EmptyConfig());
-        var dto = new OrderCreateDto { ClientId = client.Id, EventId = ev.Id, Items = new[] { new OrderItemDto { ProductId = Guid.NewGuid(), Quantity = 1 } }, PickupCode = "123456", ClientLat = 0, ClientLng = 0 };
+        var dto = new OrderCreateDto { ClientId = client.Id, EventId = ev.Id, Items = new[] { new OrderItemDto { ProductId = Guid.NewGuid(), Quantity = 1 } }, ClientLat = 0, ClientLng = 0 };
         var result = await controller.CreateOrder(dto);
         var notFound = Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result);
         Assert.Equal("No products found for the provided ids.", notFound.Value);
@@ -174,7 +173,7 @@ public class OrdersControllerTests
         context.SaveChanges();
 
         var controller = new OrdersController(context, EmptyConfig());
-        var dto = new OrderCreateDto { ClientId = client.Id, EventId = ev.Id, Items = new[] { new OrderItemDto { ProductId = p1.Id, Quantity = 1 }, new OrderItemDto { ProductId = p2.Id, Quantity = 1 } }, PickupCode = "123456", ClientLat = 0, ClientLng = 0 };
+        var dto = new OrderCreateDto { ClientId = client.Id, EventId = ev.Id, Items = new[] { new OrderItemDto { ProductId = p1.Id, Quantity = 1 }, new OrderItemDto { ProductId = p2.Id, Quantity = 1 } }, ClientLat = 0, ClientLng = 0 };
         var result = await controller.CreateOrder(dto);
         var bad = Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(result);
         Assert.Equal("All products in an order must belong to the same stand.", bad.Value);
@@ -188,7 +187,7 @@ public class OrdersControllerTests
         var client = new Client { Id = Guid.NewGuid(), Name = "C", Email = "c@c.com", Password = Sha256("p"), Age = 30 };
         var stand = new Stand { Id = Guid.NewGuid(), Name = "S", Email = "s@s.com", Password = Sha256("p"), Status = StandStatusEnum.OPEN, Type = StandTypeEnum.OTHER, Location = new Location { Lat = 0, Lng = 0 }, Event = ev, EventId = ev.Id };
         var product = new Product { Id = Guid.NewGuid(), Name = "P", Description = "d", Price = 5.0f, ProductType = ProductTypeEnum.FOOD, Stand = stand, StandId = stand.Id };
-        var order = new Order { Id = Guid.NewGuid(), ClientId = client.Id, StandId = stand.Id, EventId = ev.Id, PlacedAt = DateTime.UtcNow, Status = OrderStatusEnum.ONGOING, PickupCode = "654321", TotalAmount = 5.0f };
+        var order = new Order { Id = Guid.NewGuid(), ClientId = client.Id, StandId = stand.Id, EventId = ev.Id, PlacedAt = DateTime.UtcNow, Status = OrderStatusEnum.ONGOING,PickupCode = "654321", TotalAmount = 5.0f };
         var item = new OrderItem { OrderId = order.Id, Order = order, ProductId = product.Id, Product = product, Quantity = 1, LineTotal = 5.0f };
         order.Items = new System.Collections.Generic.List<OrderItem> { item };
 
