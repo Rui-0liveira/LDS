@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
+import { Component, ElementRef, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, ViewChild } from '@angular/core';
 import { Subscription, interval } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import {
@@ -6,6 +6,7 @@ import {
     StandOrderDto,
     StandOrdersService
 } from '../../services/stand-orders.service';
+import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
 
 @Component({
     selector: 'app-stand-orders',
@@ -14,6 +15,7 @@ import {
 })
 export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
     @Input() standId: string | null = null;
+    @ViewChild('scannerPreview') scannerPreview?: ElementRef<HTMLVideoElement>;
 
     ongoingOrders: StandOrderDto[] = [];
     doneOrders: StandOrderDto[] = [];
@@ -21,14 +23,23 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
     errorMessage: string | null = null;
     lastUpdatedAt: Date | null = null;
     currentTime: Date = new Date();
-    
+
     modalVisible = false;
     selectedOrderForDelivery: StandOrderDto | null = null;
     deliverySubmitting = false;
+    isScannerActive = false;
+    scannerError: string | null = null;
+    scannerMessage: string | null = null;
+    scannerMessageType: 'success' | 'error' | null = null;
+    scannerProcessing = false;
 
     private readonly updatingOrderIds = new Set<string>();
     private fetchSubscription?: Subscription;
     private timerSubscription?: Subscription;
+    private scannerControls?: IScannerControls;
+    private readonly codeReader = new BrowserMultiFormatReader();
+    private lastScanValue: string | null = null;
+    private lastScanAt = 0;
     private readonly uuidRegex =
         /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/;
 
@@ -65,6 +76,7 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
     ngOnDestroy(): void {
         this.fetchSubscription?.unsubscribe();
         this.timerSubscription?.unsubscribe();
+        this.stopScanner();
     }
 
     getElapsedTime(placedAt: string): string {
@@ -175,6 +187,26 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
         this.selectedOrderForDelivery = null;
     }
 
+    async toggleScanner(): Promise<void> {
+        if (this.isScannerActive) {
+            this.stopScanner();
+            return;
+        }
+
+        this.isScannerActive = true;
+        this.scannerError = null;
+        this.scannerMessage = null;
+        this.scannerMessageType = null;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        await this.startScanner();
+    }
+
+    stopScanner(): void {
+        this.scannerControls?.stop();
+        this.scannerControls = undefined;
+        this.isScannerActive = false;
+    }
+
     private resetState(): void {
         this.fetchSubscription?.unsubscribe();
         this.ongoingOrders = [];
@@ -182,5 +214,123 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
         this.loading = false;
         this.errorMessage = null;
         this.lastUpdatedAt = null;
+        this.stopScanner();
+    }
+
+    private async startScanner(): Promise<void> {
+        if (!this.standId) {
+            this.scannerError = 'Seleciona primeiro um Stand.';
+            this.stopScanner();
+            return;
+        }
+
+        if (!navigator?.mediaDevices?.getUserMedia) {
+            this.scannerError = 'Este navegador não suporta acesso à câmara.';
+            this.stopScanner();
+            return;
+        }
+
+        if (!this.scannerPreview?.nativeElement) {
+            this.scannerError = 'Não foi possível preparar a pré-visualização da câmara.';
+            this.stopScanner();
+            return;
+        }
+
+        try {
+            this.scannerControls = await this.codeReader.decodeFromVideoDevice(
+                undefined,
+                this.scannerPreview.nativeElement,
+                (result) => {
+                    if (result) {
+                        this.handleScanResult(result.getText());
+                    }
+                }
+            );
+        } catch (err) {
+            console.error('Erro ao iniciar scanner', err);
+            this.scannerError = 'Não foi possível iniciar a câmara. Verifica as permissões.';
+            this.stopScanner();
+        }
+    }
+
+    private handleScanResult(rawValue: string | null | undefined): void {
+        if (!rawValue || this.scannerProcessing) {
+            return;
+        }
+
+        const value = rawValue.trim();
+        if (!value) return;
+
+        const now = Date.now();
+        if (value === this.lastScanValue && now - this.lastScanAt < 3000) {
+            return;
+        }
+
+        this.lastScanValue = value;
+        this.lastScanAt = now;
+
+        const separatorIndex = value.indexOf('.');
+        if (separatorIndex <= 0 || separatorIndex === value.length - 1) {
+            this.setScannerFeedback('QR Code inválido. Esperado orderId.pickupCode.', 'error');
+            return;
+        }
+
+        const orderId = value.slice(0, separatorIndex);
+        const pickupCode = value.slice(separatorIndex + 1);
+
+        if (!this.uuidRegex.test(orderId)) {
+            this.setScannerFeedback('O QR Code não contém um orderId válido.', 'error');
+            return;
+        }
+
+        const matchingOrder = [...this.doneOrders, ...this.ongoingOrders].find((o) => o.id === orderId);
+
+        if (!matchingOrder) {
+            this.setScannerFeedback('Pedido não encontrado nesta lista.', 'error');
+            return;
+        }
+
+        if (matchingOrder.pickupCode !== pickupCode) {
+            this.setScannerFeedback('Código de levantamento não corresponde.', 'error');
+            return;
+        }
+
+        if (matchingOrder.status !== 'DONE') {
+            this.setScannerFeedback('Este pedido ainda não está pronto para entrega.', 'error');
+            return;
+        }
+
+        this.deliverScannedOrder(matchingOrder);
+    }
+
+    private deliverScannedOrder(order: StandOrderDto): void {
+        if (!this.standId) {
+            this.setScannerFeedback('Stand inválido.', 'error');
+            return;
+        }
+
+        this.scannerProcessing = true;
+
+        this.standOrdersService
+            .updateOrderStatus(this.standId, order.id, 'DELIVERED')
+            .pipe(finalize(() => (this.scannerProcessing = false)))
+            .subscribe({
+                next: (updated) => {
+                    this.doneOrders = this.doneOrders.filter((o) => o.id !== updated.id);
+                    this.lastUpdatedAt = new Date();
+                    this.setScannerFeedback(`Entrega do pedido ${updated.id} validada com sucesso.`, 'success');
+                    this.stopScanner();
+                },
+                error: (err) => {
+                    const backendMessage = err?.error?.message ?? err?.message;
+                    this.setScannerFeedback(backendMessage || 'Falha ao confirmar a entrega.', 'error');
+                }
+            });
+    }
+
+    private setScannerFeedback(message: string, type: 'success' | 'error'): void {
+        this.scannerMessage = message;
+        this.scannerMessageType = type;
     }
 }
+
