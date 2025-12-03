@@ -24,7 +24,6 @@ class EventSelectionPage extends StatefulWidget {
 
 class _EventSelectionPageState extends State<EventSelectionPage> {
   final ApiClient _apiClient = ApiClient();
-  List<Event> _events = [];
   List<Event> _filteredEvents = [];
   bool _isLoading = true;
   String? _errorMessage;
@@ -54,7 +53,6 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
           events.where((event) => event.endAt.isAfter(now)).toList();
 
       setState(() {
-        _events = activeEvents;
         _filteredEvents = activeEvents;
         _isLoading = false;
       });

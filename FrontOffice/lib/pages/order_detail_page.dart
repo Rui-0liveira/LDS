@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:frontoffice/providers/auth_service.dart';
 import 'package:frontoffice/services/api_client.dart';
-import 'package:frontoffice/models/order.dart'; // Contém OrderDetailDto e OrderItemDto
+import 'package:frontoffice/models/order.dart'; 
 import 'package:intl/intl.dart'; 
 import 'package:frontoffice/widgets/main_bottom_nav.dart';
 import 'package:frontoffice/pages/event_selection_page.dart';
