@@ -1,6 +1,7 @@
 {
   "name": "systemtestsangular",
   "version": "1.0.0",
+  "type": "module",
   "main": "create-post-test.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"

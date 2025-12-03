@@ -8,6 +8,9 @@ import 'package:frontoffice/models/order.dart';
 import 'package:intl/intl.dart'; 
 import 'package:frontoffice/widgets/main_bottom_nav.dart';
 import 'package:frontoffice/pages/event_selection_page.dart';
+import 'package:frontoffice/pages/my_orders_page.dart';
+import 'package:frontoffice/pages/payment_page.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 class OrderDetailPage extends StatefulWidget {
   final String orderId;
@@ -157,7 +160,55 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             ),
             child: Column(
               children: [
-                const Icon(Icons.qr_code_2, size: 180, color: Colors.black87),
+                // Se status for WAIT_PAY, mostrar botão de pagamento
+                if (details.status == 'WAIT_PAY')
+                  Column(
+                    children: [
+                      const Icon(
+                        Icons.payment,
+                        size: 120,
+                        color: Colors.orange,
+                      ),
+                      const SizedBox(height: 24),
+                      const Text(
+                        'Aguardando Pagamento',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: () => _navigateToPayment(details),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF6C47FF),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 32,
+                            vertical: 16,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: const Text(
+                          'Efetuar Pagamento',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  // Caso contrário, mostrar QR code
+                  QrImageView(
+                    data: '${widget.orderId}.${details.pickupCode}',
+                    version: QrVersions.auto,
+                    size: 180.0,
+                    backgroundColor: Colors.white,
+                  ),
                 const SizedBox(height: 16),
                 Container(
                   padding:
@@ -275,6 +326,33 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       MaterialPageRoute(builder: (_) => const EventSelectionPage()),
       (route) => false,
     );
+  }
+
+  Future<void> _navigateToPayment(OrderDetailsDto details) async {
+    final authService = Provider.of<AuthService>(context, listen: false);
+    final accessToken = authService.accessToken;
+
+    if (accessToken == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Erro de autenticação.')),
+      );
+      return;
+    }
+
+    final result = await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PaymentPage(
+          orderId: widget.orderId,
+          totalAmount: details.totalAmount,
+          authToken: accessToken,
+        ),
+      ),
+    );
+
+    // Se o pagamento foi bem-sucedido, recarregar os detalhes
+    if (result == true) {
+      _loadDetails();
+    }
   }
 }
 
