@@ -7,6 +7,7 @@ variables:
 stages:
   - build
   - test
+  - deploy
 
 build:
   stage: build
@@ -123,3 +124,23 @@ integration_tests:
       coverage_report:
         coverage_format: cobertura
         path: coverage_reports/integration-coverage.xml
+
+build_apk:
+  stage: deploy
+  image: ghcr.io/cirruslabs/flutter:stable
+  only:
+    - 84-como-desenvolvedor-quero-gerar-um-apk-com-a-aplicacao-para-clientes
+  script:
+    - echo "Building FrontOffice APK..."
+    - cd FrontOffice
+    - rm -rf android
+    - flutter create --platforms android .
+    - flutter pub get
+    - flutter build apk --release
+    - cp build/app/outputs/flutter-apk/app-release.apk ../frontoffice-app-release.apk
+    - echo "APK build completed successfully"
+  artifacts:
+    name: "frontoffice-apk-$CI_COMMIT_SHORT_SHA"
+    paths:
+      - frontoffice-app-release.apk
+    expire_in: 30 days

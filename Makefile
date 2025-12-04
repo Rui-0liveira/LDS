@@ -114,8 +114,6 @@ coverage-integration:
 
 release:
 	@echo "Building FrontOffice APK for release..."
-	@echo "Removing old Android structure..."
-	@rm -rf FrontOffice/android
 	@echo "Creating fresh Android structure..."
 	@docker run --rm -v "$(PWD)/FrontOffice:/app" -w /app ghcr.io/cirruslabs/flutter:stable sh -c "\
 		flutter create --platforms android . && \

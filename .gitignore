@@ -33,3 +33,5 @@ unit_test_run.log
 
 coverage-report
 BackOffice/package-lock.json
+
+frontoffice-app-release.apk
