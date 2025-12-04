@@ -129,7 +129,7 @@ build_apk:
   stage: deploy
   image: ghcr.io/cirruslabs/flutter:stable
   only:
-    - 84-como-desenvolvedor-quero-gerar-um-apk-com-a-aplicacao-para-clientes
+    - main
   script:
     - echo "Building FrontOffice APK..."
     - cd FrontOffice
