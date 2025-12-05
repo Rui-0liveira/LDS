@@ -9,6 +9,7 @@ import { filter, Subscription } from 'rxjs';
   templateUrl: './stand-posts-page.component.html',
   styleUrls: ['./stand-posts-page.component.css']
 })
+/** Manages the stand social feed, including CRUD operations and composer modal. */
 export class StandPostsPageComponent implements OnInit, OnDestroy {
   activeStandId: string | null = null;
   standName: string | null = null;
@@ -16,12 +17,10 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
   errorMessage: string | null = null;
   posts: StandFeedPost[] = [];
 
-  // modal/composer state
   modalVisible = false;
   modalText = '';
   submitting = false;
 
-  // editing state (modal-based)
   editingPostId: string | null = null;
   editingSubmitting = false;
 
@@ -29,6 +28,7 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
 
   constructor(private auth: AuthService, private feed: StandFeedService) { }
 
+  /** Loads the current stand context and immediately fetches the feed. */
   ngOnInit(): void {
     this.auth.loadCurrentUserIfTokenPresent();
     this.sub = this.auth.currentUser$.pipe(filter(u => u !== null && u.userType === 'Stand')).subscribe(user => {
@@ -38,10 +38,12 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Unsubscribes from auth stream on destroy. */
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
   }
 
+  /** Refreshes the list of posts for the active stand. */
   loadFeed(): void {
     if (!this.activeStandId) return;
     this.loading = true;
@@ -58,10 +60,12 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Returns true when the composer contains non-empty content. */
   canSubmit(): boolean {
     return !!((this.modalText || '').trim());
   }
 
+  /** Opens the composer modal in creation mode. */
   openModal(): void {
     this.modalVisible = true;
     this.modalText = '';
@@ -69,19 +73,20 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
     this.errorMessage = null;
   }
 
+  /** Closes the composer modal without persisting changes. */
   closeModal(): void {
     this.modalVisible = false;
     this.modalText = '';
     this.editingPostId = null;
   }
 
+  /** Creates a new post or updates the selected one depending on modal state. */
   publish(): void {
     if (!this.canSubmit() || !this.activeStandId) return;
     this.submitting = true;
     const payloadText = (this.modalText || '').trim();
 
     if (this.editingPostId) {
-      // edit existing post
       this.feed.editPost(this.activeStandId, this.editingPostId, payloadText).subscribe({
         next: updated => {
           const updatedPost = updated?.createdAt ? updated : { id: this.editingPostId, text: payloadText, createdAt: new Date().toISOString() } as StandFeedPost;
@@ -95,7 +100,6 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
         }
       });
     } else {
-      // create new post
       this.feed.createPost(this.activeStandId, payloadText).subscribe({
         next: created => {
           const post = created?.createdAt ? created : { text: payloadText, createdAt: new Date().toISOString() } as StandFeedPost;
@@ -111,7 +115,7 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Open modal to edit an existing post (single-text)
+  /** Opens the composer pre-filled with the selected post for editing. */
   openEditModal(post: StandFeedPost): void {
     if (!post || !post.id) return;
     this.editingPostId = post.id;

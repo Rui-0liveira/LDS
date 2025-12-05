@@ -9,6 +9,7 @@ import { EMPTY } from 'rxjs';
     templateUrl: './login.component.html',
     styleUrls: ['./login.component.css']
 })
+/** Handles the authentication form workflow for all user types. */
 export class LoginComponent {
     email = '';
     password = '';
@@ -17,6 +18,7 @@ export class LoginComponent {
 
     constructor(private auth: AuthService, private router: Router) { }
 
+    /** Executes the login flow and routes the user to the screen that matches their role. */
     submit() {
         this.error = null;
         this.loading = true;

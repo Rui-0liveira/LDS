@@ -13,6 +13,7 @@ interface ProductCreateDto {
   templateUrl: './stand-add-product-modal.component.html',
   styleUrls: ['./stand-add-product-modal.component.css']
 })
+/** Modal dialog that collects the fields required to add a new stand product. */
 export class StandAddProductModalComponent {
   @Input() standId: string | null = null;
   @Output() created = new EventEmitter<void>();
@@ -33,12 +34,14 @@ export class StandAddProductModalComponent {
     'OTHER'
   ];
 
-  constructor(private readonly productService: StandProductService) {}
+  constructor(private readonly productService: StandProductService) { }
 
+  /** Emits the close event so the parent can hide the modal. */
   close(): void {
     this.closed.emit();
   }
 
+  /** Validates the form and sends the creation request to the backend. */
   submit(): void {
     if (!this.standId) return;
     if (!this.name || !this.description || this.price === null) return;
@@ -59,7 +62,6 @@ export class StandAddProductModalComponent {
       },
       error: (err) => {
         this.submitting = false;
-        // display inline message
         this.errorMessage = err?.error?.message || 'Erro ao criar produto. Tenta novamente.';
       }
     });

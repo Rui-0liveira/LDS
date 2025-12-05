@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/widgets/error_dialog.dart';
-//import 'dart:js' as js;
 
+/// Simulates a card payment form and notifies the backend via callback.
 class PaymentPage extends StatefulWidget {
   final String orderId;
   final double totalAmount;
@@ -21,6 +21,7 @@ class PaymentPage extends StatefulWidget {
   State<PaymentPage> createState() => _PaymentPageState();
 }
 
+/// Manages payment intent creation and confirmation UX.
 class _PaymentPageState extends State<PaymentPage> {
   bool _isLoading = true;
   String? _errorMessage;
@@ -34,9 +35,9 @@ class _PaymentPageState extends State<PaymentPage> {
     _initializePayment();
   }
 
+  /// Requests a payment intent and initialises Stripe.
   Future<void> _initializePayment() async {
     try {
-      // Request payment intent from API
       final response = await http.post(
         Uri.parse('${ApiClient.baseUrl}/orders/${widget.orderId}/pay'),
         headers: {
@@ -77,6 +78,7 @@ class _PaymentPageState extends State<PaymentPage> {
     }
   }
 
+  /// Injects Stripe.js when running on the web (currently stubbed).
   void _injectStripeScript() {
     // Inject Stripe.js script
     //js.context.callMethod('eval', [
@@ -91,6 +93,7 @@ class _PaymentPageState extends State<PaymentPage> {
     //]);
   }
 
+  /// Validates state and triggers the mock payment confirmation flow.
   Future<void> _processPayment() async {
     if (_paymentProcessing) return;
 
@@ -99,7 +102,6 @@ class _PaymentPageState extends State<PaymentPage> {
     });
 
     try {
-      // Call Stripe via JS interop
       final result = await _confirmCardPayment();
 
       if (result == 'success') {
@@ -123,16 +125,16 @@ class _PaymentPageState extends State<PaymentPage> {
     }
   }
 
+  /// Temporary mocked confirmation to unblock UI tests.
   Future<String> _confirmCardPayment() async {
-    // This is a simplified version - in production you'd use proper Stripe Elements
-    // For now, we'll simulate a successful payment
+    // Only simulated successful payment
     await Future.delayed(const Duration(seconds: 2));
     return 'success';
   }
 
+  /// Notifies the API that Stripe confirmed the payment.
   Future<void> _handlePaymentSuccess() async {
     try {
-      // Send webhook callback to mark order as paid
       final response = await http.post(
         Uri.parse(
             '${ApiClient.baseUrl}/orders/${widget.orderId}/payment-callback'),

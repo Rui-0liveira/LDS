@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+/// Convenience wrapper for showing consistent error dialogs.
 class ErrorDialog {
+  /// Displays an [AlertDialog] with the provided [message] and [title].
   static Future<void> show(
     BuildContext context,
     String message, {

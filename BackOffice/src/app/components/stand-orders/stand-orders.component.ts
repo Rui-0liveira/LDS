@@ -13,6 +13,9 @@ import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
     templateUrl: './stand-orders.component.html',
     styleUrls: ['./stand-orders.component.css']
 })
+/**
+ * Presents the live board of ongoing and done orders, including status transitions and QR delivery validation.
+ */
 export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
     @Input() standId: string | null = null;
     @ViewChild('scannerPreview') scannerPreview?: ElementRef<HTMLVideoElement>;
@@ -45,13 +48,14 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
 
     constructor(private readonly standOrdersService: StandOrdersService) { }
 
+    /** Starts the clock ticker used to show elapsed time per order. */
     ngOnInit(): void {
-        // Update currentTime every second for timer display
         this.timerSubscription = interval(1000).subscribe(() => {
             this.currentTime = new Date();
         });
     }
 
+    /** Reacts to standId changes triggered by the parent page. */
     ngOnChanges(changes: SimpleChanges): void {
         if ('standId' in changes) {
             const normalizedId = this.standId?.trim();
@@ -73,12 +77,14 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
         }
     }
 
+    /** Tears down all subscriptions and hardware handles when the component is destroyed. */
     ngOnDestroy(): void {
         this.fetchSubscription?.unsubscribe();
         this.timerSubscription?.unsubscribe();
         this.stopScanner();
     }
 
+    /** Calculates a human readable duration between the order placement and now. */
     getElapsedTime(placedAt: string): string {
         const orderTime = new Date(placedAt).getTime();
         const currentTimeMs = this.currentTime.getTime();
@@ -94,6 +100,7 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
         return `${minutes}m ${seconds}s`;
     }
 
+    /** Fetches the current list of ongoing and done orders for the selected stand. */
     loadOrders(): void {
         if (!this.standId) {
             this.errorMessage = 'Seleciona primeiro um Stand ID.';
@@ -122,10 +129,12 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
             });
     }
 
+    /** Indicates whether a given order is currently being updated through the API. */
     isUpdating(orderId: string): boolean {
         return this.updatingOrderIds.has(orderId);
     }
 
+    /** Moves an order from ONGOING to DONE when preparation finishes. */
     markAsDone(order: StandOrderDto): void {
         if (!this.standId || order.status !== 'ONGOING' || this.isUpdating(order.id)) {
             return;
@@ -149,15 +158,20 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
             });
     }
 
+    /** Provides a stable identifier for ngFor rendering. */
     trackByOrderId(_: number, order: StandOrderDto): string {
         return order.id;
     }
 
+    /** Shows the pickup modal for the selected order awaiting delivery. */
     openDeliveryModal(order: StandOrderDto): void {
         this.selectedOrderForDelivery = order;
         this.modalVisible = true;
     }
 
+    /**
+     * Called when the operator or modal confirms the pickup code, marking the order as delivered.
+     */
     onDeliveryConfirmed(orderId: string): void {
         if (!this.standId || !this.selectedOrderForDelivery) {
             return;
@@ -182,11 +196,13 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
             });
     }
 
+    /** Resets modal state when the dialog closes. */
     onDeliveryModalClosed(): void {
         this.modalVisible = false;
         this.selectedOrderForDelivery = null;
     }
 
+    /** Toggles the QR scanner on and off for the delivery workflow. */
     async toggleScanner(): Promise<void> {
         if (this.isScannerActive) {
             this.stopScanner();
@@ -201,12 +217,14 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
         await this.startScanner();
     }
 
+    /** Stops the ZXing video stream and resets scanner flags. */
     stopScanner(): void {
         this.scannerControls?.stop();
         this.scannerControls = undefined;
         this.isScannerActive = false;
     }
 
+    /** Clears all local state when the standId becomes invalid. */
     private resetState(): void {
         this.fetchSubscription?.unsubscribe();
         this.ongoingOrders = [];
@@ -217,6 +235,7 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
         this.stopScanner();
     }
 
+    /** Sets up the ZXing reader and starts decoding from the default camera. */
     private async startScanner(): Promise<void> {
         if (!this.standId) {
             this.scannerError = 'Seleciona primeiro um Stand.';
@@ -253,6 +272,7 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
         }
     }
 
+    /** Normalizes and validates the QR result before attempting delivery confirmation. */
     private handleScanResult(rawValue: string | null | undefined): void {
         if (!rawValue || this.scannerProcessing) {
             return;
@@ -303,6 +323,7 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
         this.deliverScannedOrder(matchingOrder);
     }
 
+    /** Calls the backend to mark the scanned order as delivered. */
     private deliverScannedOrder(order: StandOrderDto): void {
         if (!this.standId) {
             this.setScannerFeedback('Stand inválido.', 'error');
@@ -328,6 +349,7 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
             });
     }
 
+    /** Updates the feedback banner displayed under the scanner viewport. */
     private setScannerFeedback(message: string, type: 'success' | 'error'): void {
         this.scannerMessage = message;
         this.scannerMessageType = type;

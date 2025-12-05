@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+/// Items exposed by the persistent bottom navigation bar.
 enum MainBottomNavItem { home, map, account }
 
+/// Rounded navigation bar used across the app screens.
 class MainBottomNav extends StatelessWidget {
   final MainBottomNavItem currentItem;
   final ValueChanged<MainBottomNavItem> onItemSelected;
@@ -66,6 +68,7 @@ class MainBottomNav extends StatelessWidget {
   }
 }
 
+/// Internal button used for each nav entry.
 class _NavButton extends StatelessWidget {
   final IconData icon;
   final String label;

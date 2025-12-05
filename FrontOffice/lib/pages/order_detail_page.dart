@@ -1,5 +1,3 @@
-// Em: lib/pages/order_detail_page.dart (Conteúdo Completo)
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:frontoffice/providers/auth_service.dart';
@@ -11,6 +9,7 @@ import 'package:frontoffice/pages/event_selection_page.dart';
 import 'package:frontoffice/pages/payment_page.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+/// Shows the full detail of a single order, including live queue info.
 class OrderDetailPage extends StatefulWidget {
   final String orderId;
 
@@ -20,6 +19,7 @@ class OrderDetailPage extends StatefulWidget {
   State<OrderDetailPage> createState() => _OrderDetailPageState();
 }
 
+/// Backing state that fetches details and handles payment/Qr flows.
 class _OrderDetailPageState extends State<OrderDetailPage> {
   final ApiClient _apiClient = ApiClient();
   OrderDetailsDto? _orderDetails;
@@ -33,7 +33,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     _loadDetails();
   }
 
-  // 1. Lógica de Busca de Dados
+  /// Fetches both the full order detail and the latest queue progress.
   Future<void> _loadDetails() async {
     final authService = Provider.of<AuthService>(context, listen: false);
     final accessToken = authService.accessToken;
@@ -47,7 +47,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     }
 
     try {
-      // Obter clientId do utilizador autenticado
       final clientId = authService.currentUser?.id;
       if (clientId == null) {
         setState(() {
@@ -57,7 +56,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         return;
       }
 
-      // Chamada segura à API, usando clientId e orderId
       final details = await _apiClient.getOrderDetails(clientId, widget.orderId, accessToken);
       OrderProgressDto? progress;
       try {
@@ -86,7 +84,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     }
   }
 
-  // 2. O Rosto do Widget
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -136,6 +133,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     );
   }
 
+  /// Main detail UI once the order payload is available.
   Widget _buildDetailsView(OrderDetailsDto details) {
     final formatter = DateFormat('dd/MM/yyyy HH:mm');
     final currencyFormatter = NumberFormat.currency(locale: 'pt_PT', symbol: '€');
@@ -159,7 +157,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             ),
             child: Column(
               children: [
-                // Se status for WAIT_PAY, mostrar botão de pagamento
                 if (details.status == 'WAIT_PAY')
                   Column(
                     children: [
@@ -201,7 +198,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                     ],
                   )
                 else
-                  // Caso contrário, mostrar QR code
                   QrImageView(
                     data: '${widget.orderId}.${details.pickupCode}',
                     version: QrVersions.auto,
@@ -308,6 +304,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     );
   }
 
+  /// Handles taps on the global bottom navigation bar.
   void _handleNavigation(MainBottomNavItem item) {
     if (item == MainBottomNavItem.account) return;
 
@@ -320,6 +317,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     }
   }
 
+  /// Returns to the event selector, clearing the stack.
   void _navigateToEventList() {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const EventSelectionPage()),
@@ -327,6 +325,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     );
   }
 
+  /// Opens the payment page for pending orders and refreshes afterwards.
   Future<void> _navigateToPayment(OrderDetailsDto details) async {
     final authService = Provider.of<AuthService>(context, listen: false);
     final accessToken = authService.accessToken;
@@ -348,13 +347,13 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       ),
     );
 
-    // Se o pagamento foi bem-sucedido, recarregar os detalhes
     if (result == true) {
       _loadDetails();
     }
   }
 }
 
+/// Small helper widget to display a labelled value.
 class _InfoRow extends StatelessWidget {
   final String label;
   final String value;

@@ -110,14 +110,12 @@
 }
 
 .product-item {
-  /* O fundo escuro como no Figma */
-  background-color: #333; /* Ajusta esta cor se for diferente */
+  background-color: #333;
   color: #fff;
   padding: 20px 24px;
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 
-  /* Isto alinha o nome à esquerda e o toggle à direita */
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -134,27 +132,19 @@
   color: #555;
 }
 
-
-/* 3. A MÁGICA DO "TOGGLE SWITCH" 
-   Isto transforma o <input type="checkbox"> feio
-   no interruptor bonito do Figma.
-*/
-
 .toggle-switch {
   position: relative;
   display: inline-block;
-  width: 60px;  /* Largura do toggle */
-  height: 34px; /* Altura do toggle */
+  width: 60px;
+  height: 34px;
 }
 
-/* Esconde o checkbox original */
 .toggle-switch input {
   opacity: 0;
   width: 0;
   height: 0;
 }
 
-/* O fundo do toggle (a parte cinzenta/verde) */
 .slider {
   position: absolute;
   cursor: pointer;
@@ -162,12 +152,11 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: #555; /* Cor de "inativo" (cinzento escuro) */
+  background-color: #555;
   transition: .4s;
   border-radius: 34px;
 }
 
-/* A bola branca que desliza */
 .slider:before {
   position: absolute;
   content: "";
@@ -180,12 +169,10 @@
   border-radius: 50%;
 }
 
-/* QUANDO O CHECKBOX ESTÁ "checked" (ativo) */
-input:checked + .slider {
-  background-color: #28a745; /* Cor "Ativo" (verde) */
+input:checked+.slider {
+  background-color: #28a745;
 }
 
-/* Faz a bola deslizar para a direita */
-input:checked + .slider:before {
+input:checked+.slider:before {
   transform: translateX(26px);
 }

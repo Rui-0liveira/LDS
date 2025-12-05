@@ -9,10 +9,10 @@ using API.Models;
 using API.Controllers;
 using System.ComponentModel.DataAnnotations;
 using System;
-using System.Collections.Generic;                 // Para List<>
-using System.ComponentModel.DataAnnotations;     // Para ValidationContext e ValidationResult
-using System.Linq;                                // Para .Any() e .First()
-using Microsoft.AspNetCore.Mvc;                  // Para BadRequestObjectResult e SerializableError
+using System.Collections.Generic;                 
+using System.ComponentModel.DataAnnotations;    
+using System.Linq;                               
+using Microsoft.AspNetCore.Mvc;                  
 
 
 namespace API.Tests;

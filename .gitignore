@@ -7,7 +7,6 @@ node_modules
 /wwwroot/node_modules
 
 
-# End of https://mrkandreev.name/snippets/gitignore-generator/#DotnetCore,c#
 
 # Test artifacts
 TestResults/
@@ -33,5 +32,6 @@ unit_test_run.log
 
 coverage-report
 BackOffice/package-lock.json
+BackOffice/docs/
 
 frontoffice-app-release.apk

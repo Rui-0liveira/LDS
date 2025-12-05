@@ -81,4 +81,5 @@ const routes: Routes = [
     imports: [RouterModule.forRoot(routes)],
     exports: [RouterModule]
 })
+/** Declares the navigation map and exports RouterModule to the rest of the app. */
 export class AppRoutingModule { }

@@ -10,6 +10,7 @@ import { CurrentUser, StandUser } from '../../models/user.model';
   templateUrl: './stand-profile-edit.component.html',
   styleUrls: ['./stand-profile-edit.component.css']
 })
+/** Allows stand operators to manage their details and availability. */
 export class StandProfileEditComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly profileService = inject(StandProfileService);
@@ -21,7 +22,7 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
   password = '';
   standType = 'FOOD_TRUCK';
   standStatus = 'CLOSED';
-  
+
   submitting = false;
   togglingStatus = false;
   errorMessage: string | null = null;
@@ -33,9 +34,10 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
 
   private authSub?: Subscription;
 
+  /** Loads the stand data from the authenticated user and hydrates the form. */
   ngOnInit(): void {
     this.auth.loadCurrentUserIfTokenPresent();
-    
+
     this.authSub = this.auth.currentUser$
       .pipe(filter((u): u is CurrentUser => u !== null && u.userType === 'Stand'))
       .subscribe((user) => {
@@ -48,10 +50,12 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
       });
   }
 
+  /** Cancels the subscription to AuthService when the component unloads. */
   ngOnDestroy(): void {
     this.authSub?.unsubscribe();
   }
 
+  /** Sends the edited profile fields to the backend. */
   submit(): void {
     if (!this.standId) return;
     if (!this.name) return;
@@ -62,7 +66,6 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
       type: this.standType
     };
 
-    // Only include password if provided
     if (this.password && this.password.trim()) {
       dto.password = this.password;
     }
@@ -83,7 +86,6 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
         this.submitting = false;
         console.error('Erro ao atualizar perfil:', err);
 
-        // Handle ASP.NET Core ModelState validation errors
         if (err?.status === 400 && err?.error && err.error.errors) {
           this.fieldErrors = err.error.errors as Record<string, string[]>;
           const firstKey = Object.keys(this.fieldErrors)[0];
@@ -91,7 +93,6 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
           return;
         }
 
-        // Generic error extraction
         if (err?.error && typeof err.error === 'string') {
           this.errorMessage = err.error;
         } else if (err?.error?.message) {
@@ -105,11 +106,12 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Switches the stand OPEN/CLOSED status via the profile service. */
   toggleStatus(): void {
     if (!this.standId) return;
-    
+
     const newStatus = this.standStatus === 'OPEN' ? 'CLOSED' : 'OPEN';
-    
+
     this.togglingStatus = true;
     this.profileService.toggleStandStatus(this.standId, newStatus).subscribe({
       next: () => {
@@ -126,9 +128,9 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
     });
   }
 
-  // expose Object.keys for template iteration
   objectKeys = Object.keys;
 
+  /** Logs out the user and returns to the login route. */
   logout(): void {
     this.auth.logout();
     this.router.navigate(['/login']);

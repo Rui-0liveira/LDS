@@ -1,5 +1,2 @@
-/* Root component hosts router outlet only. */
-
-/* shift page content when sidebar visible */
 .page-with-sidebar { min-height: 100vh; transition: margin-left 0.15s ease-in-out; }
 .sidebar-visible .page-with-sidebar { margin-left: 80px; }

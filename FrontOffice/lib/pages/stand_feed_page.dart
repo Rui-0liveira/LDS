@@ -3,6 +3,7 @@ import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/models/post.dart';
 import 'package:intl/intl.dart';
 
+/// Displays posts published by a stand.
 class StandFeedPage extends StatefulWidget {
   final String standId;
 
@@ -12,6 +13,7 @@ class StandFeedPage extends StatefulWidget {
   State<StandFeedPage> createState() => _StandFeedPageState();
 }
 
+/// Handles feed loading and pull-to-refresh interactions.
 class _StandFeedPageState extends State<StandFeedPage> {
   final ApiClient _apiClient = ApiClient();
   List<FeedPost> _posts = [];
@@ -24,6 +26,7 @@ class _StandFeedPageState extends State<StandFeedPage> {
     _loadPosts();
   }
 
+  /// Loads the latest posts for the stand.
   Future<void> _loadPosts() async {
     setState(() {
       _isLoading = true;

@@ -6,9 +6,14 @@ import { AuthService } from '../services/auth.service';
 import { CurrentUser } from '../models/user.model';
 
 @Injectable({ providedIn: 'root' })
+/** Guard that validates token presence and ensures the current user is loaded before navigation. */
 export class AuthGuard implements CanActivate {
     constructor(private authService: AuthService, private router: Router) { }
 
+    /**
+     * Blocks activation when no token is found and waits for the AuthService to load the user otherwise.
+     * @param route Target route snapshot so we can redirect back after login if needed.
+     */
     canActivate(route: ActivatedRouteSnapshot): Observable<boolean | UrlTree> {
         const token = localStorage.getItem('token');
         if (!token) {
@@ -23,6 +28,7 @@ export class AuthGuard implements CanActivate {
         );
     }
 
+    /** Waits until AuthService emits a non-null CurrentUser or times out. */
     private waitForUser(): Observable<CurrentUser> {
         return this.authService.currentUser$.pipe(
             filter((u): u is CurrentUser => u !== null),
@@ -33,9 +39,14 @@ export class AuthGuard implements CanActivate {
 }
 
 @Injectable({ providedIn: 'root' })
+/** Guard that ensures the authenticated user matches one of the roles declared on the route. */
 export class RoleGuard implements CanActivate {
     constructor(private authService: AuthService, private router: Router) { }
 
+    /**
+     * Validates the stored token and compares the loaded user type with the roles declared on the route.
+     * @param route Route snapshot containing the roles metadata.
+     */
     canActivate(route: ActivatedRouteSnapshot): Observable<boolean | UrlTree> {
         const token = localStorage.getItem('token');
         if (!token) {

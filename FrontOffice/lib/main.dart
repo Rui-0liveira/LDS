@@ -10,6 +10,7 @@ void main() {
   runApp(const MyApp());
 }
 
+/// Root widget configuring providers and the global theme.
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -33,6 +34,7 @@ class MyApp extends StatelessWidget {
   }
 }
 
+/// Chooses between login flow and the main event selector.
 class InitialPage extends StatelessWidget {
   const InitialPage({super.key});
 

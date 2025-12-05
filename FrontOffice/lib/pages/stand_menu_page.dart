@@ -1,5 +1,3 @@
-// Em: lib/pages/stand_menu_page.dart
-
 import 'package:flutter/material.dart';
 import 'package:frontoffice/models/product.dart';
 import 'package:frontoffice/pages/cart_page.dart';
@@ -11,7 +9,7 @@ import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/widgets/main_bottom_nav.dart';
 import 'package:provider/provider.dart';
 
-// 1. O Widget Principal (Stateless, para aceitar os parâmetros)
+/// Shows the catalog and feed for a stand, enabling cart interactions.
 class StandMenuPage extends StatefulWidget {
   final String standId;
   final String standName;
@@ -28,7 +26,7 @@ class StandMenuPage extends StatefulWidget {
   State<StandMenuPage> createState() => _StandMenuPageState();
 }
 
-// 2. O State (Para gerenciar a chamada à API)
+/// Handles tab navigation, menu fetching, and cart integration.
 class _StandMenuPageState extends State<StandMenuPage>
     with SingleTickerProviderStateMixin {
   final ApiClient _apiClient = ApiClient();
@@ -50,7 +48,7 @@ class _StandMenuPageState extends State<StandMenuPage>
     super.dispose();
   }
 
-  // Método que chama o serviço e atualiza o estado
+  /// Pulls the stand menu from the API and updates the current list.
   Future<void> _loadMenu() async {
     setState(() {
       _isLoading = true;
@@ -58,7 +56,6 @@ class _StandMenuPageState extends State<StandMenuPage>
     });
 
     try {
-      // Usamos o widget.standId que foi passado pelo construtor
       final menu = await _apiClient.getMenuByStandId(widget.standId);
 
       setState(() {
@@ -73,6 +70,7 @@ class _StandMenuPageState extends State<StandMenuPage>
     }
   }
 
+  /// Adds a product to the cart, optionally prompting to clear mixed stands.
   Future<void> _handleAddProduct(Product product) async {
     if (!product.isActive) return;
     if (!widget.isStandOpen) {
@@ -231,6 +229,7 @@ class _StandMenuPageState extends State<StandMenuPage>
     );
   }
 
+  /// Builds the menu tab body, covering loading/error/empty states.
   Widget _buildMenuBody() {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -285,12 +284,14 @@ class _StandMenuPageState extends State<StandMenuPage>
     );
   }
 
+  /// Opens the cart page as a new route.
   void _openCart() {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const CartPage()),
     );
   }
 
+  /// Centralised helper for displaying snack bars.
   void _showMessage(String message, {bool isError = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -301,6 +302,7 @@ class _StandMenuPageState extends State<StandMenuPage>
     );
   }
 
+  /// Handles taps on the bottom navigation bar.
   void _handleNavigation(MainBottomNavItem item) {
     if (item == MainBottomNavItem.home) {
       _navigateToEventList();
@@ -316,6 +318,7 @@ class _StandMenuPageState extends State<StandMenuPage>
     }
   }
 
+  /// Resets the stack and goes back to the event selector.
   void _navigateToEventList() {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const EventSelectionPage()),
@@ -324,6 +327,7 @@ class _StandMenuPageState extends State<StandMenuPage>
   }
 }
 
+/// Card representing a single menu item plus quantity controls.
 class _ProductCard extends StatelessWidget {
   final Product product;
   final int quantity;
@@ -421,6 +425,7 @@ class _ProductCard extends StatelessWidget {
   }
 }
 
+/// Small rounded icon button used for +/- quantity actions.
 class _QuantityButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart'; 
 
+/// Menu item offered by a stand inside an event.
 @immutable 
 class Product {
   final String id;
@@ -18,6 +19,7 @@ class Product {
     required this.isActive,
   });
 
+  /// Restores a product from the stand catalog API.
   factory Product.fromJson(Map<String, dynamic> json) {
     return Product(
       id: json['id'],

@@ -1,10 +1,9 @@
-// Em: lib/pages/login_page.dart
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:frontoffice/providers/auth_service.dart';
 import 'package:frontoffice/widgets/error_dialog.dart';
 
+/// Basic username/password form that authenticates against the API.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -12,6 +11,7 @@ class LoginPage extends StatefulWidget {
   State<LoginPage> createState() => _LoginPageState();
 }
 
+/// Manages validation, submission, and feedback for [LoginPage].
 class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController(text: 'client@example.com'); 
   final _passwordController = TextEditingController(text: '123456'); 
@@ -26,6 +26,7 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
+  /// Attempts to authenticate and surfaces friendly errors.
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     

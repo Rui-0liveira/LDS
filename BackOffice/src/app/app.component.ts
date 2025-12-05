@@ -8,29 +8,31 @@ import { Subscription, filter } from 'rxjs';
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
+/** Root shell responsible for showing the sidebar and loading the current user. */
 export class AppComponent implements OnInit, OnDestroy {
   showSidebar = true;
   private sub?: Subscription;
 
   constructor(private auth: AuthService, private router: Router) { }
 
+  /** Initializes the session context and watches navigation events to toggle the sidebar. */
   ngOnInit(): void {
     this.auth.loadCurrentUserIfTokenPresent();
 
-    // Check initial URL
     this.updateSidebarVisibility();
 
-    // hide sidebar on login page
     this.sub = this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => {
       this.updateSidebarVisibility();
     });
   }
 
+  /** Hides the sidebar when the login route is active. */
   private updateSidebarVisibility(): void {
     const url = this.router.url || '';
     this.showSidebar = !url.includes('/login');
   }
 
+  /** Tears down subscriptions created during component initialization. */
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
   }

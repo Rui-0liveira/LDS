@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:frontoffice/models/event.dart';
 
+/// Persists and exposes the currently selected event for the session.
 class EventContext extends ChangeNotifier {
   Event? _selectedEvent;
   static const String _storageKey = 'selected_event';
@@ -13,7 +14,7 @@ class EventContext extends ChangeNotifier {
     _loadSelectedEvent();
   }
 
-  /// Load previously selected event from persistent storage
+  /// Loads the previously selected event from local storage.
   Future<void> _loadSelectedEvent() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -29,7 +30,7 @@ class EventContext extends ChangeNotifier {
     }
   }
 
-  /// Select a new event and persist the selection
+  /// Saves [event] as the active context and persists it.
   Future<void> selectEvent(Event event) async {
     _selectedEvent = event;
     
@@ -43,7 +44,7 @@ class EventContext extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Clear event selection
+  /// Clears the current event selection both in memory and storage.
   Future<void> clearEvent() async {
     _selectedEvent = null;
     
@@ -57,5 +58,6 @@ class EventContext extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Indicates whether an event is currently selected.
   bool get hasSelectedEvent => _selectedEvent != null;
 }

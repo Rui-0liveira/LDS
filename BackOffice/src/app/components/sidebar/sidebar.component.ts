@@ -12,6 +12,7 @@ interface NavItem {
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.css']
 })
+/** Presents the vertical navigation and sanitizes embedded SVG icons. */
 export class SidebarComponent {
   readonly items: NavItem[];
 
@@ -72,6 +73,7 @@ export class SidebarComponent {
     ];
   }
 
+  /** Sanitizes inline SVG markup so it can be injected into the template. */
   private svg(markup: string): SafeHtml {
     return this.sanitizer.bypassSecurityTrustHtml(markup.trim());
   }

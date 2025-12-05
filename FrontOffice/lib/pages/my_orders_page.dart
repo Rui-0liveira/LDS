@@ -1,5 +1,3 @@
-// EM: lib/pages/my_orders_page.dart (Conteúdo Completo)
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:frontoffice/providers/auth_service.dart';
@@ -10,8 +8,10 @@ import 'package:frontoffice/pages/event_selection_page.dart';
 import 'package:frontoffice/widgets/main_bottom_nav.dart';
 import 'package:intl/intl.dart';
 
+/// Supported filters exposed above the orders list.
 enum OrderFilter { all, ongoing }
 
+/// Lists the client's order history with filtering and sorting.
 class MyOrdersPage extends StatefulWidget {
   const MyOrdersPage({super.key});
 
@@ -19,6 +19,7 @@ class MyOrdersPage extends StatefulWidget {
   State<MyOrdersPage> createState() => _MyOrdersPageState();
 }
 
+/// Backing state for [MyOrdersPage], handling API calls and UI state.
 class _MyOrdersPageState extends State<MyOrdersPage> {
   final ApiClient _apiClient = ApiClient();
   List<dynamic> _orders = [];
@@ -35,6 +36,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadOrders());
   }
 
+  /// Retrieves orders from the API according to the active filter.
   Future<void> _loadOrders() async {
     if (!mounted) return;
     
@@ -77,12 +79,13 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     }
   }
   
+  /// Updates the filter chip selection and reloads results.
   void _setFilter(OrderFilter filter) {
     if (_currentFilter != filter) {
       setState(() {
         _currentFilter = filter;
       });
-      _loadOrders(); // Recarrega os dados com o novo filtro
+      _loadOrders();
     }
   }
 
@@ -224,6 +227,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     );
   }
 
+  /// Handles taps from the persistent bottom navigation.
   void _handleNavigation(MainBottomNavItem item) {
     if (item == MainBottomNavItem.account) return;
 
@@ -236,6 +240,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     }
   }
 
+  /// Returns to the event selector, clearing the back stack.
   void _navigateToEventList() {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const EventSelectionPage()),
@@ -243,6 +248,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     );
   }
 
+  /// Returns a friendly timestamp if the order has `placedAt` data.
   String? _formatOrderDate(dynamic order) {
     DateTime? placedAt;
 
@@ -260,6 +266,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     return placedAt != null ? _dateFormatter.format(placedAt) : null;
   }
 
+  /// Sorts the `_orders` collection according to [_sortDescending].
   void _sortOrders() {
     _orders.sort((a, b) {
       final aDate = _extractPlacedAt(a);
@@ -274,6 +281,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     });
   }
 
+  /// Extracts the `placedAt` field regardless of response shape.
   DateTime? _extractPlacedAt(dynamic order) {
     if (order is OrderSummaryDto) return order.placedAt;
     if (order is Map && order['placedAt'] != null) {
@@ -284,6 +292,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     return null;
   }
 
+  /// Toggles the chronological sort and reorders the in-memory list.
   void _setSortOrder(bool descending) {
     if (_sortDescending == descending) return;
     setState(() {

@@ -2,8 +2,8 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { CurrentUser } from '../../models/user.model';
-import { StandProductDto } from '../../models/stand-product.model'; 
-import { StandProductService } from '../../services/stand-product.service'; 
+import { StandProductDto } from '../../models/stand-product.model';
+import { StandProductService } from '../../services/stand-product.service';
 import { Router } from '@angular/router';
 
 @Component({
@@ -11,15 +11,16 @@ import { Router } from '@angular/router';
   templateUrl: './stand-menu-page.component.html',
   styleUrls: ['./stand-menu-page.component.css']
 })
-export class StandMenuPageComponent implements OnInit, OnDestroy{
+/** Lists and manages all products for the authenticated stand. */
+export class StandMenuPageComponent implements OnInit, OnDestroy {
 
   activeStandId: string | null = null;
-  products: StandProductDto[] = []; 
+  products: StandProductDto[] = [];
   filteredProducts: StandProductDto[] = [];
   modalVisible = false;
   selectedProductType: string | null = null;
   productTypes = ['FOOD', 'DRINK', 'ALCOHOL', 'OTHER'];
-  
+
   private authSub?: Subscription;
 
   constructor(
@@ -28,32 +29,36 @@ export class StandMenuPageComponent implements OnInit, OnDestroy{
     private router: Router
   ) { }
 
+  /** Loads the current stand context and retrieves the menu. */
   ngOnInit(): void {
     this.auth.loadCurrentUserIfTokenPresent();
-    
+
     this.authSub = this.auth.currentUser$
       .pipe(filter((u): u is CurrentUser => u !== null && u.userType === 'Stand'))
       .subscribe((user) => {
         this.activeStandId = user.id;
-        
+
         this.loadMenu();
       });
   }
 
+  /** Cleans subscriptions when the component goes away. */
   ngOnDestroy(): void {
     this.authSub?.unsubscribe();
   }
 
+  /** Fetches the menu from the backend and reapplies the active filter. */
   loadMenu(): void {
-    if(!this.activeStandId) return;
+    if (!this.activeStandId) return;
 
     this.productService.getStandMenu(this.activeStandId).subscribe(data => {
-        this.products = data;
-        this.applyFilter();
-        console.log('Produtos carregados: ', this.products);
+      this.products = data;
+      this.applyFilter();
+      console.log('Produtos carregados: ', this.products);
     });
   }
 
+  /** Filters the displayed products by the selected product type. */
   applyFilter(): void {
     if (!this.selectedProductType) {
       this.filteredProducts = this.products;
@@ -62,33 +67,39 @@ export class StandMenuPageComponent implements OnInit, OnDestroy{
     }
   }
 
+  /** Changes the selected product type filter. */
   selectProductType(type: string | null): void {
     this.selectedProductType = type;
     this.applyFilter();
   }
 
-  onToggleProduct(product: StandProductDto): void{
-    if(!this.activeStandId) return;
+  /** Toggles the active flag of a product and updates the view with the response. */
+  onToggleProduct(product: StandProductDto): void {
+    if (!this.activeStandId) return;
 
     this.productService.toggleProductStatus(this.activeStandId, product.id).subscribe(updatedProduct => {
-        product.isActive = updatedProduct.isActive;
+      product.isActive = updatedProduct.isActive;
     });
   }
 
-  openAddProduct(): void{
+  /** Opens the modal to create a new product entry. */
+  openAddProduct(): void {
     this.modalVisible = true;
   }
 
-  onProductCreated(): void{
+  /** Callback fired after a new product is successfully created. */
+  onProductCreated(): void {
     this.modalVisible = false;
     this.selectedProductType = null;
     this.loadMenu();
   }
 
-  onModalClosed(): void{
+  /** Resets modal flag when the dialog closes without creation. */
+  onModalClosed(): void {
     this.modalVisible = false;
   }
 
+  /** Navigates to the standalone product details view. */
   openDetailsPage(productId: string): void {
     this.router.navigate(['stand-menu', productId]);
   }

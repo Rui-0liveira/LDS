@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+/// Lightweight projection used on the orders list screens.
 @immutable
 class OrderSummaryDto {
   final String id;
@@ -16,6 +17,7 @@ class OrderSummaryDto {
     required this.placedAt,
   });
 
+  /// Restores the summary from an API payload.
   factory OrderSummaryDto.fromJson(Map<String, dynamic> json) {
     return OrderSummaryDto(
       id: json['id'],
@@ -27,6 +29,7 @@ class OrderSummaryDto {
   }
 }
 
+/// Live progress information emitted by the queue endpoint.
 @immutable
 class OrderProgressDto {
   final String id;
@@ -41,6 +44,7 @@ class OrderProgressDto {
     this.etaMinutes,
   });
 
+  /// Rebuilds the DTO from the polling response.
   factory OrderProgressDto.fromJson(Map<String, dynamic> json) {
     return OrderProgressDto(
       id: json['id'],
@@ -51,8 +55,8 @@ class OrderProgressDto {
   }
 }
 
-// --- DTOs para Escrita (Input para o Backend) ---
 
+/// Minimal representation of a single item while creating an order.
 @immutable
 class OrderItemDto {
   final String productId;
@@ -60,6 +64,7 @@ class OrderItemDto {
 
   const OrderItemDto({required this.productId, required this.quantity});
 
+  /// Serialises the order line to the backend schema.
   Map<String, dynamic> toJson() {
     return {
       'ProductId': productId,
@@ -68,6 +73,7 @@ class OrderItemDto {
   }
 }
 
+/// Body sent when a client confirms an order at a stand.
 @immutable
 class OrderCreateDto {
   final String clientId;
@@ -86,6 +92,7 @@ class OrderCreateDto {
     required this.clientLng,
   });
 
+  /// Converts the request into the API format.
   Map<String, dynamic> toJson() {
     return {
       'ClientId': clientId,
@@ -98,6 +105,7 @@ class OrderCreateDto {
   }
 }
 
+/// Read model for each item when displaying an existing order.
 @immutable
 class OrderItemDetailsDto {
   final String productId;
@@ -114,19 +122,19 @@ class OrderItemDetailsDto {
     required this.lineTotal,
   });
 
+  /// Creates a detailed item, ensuring numeric values stay doubles.
   factory OrderItemDetailsDto.fromJson(Map<String, dynamic> json) {
     return OrderItemDetailsDto(
       productId: json['productId'],
       productName: json['productName'],
       quantity: json['quantity'],
-      // JSON usa 'float' (num), Dart usa double
       unitPrice: (json['unitPrice'] as num).toDouble(), 
       lineTotal: (json['lineTotal'] as num).toDouble(),
     );
   }
 }
 
-// 2. DTO de Detalhes da Encomenda (Container Principal)
+/// Full order details used on the order detail page.
 @immutable
 class OrderDetailsDto {
   final String? standName;
@@ -135,7 +143,7 @@ class OrderDetailsDto {
   final String status;
   final DateTime placedAt;
   final double totalAmount;
-  final List<OrderItemDetailsDto> items; // ⬅️ Lista aninhada
+  final List<OrderItemDetailsDto> items; 
 
   const OrderDetailsDto({
     this.standName,
@@ -147,8 +155,8 @@ class OrderDetailsDto {
     required this.items,
   });
 
+  /// Builds the full order representation, including nested items.
   factory OrderDetailsDto.fromJson(Map<String, dynamic> json) {
-    // Mapeamento da lista aninhada 'Items'
     final itemsList = json['items'] as List;
     final items = itemsList.map((i) => OrderItemDetailsDto.fromJson(i)).toList();
 
