@@ -8,6 +8,7 @@ import { CurrentUser } from '../../models/user.model';
     templateUrl: './stand-orders-page.component.html',
     styleUrls: ['./stand-orders-page.component.css']
 })
+/** Container page that wires the authenticated stand to the orders board component. */
 export class StandOrdersPageComponent implements OnDestroy, OnInit {
     activeStandId: string | null = null;
     standName: string | null = null;
@@ -16,6 +17,7 @@ export class StandOrdersPageComponent implements OnDestroy, OnInit {
 
     constructor(private readonly auth: AuthService) { }
 
+    /** Loads the current stand user and stores its identifier for child components. */
     ngOnInit(): void {
         this.auth.loadCurrentUserIfTokenPresent();
         this.sub = this.auth.currentUser$
@@ -26,6 +28,7 @@ export class StandOrdersPageComponent implements OnDestroy, OnInit {
             });
     }
 
+    /** Cleans up subscriptions when the page is destroyed. */
     ngOnDestroy(): void {
         this.sub?.unsubscribe();
     }

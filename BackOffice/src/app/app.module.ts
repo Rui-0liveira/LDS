@@ -21,14 +21,14 @@ import { StandPostsPageComponent } from './components/stand-posts-page/stand-pos
 import { AppRoutingModule } from './app-routing.module';
 
 @NgModule({
-  declarations: [AppComponent, 
-    StandOrdersComponent, 
-    StandOrdersPageComponent, 
-    LoginComponent, 
-    AdminPageComponent, 
-    EventPageComponent, 
-    StandMenuPageComponent, 
-    StandAddProductModalComponent, 
+  declarations: [AppComponent,
+    StandOrdersComponent,
+    StandOrdersPageComponent,
+    LoginComponent,
+    AdminPageComponent,
+    EventPageComponent,
+    StandMenuPageComponent,
+    StandAddProductModalComponent,
     StandProfileEditComponent,
     ProductDetailsPageComponent,
     SidebarComponent,
@@ -45,4 +45,5 @@ import { AppRoutingModule } from './app-routing.module';
   ],
   bootstrap: [AppComponent]
 })
+/** Root Angular module that wires components, routing and HTTP interceptors. */
 export class AppModule { }

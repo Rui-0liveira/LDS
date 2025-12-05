@@ -9,6 +9,7 @@ import { filter, Subscription } from 'rxjs';
   templateUrl: './stand-posts-page.component.html',
   styleUrls: ['./stand-posts-page.component.css']
 })
+/** Manages the stand social feed, including CRUD operations and composer modal. */
 export class StandPostsPageComponent implements OnInit, OnDestroy {
   activeStandId: string | null = null;
   standName: string | null = null;
@@ -27,6 +28,7 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
 
   constructor(private auth: AuthService, private feed: StandFeedService) { }
 
+  /** Loads the current stand context and immediately fetches the feed. */
   ngOnInit(): void {
     this.auth.loadCurrentUserIfTokenPresent();
     this.sub = this.auth.currentUser$.pipe(filter(u => u !== null && u.userType === 'Stand')).subscribe(user => {
@@ -36,10 +38,12 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Unsubscribes from auth stream on destroy. */
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
   }
 
+  /** Refreshes the list of posts for the active stand. */
   loadFeed(): void {
     if (!this.activeStandId) return;
     this.loading = true;
@@ -56,10 +60,12 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Returns true when the composer contains non-empty content. */
   canSubmit(): boolean {
     return !!((this.modalText || '').trim());
   }
 
+  /** Opens the composer modal in creation mode. */
   openModal(): void {
     this.modalVisible = true;
     this.modalText = '';
@@ -67,12 +73,14 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
     this.errorMessage = null;
   }
 
+  /** Closes the composer modal without persisting changes. */
   closeModal(): void {
     this.modalVisible = false;
     this.modalText = '';
     this.editingPostId = null;
   }
 
+  /** Creates a new post or updates the selected one depending on modal state. */
   publish(): void {
     if (!this.canSubmit() || !this.activeStandId) return;
     this.submitting = true;
@@ -107,6 +115,7 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Opens the composer pre-filled with the selected post for editing. */
   openEditModal(post: StandFeedPost): void {
     if (!post || !post.id) return;
     this.editingPostId = post.id;

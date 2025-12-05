@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { switchMap, filter } from 'rxjs/operators';
-import { StandProductService} from '../../services/stand-product.service'; 
+import { StandProductService } from '../../services/stand-product.service';
 import { AuthService } from '../../services/auth.service';
 import { ProductDetailsDto, ProductUpdateDto } from 'src/app/models/stand-product.model';
 
@@ -10,6 +10,7 @@ import { ProductDetailsDto, ProductUpdateDto } from 'src/app/models/stand-produc
     templateUrl: './product-details-page.component.html',
     styleUrls: ['./product-details-page.component.css']
 })
+/** Displays and edits a single product within the stand menu. */
 export class ProductDetailsPageComponent implements OnInit {
 
     form: ProductUpdateDto = { name: '', description: '', price: 0, productType: 'FOOD' };
@@ -20,8 +21,8 @@ export class ProductDetailsPageComponent implements OnInit {
     error: string | null = null;
     editMode: boolean = false;
     submitting: boolean = false;
-    activeStandId: string | null = null; 
-    productTypes = ['FOOD', 'DRINK', 'ALCOHOL', 'OTHER']; 
+    activeStandId: string | null = null;
+    productTypes = ['FOOD', 'DRINK', 'ALCOHOL', 'OTHER'];
 
     constructor(
         private route: ActivatedRoute,
@@ -30,13 +31,14 @@ export class ProductDetailsPageComponent implements OnInit {
         private authService: AuthService
     ) { }
 
+    /** Resolves route params, loads stand context and fetches the product details. */
     ngOnInit(): void {
         this.authService.currentUser$.pipe(
             filter(u => u !== null && u.userType === 'Stand'),
             switchMap(user => {
                 this.activeStandId = user!.id;
 
-                const standId = this.activeStandId; 
+                const standId = this.activeStandId;
                 this.productId = this.route.snapshot.paramMap.get('id');
 
                 if (!this.productId) {
@@ -69,10 +71,12 @@ export class ProductDetailsPageComponent implements OnInit {
         });
     }
 
+    /** Enables editing of form fields. */
     enterEditMode(): void {
         this.editMode = true;
     }
 
+    /** Restores the last persisted product state and exits edit mode. */
     cancelEdit(): void {
         this.editMode = false;
         if (this.productDetails) {
@@ -85,6 +89,7 @@ export class ProductDetailsPageComponent implements OnInit {
         }
     }
 
+    /** Saves the edited fields by calling the update endpoint. */
     submitUpdate(): void {
         if (!this.productId || !this.activeStandId || this.submitting) return;
 
@@ -109,6 +114,7 @@ export class ProductDetailsPageComponent implements OnInit {
         });
     }
 
+    /** Navigates back to the menu list page. */
     goBack(): void {
         this.router.navigate(['/stand-menu']);
     }
