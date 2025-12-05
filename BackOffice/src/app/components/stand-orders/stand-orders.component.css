@@ -1,3 +1,46 @@
+.scanner-panel {
+    padding: 24px;
+    background: #eef2ff;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.scanner-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.scanner-feedback {
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.scanner-feedback.success {
+    color: #15803d;
+}
+
+.scanner-feedback.error {
+    color: #b91c1c;
+}
+
+.scanner-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.scanner-preview video {
+    width: 100%;
+    max-width: 420px;
+    border-radius: 12px;
+    border: 2px dashed #94a3b8;
+    background: #0f172a;
+}
+
 .orders-panel {
     background: transparent;
     border-radius: 0;
@@ -125,11 +168,11 @@
 }
 
 .order-timer {
-  font-weight: 600;
-  color: #f97316;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+    font-weight: 600;
+    color: #f97316;
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }
 
 button.primary {
@@ -141,6 +184,25 @@ button.primary {
     color: #fff;
     font-weight: 600;
     cursor: pointer;
+}
+
+button.secondary {
+    background: #0f172a;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button.secondary:hover:not([disabled]) {
+    background: #1f2937;
+}
+
+button.secondary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 button.primary.deliver {

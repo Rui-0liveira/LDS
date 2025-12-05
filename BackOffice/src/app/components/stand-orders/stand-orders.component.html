@@ -1,4 +1,23 @@
 <ng-container *ngIf="standId; else noStandSelected">
+    <section class="scanner-panel">
+        <div class="scanner-actions">
+            <button type="button" class="secondary" (click)="toggleScanner()" [disabled]="scannerProcessing">
+                {{ isScannerActive ? 'Parar scanner' : 'Ler QR Code' }}
+            </button>
+            <span class="scanner-feedback" *ngIf="scannerMessage" [class.success]="scannerMessageType === 'success'"
+                [class.error]="scannerMessageType === 'error'">
+                {{ scannerMessage }}
+            </span>
+        </div>
+        <div class="scanner-preview" *ngIf="isScannerActive">
+            <video #scannerPreview autoplay playsinline muted></video>
+            <p>
+                Aponta o QR Code com o formato <strong>orderId.pickupCode</strong> para validar a entrega.
+            </p>
+        </div>
+        <p class="status-message error" *ngIf="scannerError">{{ scannerError }}</p>
+    </section>
+
     <section class="orders-panel">
         <div class="orders-columns">
             <article class="orders-column">

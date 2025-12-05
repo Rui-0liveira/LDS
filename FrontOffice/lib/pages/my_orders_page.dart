@@ -88,6 +88,8 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
 
   @override
   Widget build(BuildContext context) {
+    final navigator = Navigator.maybeOf(context);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('As Minhas Encomendas'),
@@ -200,8 +202,8 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                                                   ],
                                                 ),
                                                 onTap: () {
-                                                  if (orderId.isEmpty) return;
-                                                  Navigator.of(context).push(
+                                                  if (orderId.isEmpty || navigator == null) return;
+                                                  navigator.push(
                                                     MaterialPageRoute(
                                                       builder: (context) => OrderDetailPage(orderId: orderId),
                                                     ),
