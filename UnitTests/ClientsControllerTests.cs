@@ -565,7 +565,7 @@ namespace API.Tests
                 .OrderBy(name => name)
                 .ToArray();
 
-            var expectedKeys = new[] { "ClientName", "PlacedAt", "StandName", "Status" };
+            var expectedKeys = new[] { "ClientName","Id", "PlacedAt", "StandName", "Status" };
             Array.Sort(expectedKeys);
 
             Assert.Equal(expectedKeys, actualKeys);

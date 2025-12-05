@@ -8,7 +8,6 @@ import 'package:frontoffice/models/order.dart';
 import 'package:intl/intl.dart'; 
 import 'package:frontoffice/widgets/main_bottom_nav.dart';
 import 'package:frontoffice/pages/event_selection_page.dart';
-import 'package:frontoffice/pages/my_orders_page.dart';
 import 'package:frontoffice/pages/payment_page.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
