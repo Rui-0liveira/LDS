@@ -21,7 +21,7 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
   password = '';
   standType = 'FOOD_TRUCK';
   standStatus = 'CLOSED';
-  
+
   submitting = false;
   togglingStatus = false;
   errorMessage: string | null = null;
@@ -35,7 +35,7 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.auth.loadCurrentUserIfTokenPresent();
-    
+
     this.authSub = this.auth.currentUser$
       .pipe(filter((u): u is CurrentUser => u !== null && u.userType === 'Stand'))
       .subscribe((user) => {
@@ -62,7 +62,6 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
       type: this.standType
     };
 
-    // Only include password if provided
     if (this.password && this.password.trim()) {
       dto.password = this.password;
     }
@@ -83,7 +82,6 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
         this.submitting = false;
         console.error('Erro ao atualizar perfil:', err);
 
-        // Handle ASP.NET Core ModelState validation errors
         if (err?.status === 400 && err?.error && err.error.errors) {
           this.fieldErrors = err.error.errors as Record<string, string[]>;
           const firstKey = Object.keys(this.fieldErrors)[0];
@@ -91,7 +89,6 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
           return;
         }
 
-        // Generic error extraction
         if (err?.error && typeof err.error === 'string') {
           this.errorMessage = err.error;
         } else if (err?.error?.message) {
@@ -107,9 +104,9 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
 
   toggleStatus(): void {
     if (!this.standId) return;
-    
+
     const newStatus = this.standStatus === 'OPEN' ? 'CLOSED' : 'OPEN';
-    
+
     this.togglingStatus = true;
     this.profileService.toggleStandStatus(this.standId, newStatus).subscribe({
       next: () => {
@@ -126,7 +123,6 @@ export class StandProfileEditComponent implements OnInit, OnDestroy {
     });
   }
 
-  // expose Object.keys for template iteration
   objectKeys = Object.keys;
 
   logout(): void {

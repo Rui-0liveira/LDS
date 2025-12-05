@@ -10,9 +10,6 @@ interface StandEditDto {
   type?: string;
 }
 
-interface StandUpdateStatusDto {
-  status: string;
-}
 
 @Injectable({
   providedIn: 'root'

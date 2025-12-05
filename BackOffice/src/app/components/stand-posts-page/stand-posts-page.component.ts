@@ -16,12 +16,10 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
   errorMessage: string | null = null;
   posts: StandFeedPost[] = [];
 
-  // modal/composer state
   modalVisible = false;
   modalText = '';
   submitting = false;
 
-  // editing state (modal-based)
   editingPostId: string | null = null;
   editingSubmitting = false;
 
@@ -81,7 +79,6 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
     const payloadText = (this.modalText || '').trim();
 
     if (this.editingPostId) {
-      // edit existing post
       this.feed.editPost(this.activeStandId, this.editingPostId, payloadText).subscribe({
         next: updated => {
           const updatedPost = updated?.createdAt ? updated : { id: this.editingPostId, text: payloadText, createdAt: new Date().toISOString() } as StandFeedPost;
@@ -95,7 +92,6 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
         }
       });
     } else {
-      // create new post
       this.feed.createPost(this.activeStandId, payloadText).subscribe({
         next: created => {
           const post = created?.createdAt ? created : { text: payloadText, createdAt: new Date().toISOString() } as StandFeedPost;
@@ -111,7 +107,6 @@ export class StandPostsPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Open modal to edit an existing post (single-text)
   openEditModal(post: StandFeedPost): void {
     if (!post || !post.id) return;
     this.editingPostId = post.id;

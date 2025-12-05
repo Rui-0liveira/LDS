@@ -33,7 +33,7 @@ export class StandAddProductModalComponent {
     'OTHER'
   ];
 
-  constructor(private readonly productService: StandProductService) {}
+  constructor(private readonly productService: StandProductService) { }
 
   close(): void {
     this.closed.emit();
@@ -59,7 +59,6 @@ export class StandAddProductModalComponent {
       },
       error: (err) => {
         this.submitting = false;
-        // display inline message
         this.errorMessage = err?.error?.message || 'Erro ao criar produto. Tenta novamente.';
       }
     });

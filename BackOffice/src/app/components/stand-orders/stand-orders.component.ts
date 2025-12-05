@@ -46,7 +46,6 @@ export class StandOrdersComponent implements OnChanges, OnDestroy, OnInit {
     constructor(private readonly standOrdersService: StandOrdersService) { }
 
     ngOnInit(): void {
-        // Update currentTime every second for timer display
         this.timerSubscription = interval(1000).subscribe(() => {
             this.currentTime = new Date();
         });
