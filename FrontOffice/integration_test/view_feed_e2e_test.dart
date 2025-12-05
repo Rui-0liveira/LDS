@@ -17,7 +17,7 @@ Future<void> waitFor(WidgetTester tester, Finder finder, {Duration timeout = con
   }
   
   if (!found) {
-    throw Exception('TIMEOUT: O elemento ${finder} nunca apareceu após ${timeout.inSeconds} segundos.');
+    fail('Timeout: O elemento $finder nunca apareceu apos ${timeout.inSeconds} segundos.');
   }
 }
 
@@ -25,22 +25,16 @@ void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
-  testWidgets('E2E: Login -> Localização -> Evento -> Stand -> Compra', (WidgetTester tester) async {
-    
-    // 1. INICIALIZAÇÃO
+  testWidgets('E2E: Login -> Localizacao -> Evento -> Stand -> Feed', (WidgetTester tester) async {
     app.main();
     await tester.pumpAndSettle();
 
-    // Check de Sessão
     final logoutBtn = find.byTooltip('Terminar sessão');
     if (logoutBtn.evaluate().isNotEmpty) {
-      print('🔄 A limpar sessão anterior...');
       await tester.tap(logoutBtn);
       await tester.pumpAndSettle();
     }
 
-    // 2. LOGIN
-    print('📍 Passo 1: Login');
     await tester.enterText(find.widgetWithText(TextFormField, 'Username'), 'duarte@example.com');
     await tester.pump();
     await tester.enterText(find.widgetWithText(TextFormField, 'Password'), '123456');
@@ -52,9 +46,6 @@ void main() {
     
     await waitFor(tester, find.text('Lista de eventos'));
 
-    // 3. EVENTO
-    print('📍 Passo 2: Selecionar Evento');
-    
     final locationBtn = find.byTooltip('Eventos perto de mim');
     await tester.tap(locationBtn);
     await tester.pump(const Duration(seconds: 2)); 
@@ -65,8 +56,6 @@ void main() {
     
     await waitFor(tester, find.text('Lista de barracas'));
 
-    // 4. STAND
-    print('📍 Passo 3: Escolher Stand');
     final standFinder = find.descendant(of: find.byType(ListView), matching: find.byType(GestureDetector));
     await waitFor(tester, standFinder);
     await tester.tap(standFinder.first);
