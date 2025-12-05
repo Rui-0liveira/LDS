@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:frontoffice/models/auth.dart';
 import 'package:frontoffice/services/api_client.dart';
 
+/// Handles authentication state, token storage, and current user data.
 class AuthService extends ChangeNotifier {
   static const String _accessTokenKey = 'access_token';
   static const String _refreshTokenKey = 'refresh_token';
@@ -21,6 +22,7 @@ class AuthService extends ChangeNotifier {
     _loadTokens();
   }
 
+  /// Retrieves the `/auth/me` user profile and ensures it belongs to a client.
   Future<void> _fetchCurrentUserDetails(String token) async {
     try {
       final user = await _apiClient.getCurrentUser(token);
@@ -40,6 +42,7 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// Loads persisted tokens from `SharedPreferences` and validates them.
   Future<void> _loadTokens() async {
     final prefs = await SharedPreferences.getInstance();
     _accessToken = prefs.getString(_accessTokenKey);
@@ -52,6 +55,7 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Persists the latest tokens and updates in-memory cached values.
   Future<void> _saveTokens(AuthResponseDto tokens) async {
     final prefs = await SharedPreferences.getInstance();
     _accessToken = tokens.access;
@@ -63,6 +67,7 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Removes all stored tokens and resets user state.
   Future<void> _clearTokens() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_accessTokenKey);
@@ -72,6 +77,7 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Authenticates with email/password, storing tokens and current user info.
   Future<void> login(String email, String password) async {
     final loginDto = LoginDto(email: email, password: password);
     final responseDto = await _apiClient.login(loginDto);
@@ -83,6 +89,7 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// Logs out both locally and remotely, clearing cached state.
   Future<void> logout() async {
     if (_refreshToken != null) {
       final logoutDto = AuthResponseDto(access: '', refresh: _refreshToken!);
@@ -93,6 +100,7 @@ class AuthService extends ChangeNotifier {
   }
 
   String? getAccessToken() {
+    /// Legacy helper kept for backwards compatibility.
     return _accessToken;
   }
 }

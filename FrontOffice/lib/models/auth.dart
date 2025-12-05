@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+/// Payload used when requesting a login token from the API.
 @immutable
 class LoginDto {
   final String email;
@@ -7,6 +8,7 @@ class LoginDto {
 
   const LoginDto({required this.email, required this.password});
 
+  /// Serialises the DTO into the format expected by the backend.
   Map<String, dynamic> toJson() {
     return {
       'Email': email,
@@ -15,6 +17,7 @@ class LoginDto {
   }
 }
 
+/// Data returned by the API when an authentication request succeeds.
 @immutable
 class AuthResponseDto {
   final String access; 
@@ -22,6 +25,7 @@ class AuthResponseDto {
 
   const AuthResponseDto({required this.access, required this.refresh});
 
+  /// Creates an instance from a backend response body.
   factory AuthResponseDto.fromJson(Map<String, dynamic> json) {
     return AuthResponseDto(
       access: json['access'],
@@ -29,6 +33,7 @@ class AuthResponseDto {
     );
   }
 
+  /// Serialises both issued tokens, e.g. when caching them locally.
   Map<String, dynamic> toJson() {
     return {
       'Access': access, 
@@ -37,6 +42,7 @@ class AuthResponseDto {
   }
 }
 
+/// Snapshot of the authenticated user returned by `/auth/me`.
 @immutable
 class CurrentUserDto {
   final String id;
@@ -56,6 +62,7 @@ class CurrentUserDto {
     this.standStatus,
   });
 
+  /// Builds the DTO from the server payload.
   factory CurrentUserDto.fromJson(Map<String, dynamic> json) {
     return CurrentUserDto(
       id: json['id'],

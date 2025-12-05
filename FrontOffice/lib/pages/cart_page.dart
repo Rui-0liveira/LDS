@@ -15,8 +15,10 @@ import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/widgets/error_dialog.dart';
 import 'package:frontoffice/widgets/main_bottom_nav.dart';
 
+/// Modal actions surfaced after a successful checkout.
 enum _CartCompletionAction { stayOnCart, viewOrders }
 
+/// Displays the current cart contents and handles order submission.
 class CartPage extends StatefulWidget {
   const CartPage({super.key});
 
@@ -24,6 +26,7 @@ class CartPage extends StatefulWidget {
   State<CartPage> createState() => _CartPageState();
 }
 
+/// Internal state responsible for orchestrating cart mutations.
 class _CartPageState extends State<CartPage> {
   final ApiClient _apiClient = ApiClient();
   bool _isSubmitting = false;
@@ -106,6 +109,7 @@ class _CartPageState extends State<CartPage> {
     );
   }
 
+  /// Friendly empty-state shown whenever no cart items are present.
   Widget _buildEmptyState(BuildContext context) {
     return Center(
       child: Column(
@@ -135,6 +139,7 @@ class _CartPageState extends State<CartPage> {
     );
   }
 
+  /// Validates the cart, sends the order to the API, and redirects to payment.
   Future<void> _checkout() async {
     final cart = context.read<Cart>();
     final auth = context.read<AuthService>();
@@ -271,6 +276,7 @@ class _CartPageState extends State<CartPage> {
     }
   }
 
+  /// Requests the device location; throws if permissions are missing.
   Future<Position> _obtainCurrentPosition() async {
     final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
@@ -293,11 +299,13 @@ class _CartPageState extends State<CartPage> {
         desiredAccuracy: LocationAccuracy.high);
   }
 
+  /// Generates the client-facing pickup token required at the stand.
   String _generatePickupCode() {
     final random = Random();
     return random.nextInt(1000000).toString().padLeft(6, '0');
   }
 
+  /// Centralised helper for surfacing snack bars or blocking dialogs.
   void _showMessage(String message, {bool isError = false}) {
     if (!mounted) return;
 
@@ -314,6 +322,7 @@ class _CartPageState extends State<CartPage> {
     );
   }
 
+  /// Removes the `Exception:` prefix that Dart adds to thrown values.
   String _extractErrorMessage(Object error) {
     final raw = error.toString();
     final cleaned = raw.replaceFirst(RegExp(r'^Exception:\s*'), '').trim();
@@ -323,6 +332,7 @@ class _CartPageState extends State<CartPage> {
     return cleaned;
   }
 
+  /// Handles taps on the persistent bottom navigation bar.
   void _handleNavigation(MainBottomNavItem item) {
     if (item == MainBottomNavItem.home) {
       _navigateToEventList();
@@ -338,6 +348,7 @@ class _CartPageState extends State<CartPage> {
     }
   }
 
+  /// Resets the navigation stack and shows the event selector.
   void _navigateToEventList() {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const EventSelectionPage()),
@@ -346,6 +357,7 @@ class _CartPageState extends State<CartPage> {
   }
 }
 
+/// Visual tile for a single cart item with quantity controls.
 class _CartItemTile extends StatelessWidget {
   final CartItem item;
   final VoidCallback onIncrement;
@@ -436,6 +448,7 @@ class _CartItemTile extends StatelessWidget {
   }
 }
 
+/// Rounded icon button used to adjust the quantity.
 class _QuantityChip extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
@@ -459,6 +472,7 @@ class _QuantityChip extends StatelessWidget {
   }
 }
 
+/// Summary section fixed to the bottom of the cart page.
 class _CheckoutPanel extends StatelessWidget {
   final Cart cart;
   final bool isSubmitting;

@@ -1,3 +1,4 @@
+/// Aggregates the public information published for a stand.
 class Stand {
   final String id;
   final String name;
@@ -23,6 +24,7 @@ class Stand {
     this.averageDeliveryTime,
   });
 
+  /// Normalises legacy API responses into a single structure.
   factory Stand.fromJson(Map<String, dynamic> json) {
     double? _toNullableDouble(dynamic value) {
       if (value == null) return null;
@@ -49,5 +51,6 @@ class Stand {
     );
   }
 
+  /// Convenience flag used to toggle UI actions.
   bool get isOpen => status.toUpperCase() == 'OPEN';
 }

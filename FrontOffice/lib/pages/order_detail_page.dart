@@ -9,6 +9,7 @@ import 'package:frontoffice/pages/event_selection_page.dart';
 import 'package:frontoffice/pages/payment_page.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+/// Shows the full detail of a single order, including live queue info.
 class OrderDetailPage extends StatefulWidget {
   final String orderId;
 
@@ -18,6 +19,7 @@ class OrderDetailPage extends StatefulWidget {
   State<OrderDetailPage> createState() => _OrderDetailPageState();
 }
 
+/// Backing state that fetches details and handles payment/Qr flows.
 class _OrderDetailPageState extends State<OrderDetailPage> {
   final ApiClient _apiClient = ApiClient();
   OrderDetailsDto? _orderDetails;
@@ -31,6 +33,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     _loadDetails();
   }
 
+  /// Fetches both the full order detail and the latest queue progress.
   Future<void> _loadDetails() async {
     final authService = Provider.of<AuthService>(context, listen: false);
     final accessToken = authService.accessToken;
@@ -130,6 +133,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     );
   }
 
+  /// Main detail UI once the order payload is available.
   Widget _buildDetailsView(OrderDetailsDto details) {
     final formatter = DateFormat('dd/MM/yyyy HH:mm');
     final currencyFormatter = NumberFormat.currency(locale: 'pt_PT', symbol: '€');
@@ -300,6 +304,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     );
   }
 
+  /// Handles taps on the global bottom navigation bar.
   void _handleNavigation(MainBottomNavItem item) {
     if (item == MainBottomNavItem.account) return;
 
@@ -312,6 +317,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     }
   }
 
+  /// Returns to the event selector, clearing the stack.
   void _navigateToEventList() {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const EventSelectionPage()),
@@ -319,6 +325,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     );
   }
 
+  /// Opens the payment page for pending orders and refreshes afterwards.
   Future<void> _navigateToPayment(OrderDetailsDto details) async {
     final authService = Provider.of<AuthService>(context, listen: false);
     final accessToken = authService.accessToken;
@@ -346,6 +353,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   }
 }
 
+/// Small helper widget to display a labelled value.
 class _InfoRow extends StatelessWidget {
   final String label;
   final String value;

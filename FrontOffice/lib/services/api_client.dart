@@ -9,7 +9,9 @@ import 'package:frontoffice/models/post.dart';
 import 'package:frontoffice/models/auth.dart';
 import 'package:frontoffice/models/order.dart';
 
+/// Thin wrapper around the REST API used by the Flutter client.
 class ApiClient {
+  /// Resolves the base URL depending on platform (web/emulator/device).
   static String get baseUrl {
     if (kIsWeb) {
       return 'http://localhost:5000/api'; 
@@ -22,6 +24,7 @@ class ApiClient {
     return 'http://localhost:5000/api'; 
   }
 
+  /// Returns all events exposed by the backend.
   Future<List<Event>> getEvents() async {
     try {
       final response = await http.get(Uri.parse('$baseUrl/events'));
@@ -38,6 +41,7 @@ class ApiClient {
   }
 
 
+  /// Returns every stand regardless of event.
   Future<List<Stand>> getStands() async {
     try {
       final response = await http.get(Uri.parse('$baseUrl/stands'));
@@ -53,10 +57,12 @@ class ApiClient {
     }
   }
 
+  /// Filters the cached stands list by [eventName].
   Future<List<Stand>> getStandsByEvent(String eventName) async {
     final allStands = await getStands();
     return allStands.where((stand) => stand.eventName == eventName).toList();
   }
+  /// Queries the API for stands associated with [eventId].
   Future<List<Stand>> getStandsByEventId(String eventId) async {
     try {
       final response =
@@ -76,6 +82,7 @@ class ApiClient {
     }
   }
 
+  /// Retrieves the menu for a specific stand.
   Future<List<Product>> getMenuByStandId(String standId) async {
     final url = Uri.parse('$baseUrl/stands/$standId/view_stand_menu');
 
@@ -91,6 +98,7 @@ class ApiClient {
     }
   }
 
+  /// Returns feed posts for the stand; 404 translates into an empty list.
   Future<List<FeedPost>> getFeedByStandId(String standId) async {
     final url = Uri.parse('$baseUrl/stands/view_feed/$standId');
 
@@ -107,6 +115,7 @@ class ApiClient {
     }
   }
 
+  /// Authenticates a client using email/password.
   Future<AuthResponseDto> login(LoginDto dto) async {
     final url = Uri.parse('$baseUrl/auth/login');
 
@@ -128,6 +137,7 @@ class ApiClient {
     }
   }
 
+  /// Signals the API to invalidate the refresh token.
   Future<void> logout(AuthResponseDto dto) async {
     final url = Uri.parse('$baseUrl/auth/logout');
 
@@ -141,6 +151,7 @@ class ApiClient {
     );
   }
 
+  /// Sends an authenticated POST request with a JSON body.
   Future<http.Response> postAuthenticated(Uri url,
       {required Object body, required String accessToken}) async {
     final headers = {
@@ -156,6 +167,7 @@ class ApiClient {
     );
   }
 
+  /// Sends an authenticated GET request.
   Future<http.Response> getAuthenticated(Uri url,
       {required String accessToken}) async {
     final headers = {
@@ -167,6 +179,7 @@ class ApiClient {
     return await http.get(url, headers: headers);
   }
 
+  /// Fetches the current user profile from `/auth/me`.
   Future<CurrentUserDto> getCurrentUser(String accessToken) async {
     final url = Uri.parse('$baseUrl/auth/me');
 
@@ -186,6 +199,7 @@ class ApiClient {
     }
   }
 
+  /// Retrieves the full order history for a client.
   Future<List<OrderSummaryDto>> getAllOrdersByClient(
       String clientId, String accessToken) async {
     final url = Uri.parse('$baseUrl/clients/$clientId/list_all_orders');
@@ -203,6 +217,7 @@ class ApiClient {
     }
   }
 
+  /// Returns only orders that are currently being processed.
   Future<List<OrderProgressDto>> getOrdersInProgress(
       String clientId, String accessToken) async {
     final url = Uri.parse('$baseUrl/clients/$clientId/get_orders_in_progress');
@@ -220,6 +235,7 @@ class ApiClient {
     }
   }
 
+  /// Retrieves detailed information for a specific order.
   Future<OrderDetailsDto?> getOrderDetails(
       String clientId, String orderId, String accessToken) async {
     final url = Uri.parse('$baseUrl/orders/$clientId/view_order/$orderId');
@@ -242,6 +258,7 @@ class ApiClient {
     }
   }
 
+  /// Creates a new order and returns the raw response map.
   Future<Map<String, dynamic>> createOrder(
       OrderCreateDto dto, String accessToken) async {
     final url = Uri.parse('$baseUrl/orders/create_order');

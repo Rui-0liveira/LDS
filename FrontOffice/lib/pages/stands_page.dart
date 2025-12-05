@@ -11,6 +11,7 @@ import 'package:frontoffice/pages/my_orders_page.dart';
 import 'package:frontoffice/providers/auth_service.dart';
 import 'package:frontoffice/widgets/main_bottom_nav.dart';
 
+/// Displays the list of stands for the currently selected event.
 class StandsPage extends StatefulWidget {
   const StandsPage({super.key});
 
@@ -18,6 +19,7 @@ class StandsPage extends StatefulWidget {
   State<StandsPage> createState() => _StandsPageState();
 }
 
+/// Loads stand data and manages navigation to menu/cart pages.
 class _StandsPageState extends State<StandsPage> {
   final ApiClient _apiClient = ApiClient();
   List<Stand> _stands = [];
@@ -30,6 +32,7 @@ class _StandsPageState extends State<StandsPage> {
     _loadStands();
   }
 
+  /// Fetches stands for the selected event, redirecting if none selected.
   Future<void> _loadStands() async {
     final eventContext = Provider.of<EventContext>(context, listen: false);
 
@@ -67,6 +70,7 @@ class _StandsPageState extends State<StandsPage> {
     }
   }
 
+  /// Prompts the user to clear the cart before switching events.
   void _changeEvent() async {
     final cart = Provider.of<Cart>(context, listen: false);
 
@@ -222,6 +226,7 @@ class _StandsPageState extends State<StandsPage> {
     );
   }
 
+  /// Builds the main list body with loading/error/empty states.
   Widget _buildBody() {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -277,6 +282,7 @@ class _StandsPageState extends State<StandsPage> {
     );
   }
 
+  /// Card UI that summarises a stand and navigates into its menu.
   Widget _buildStandCard(Stand stand) {
     final waitTime = stand.averageDeliveryTime != null
         ? '${stand.averageDeliveryTime!.round()} min'
@@ -381,6 +387,7 @@ class _StandsPageState extends State<StandsPage> {
     );
   }
 
+  /// Converts backend stand type codes to human-readable labels.
   String _translateStandType(String type) {
     switch (type.toUpperCase()) {
       case 'FOOD_TRUCK':
@@ -394,6 +401,7 @@ class _StandsPageState extends State<StandsPage> {
     }
   }
 
+  /// Handles taps on the persistent navigation bar.
   void _handleNavigation(MainBottomNavItem item) {
     if (item == MainBottomNavItem.home) {
       _navigateToEventList();
@@ -409,6 +417,7 @@ class _StandsPageState extends State<StandsPage> {
     }
   }
 
+  /// Clears the stack and takes the user back to event selection.
   void _navigateToEventList() {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const EventSelectionPage()),
@@ -416,12 +425,14 @@ class _StandsPageState extends State<StandsPage> {
     );
   }
 
+  /// Pushes the cart page so users can review their items.
   void _openCart() {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const CartPage()),
     );
   }
 
+  /// Logs out the user and returns to the first route.
   Future<void> _logout(AuthService authService) async {
     await authService.logout();
     if (mounted) {
@@ -430,6 +441,7 @@ class _StandsPageState extends State<StandsPage> {
   }
 }
 
+/// Helper widget for displaying key/value metadata inside cards.
 class _InfoBlock extends StatelessWidget {
   final String label;
   final String value;

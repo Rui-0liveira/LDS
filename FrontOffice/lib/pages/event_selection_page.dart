@@ -10,6 +10,7 @@ import 'package:frontoffice/providers/auth_service.dart';
 import 'package:frontoffice/widgets/main_bottom_nav.dart';
 import 'package:frontoffice/pages/my_orders_page.dart';
 
+/// Lets the user pick an active event before browsing stands.
 class EventSelectionPage extends StatefulWidget {
   final bool allowBackNavigation;
 
@@ -22,6 +23,7 @@ class EventSelectionPage extends StatefulWidget {
   State<EventSelectionPage> createState() => _EventSelectionPageState();
 }
 
+/// Manages the event list, filtering, and proximity sorting.
 class _EventSelectionPageState extends State<EventSelectionPage> {
   final ApiClient _apiClient = ApiClient();
   List<Event> _filteredEvents = [];
@@ -36,7 +38,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     _loadEvents();
   }
 
-
+  /// Fetches events from the API and keeps only currently active ones.
   Future<void> _loadEvents() async {
     setState(() {
       _isLoading = true;
@@ -62,6 +64,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     }
   }
 
+  /// Requests location permission and sorts events by distance.
   Future<void> _requestLocationAndSort() async {
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -102,6 +105,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     }
   }
 
+  /// Applies an in-place sort using the latest user position.
   void _sortEventsByDistance() {
     if (_currentPosition == null) return;
 
@@ -114,12 +118,14 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     });
   }
 
+  /// Shows an error via `SnackBar`, preserving the current page.
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), backgroundColor: Colors.red),
     );
   }
 
+  /// Persists the selected event and transitions to the stands list.
   Future<void> _selectEvent(Event event) async {
     final eventContext = Provider.of<EventContext>(context, listen: false);
     final cart = Provider.of<Cart>(context, listen: false);
@@ -163,6 +169,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     }
   }
 
+  /// Formats meters into a short, human-friendly string.
   String _formatDistance(double meters) {
     if (meters < 1000) {
       return '${meters.round()}m';
@@ -171,6 +178,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     }
   }
 
+  /// Formats the date using a simple dd/mm/yyyy pattern.
   String _formatDate(DateTime date) {
     return '${date.day}/${date.month}/${date.year}';
   }
@@ -303,6 +311,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     );
   }
 
+  /// Chooses between loading, error, empty or list layouts.
   Widget _buildEventBody() {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -355,6 +364,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     );
   }
 
+  /// Renders a single event card, optionally showing distance badges.
   Widget _buildEventCard(Event event, double? distance) {
     return GestureDetector(
       onTap: () => _selectEvent(event),
@@ -426,6 +436,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     );
   }
 
+  /// Handles taps on the bottom navigation bar.
   void _handleNavigation(MainBottomNavItem item) {
     if (item == MainBottomNavItem.home) return;
 
@@ -440,6 +451,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     }
   }
 
+  /// Clears auth state and returns to the first route.
   Future<void> _logout(AuthService authService) async {
     await authService.logout();
     if (mounted) {
@@ -448,6 +460,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
   }
 }
 
+/// Small helper widget for displaying date/time metadata.
 class _InfoBadge extends StatelessWidget {
   final String label;
   final String value;

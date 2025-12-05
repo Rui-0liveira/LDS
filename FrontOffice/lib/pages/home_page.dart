@@ -4,6 +4,7 @@ import 'package:frontoffice/providers/auth_service.dart';
 import 'package:frontoffice/pages/event_selection_page.dart';
 import 'package:frontoffice/pages/my_orders_page.dart'; 
 
+/// Lightweight dashboard that links to event discovery and order history.
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -72,6 +73,7 @@ class HomePage extends StatelessWidget {
     );
   }
 
+  /// Builds the CTA cards shown on the home dashboard.
   Widget _buildActionCard(BuildContext context, {required IconData icon, required String title, required String subtitle, required VoidCallback onTap}) {
     return Card(
       elevation: 4,
