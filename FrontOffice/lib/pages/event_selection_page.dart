@@ -68,6 +68,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
+        if (!mounted) return;
         _showError('Serviços de localização estão desativados.');
         return;
       }
@@ -82,6 +83,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
       }
 
       if (permission == LocationPermission.deniedForever) {
+        if (!mounted) return;
         _showError('Permissão de localização negada permanentemente.');
         return;
       }
@@ -89,6 +91,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
       );
+      if (!mounted) return;
 
       setState(() {
         _currentPosition = position;
@@ -100,6 +103,7 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
         const SnackBar(content: Text('Eventos ordenados por proximidade')),
       );
     } catch (e) {
+      if (!mounted) return;
       _showError('Erro ao obter localização: $e');
     }
   }
@@ -117,6 +121,8 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
   }
 
   void _showError(String message) {
+    if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), backgroundColor: Colors.red),
     );
