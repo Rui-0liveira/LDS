@@ -28,7 +28,7 @@ class Cart extends ChangeNotifier {
   int get itemCount => _items.fold(0, (sum, item) => sum + item.quantity);
 
   double get subtotal => _items.fold(0.0, (sum, item) => sum + item.total);
-  double get totalAmount => subtotal; // Placeholder for future fees
+  double get totalAmount => subtotal;
 
   bool get isEmpty => _items.isEmpty;
 
@@ -96,7 +96,6 @@ class Cart extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Clear all items from cart (used when changing events)
   void clear() {
     _items.clear();
     _standId = null;

@@ -1,5 +1,3 @@
-// EM: lib/pages/my_orders_page.dart (Conteúdo Completo)
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:frontoffice/providers/auth_service.dart';
@@ -82,7 +80,7 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       setState(() {
         _currentFilter = filter;
       });
-      _loadOrders(); // Recarrega os dados com o novo filtro
+      _loadOrders();
     }
   }
 

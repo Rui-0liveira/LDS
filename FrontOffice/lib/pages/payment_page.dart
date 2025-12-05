@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:frontoffice/services/api_client.dart';
 import 'package:frontoffice/widgets/error_dialog.dart';
-//import 'dart:js' as js;
 
 class PaymentPage extends StatefulWidget {
   final String orderId;
@@ -36,7 +35,6 @@ class _PaymentPageState extends State<PaymentPage> {
 
   Future<void> _initializePayment() async {
     try {
-      // Request payment intent from API
       final response = await http.post(
         Uri.parse('${ApiClient.baseUrl}/orders/${widget.orderId}/pay'),
         headers: {
@@ -99,7 +97,6 @@ class _PaymentPageState extends State<PaymentPage> {
     });
 
     try {
-      // Call Stripe via JS interop
       final result = await _confirmCardPayment();
 
       if (result == 'success') {
@@ -124,15 +121,13 @@ class _PaymentPageState extends State<PaymentPage> {
   }
 
   Future<String> _confirmCardPayment() async {
-    // This is a simplified version - in production you'd use proper Stripe Elements
-    // For now, we'll simulate a successful payment
+    // Only simulated successful payment
     await Future.delayed(const Duration(seconds: 2));
     return 'success';
   }
 
   Future<void> _handlePaymentSuccess() async {
     try {
-      // Send webhook callback to mark order as paid
       final response = await http.post(
         Uri.parse(
             '${ApiClient.baseUrl}/orders/${widget.orderId}/payment-callback'),

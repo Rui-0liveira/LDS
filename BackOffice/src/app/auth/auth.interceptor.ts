@@ -5,7 +5,6 @@ import { Observable } from 'rxjs';
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    // Skip public endpoints
     if (req.url.endsWith('/login') || req.url.endsWith('/register')) {
       return next.handle(req);
     }

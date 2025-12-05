@@ -17,10 +17,8 @@ export class AppComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.auth.loadCurrentUserIfTokenPresent();
 
-    // Check initial URL
     this.updateSidebarVisibility();
 
-    // hide sidebar on login page
     this.sub = this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => {
       this.updateSidebarVisibility();
     });

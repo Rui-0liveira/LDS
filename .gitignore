@@ -7,7 +7,6 @@ node_modules
 /wwwroot/node_modules
 
 
-# End of https://mrkandreev.name/snippets/gitignore-generator/#DotnetCore,c#
 
 # Test artifacts
 TestResults/

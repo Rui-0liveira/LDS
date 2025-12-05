@@ -10,22 +10,18 @@ import 'package:frontoffice/models/auth.dart';
 import 'package:frontoffice/models/order.dart';
 
 class ApiClient {
-  // Use `localhost` when running in a browser; 10.0.2.2 is Android emulator host.
   static String get baseUrl {
     if (kIsWeb) {
       return 'http://localhost:5000/api'; 
     }
     
-    // Se for Android (Emulador)
     if (Platform.isAndroid) {
       return 'http://10.0.2.2:5000/api'; 
     }
-    
-    // Se for Windows, iOS ou macOS
+
     return 'http://localhost:5000/api'; 
   }
 
-  /// Fetch all active events
   Future<List<Event>> getEvents() async {
     try {
       final response = await http.get(Uri.parse('$baseUrl/events'));
@@ -41,9 +37,7 @@ class ApiClient {
     }
   }
 
-  /// Fetch all stands
-  /// Note: Backend /api/stands não filtra por eventId atualmente.
-  /// Filtragem deve ser feita no cliente comparando stand.eventName com event.name.
+
   Future<List<Stand>> getStands() async {
     try {
       final response = await http.get(Uri.parse('$baseUrl/stands'));
@@ -59,13 +53,10 @@ class ApiClient {
     }
   }
 
-  /// Filter stands by event name (client-side filtering)
   Future<List<Stand>> getStandsByEvent(String eventName) async {
     final allStands = await getStands();
     return allStands.where((stand) => stand.eventName == eventName).toList();
   }
-
-  /// Fetch stands directly associated with an event (server-side filtering)
   Future<List<Stand>> getStandsByEventId(String eventId) async {
     try {
       final response =

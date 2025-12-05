@@ -97,7 +97,6 @@ class _StandsPageState extends State<StandsPage> {
     }
 
     if (mounted) {
-      // ⬇️ Usa PUSH para adicionar a EventSelectionPage ao topo da pilha ⬇️
       Navigator.of(context)
           .push(
             MaterialPageRoute(
@@ -106,7 +105,7 @@ class _StandsPageState extends State<StandsPage> {
             ),
           )
           .then((_) =>
-              _loadStands()); // Recarrega os stands se a seleção de evento for alterada
+              _loadStands());
     }
   }
 

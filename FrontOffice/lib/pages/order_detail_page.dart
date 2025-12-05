@@ -1,5 +1,3 @@
-// Em: lib/pages/order_detail_page.dart (Conteúdo Completo)
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:frontoffice/providers/auth_service.dart';
@@ -33,7 +31,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     _loadDetails();
   }
 
-  // 1. Lógica de Busca de Dados
   Future<void> _loadDetails() async {
     final authService = Provider.of<AuthService>(context, listen: false);
     final accessToken = authService.accessToken;
@@ -47,7 +44,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     }
 
     try {
-      // Obter clientId do utilizador autenticado
       final clientId = authService.currentUser?.id;
       if (clientId == null) {
         setState(() {
@@ -57,7 +53,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         return;
       }
 
-      // Chamada segura à API, usando clientId e orderId
       final details = await _apiClient.getOrderDetails(clientId, widget.orderId, accessToken);
       OrderProgressDto? progress;
       try {
@@ -86,7 +81,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     }
   }
 
-  // 2. O Rosto do Widget
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -159,7 +153,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
             ),
             child: Column(
               children: [
-                // Se status for WAIT_PAY, mostrar botão de pagamento
                 if (details.status == 'WAIT_PAY')
                   Column(
                     children: [
@@ -201,7 +194,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                     ],
                   )
                 else
-                  // Caso contrário, mostrar QR code
                   QrImageView(
                     data: '${widget.orderId}.${details.pickupCode}',
                     version: QrVersions.auto,
@@ -348,7 +340,6 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       ),
     );
 
-    // Se o pagamento foi bem-sucedido, recarregar os detalhes
     if (result == true) {
       _loadDetails();
     }

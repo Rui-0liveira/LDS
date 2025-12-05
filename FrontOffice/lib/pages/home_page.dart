@@ -1,5 +1,3 @@
-// Em: lib/pages/home_page.dart
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:frontoffice/providers/auth_service.dart';
@@ -11,7 +9,6 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Acede ao estado do utilizador para mostrar a saudação
     final authService = Provider.of<AuthService>(context);
     final userName = authService.currentUser?.name ?? authService.currentUser?.email ?? 'Cliente';
 
@@ -47,7 +44,6 @@ class HomePage extends StatelessWidget {
               title: 'Explorar Eventos',
               subtitle: 'Ver stands e fazer novos pedidos.',
               onTap: () {
-                // Navega para a página de seleção de eventos
                 Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (context) => const EventSelectionPage(),
@@ -62,7 +58,6 @@ class HomePage extends StatelessWidget {
               title: 'As Minhas Encomendas',
               subtitle: 'Consultar histórico e estado dos pedidos em curso.',
               onTap: () {
-                // Navega para a página de encomendas
                 Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (context) => const MyOrdersPage(),
@@ -77,7 +72,6 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  // Widget auxiliar para construir os cartões de ação
   Widget _buildActionCard(BuildContext context, {required IconData icon, required String title, required String subtitle, required VoidCallback onTap}) {
     return Card(
       elevation: 4,

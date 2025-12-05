@@ -29,9 +29,7 @@ class Event {
       startAt: DateTime.parse(json['startAt']),
       endAt: DateTime.parse(json['endAt']),
       
-      // --- CORREÇÃO AQUI ---
-      // Usamos "as num" para aceitar int ou double, e depois convertemos para double.
-      // Isto previne o erro "type 'int' is not a subtype of type 'double'" no Windows.
+
       centerLat: (json['centerLat'] as num).toDouble(),
       centerLng: (json['centerLng'] as num).toDouble(),
       radiusMeters: (json['radiusMeters'] as num).toDouble(),
@@ -51,12 +49,10 @@ class Event {
     };
   }
 
-  /// Calculate distance from a given location in meters
   double distanceFrom(double lat, double lng) {
     return _haversineDistance(centerLat, centerLng, lat, lng);
   }
 
-  /// Haversine formula to calculate distance between two coordinates
   static double _haversineDistance(double lat1, double lon1, double lat2, double lon2) {
     const double earthRadius = 6371000; // meters
     final dLat = _toRadians(lat2 - lat1);

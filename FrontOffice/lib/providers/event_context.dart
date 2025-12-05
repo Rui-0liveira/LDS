@@ -13,7 +13,6 @@ class EventContext extends ChangeNotifier {
     _loadSelectedEvent();
   }
 
-  /// Load previously selected event from persistent storage
   Future<void> _loadSelectedEvent() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -29,7 +28,6 @@ class EventContext extends ChangeNotifier {
     }
   }
 
-  /// Select a new event and persist the selection
   Future<void> selectEvent(Event event) async {
     _selectedEvent = event;
     
@@ -43,7 +41,6 @@ class EventContext extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Clear event selection
   Future<void> clearEvent() async {
     _selectedEvent = null;
     

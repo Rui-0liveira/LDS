@@ -51,7 +51,6 @@ class OrderProgressDto {
   }
 }
 
-// --- DTOs para Escrita (Input para o Backend) ---
 
 @immutable
 class OrderItemDto {
@@ -126,7 +125,6 @@ class OrderItemDetailsDto {
   }
 }
 
-// 2. DTO de Detalhes da Encomenda (Container Principal)
 @immutable
 class OrderDetailsDto {
   final String? standName;
@@ -135,7 +133,7 @@ class OrderDetailsDto {
   final String status;
   final DateTime placedAt;
   final double totalAmount;
-  final List<OrderItemDetailsDto> items; // ⬅️ Lista aninhada
+  final List<OrderItemDetailsDto> items; 
 
   const OrderDetailsDto({
     this.standName,
@@ -148,7 +146,6 @@ class OrderDetailsDto {
   });
 
   factory OrderDetailsDto.fromJson(Map<String, dynamic> json) {
-    // Mapeamento da lista aninhada 'Items'
     final itemsList = json['items'] as List;
     final items = itemsList.map((i) => OrderItemDetailsDto.fromJson(i)).toList();
 

@@ -36,8 +36,6 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
     _loadEvents();
   }
 
-  // ⬇️ Métodos existentes (_loadEvents, _requestLocationAndSort, _sortEventsByDistance, _showError) ⬇️
-  // ... (manter todo o código dos métodos _loadEvents, _requestLocationAndSort, _sortEventsByDistance, _showError) ...
 
   Future<void> _loadEvents() async {
     setState(() {
@@ -121,7 +119,6 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
       SnackBar(content: Text(message), backgroundColor: Colors.red),
     );
   }
-  // ⬆️ Fim dos métodos existentes ⬆️
 
   Future<void> _selectEvent(Event event) async {
     final eventContext = Provider.of<EventContext>(context, listen: false);
@@ -180,7 +177,6 @@ class _EventSelectionPageState extends State<EventSelectionPage> {
 
   @override
   Widget build(BuildContext context) {
-    // ⬇️ Acede ao contexto do Evento e da Autenticação ⬇️
     final eventContext = context.watch<EventContext>();
     final authService = context.watch<AuthService>();
 

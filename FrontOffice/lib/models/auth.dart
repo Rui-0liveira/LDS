@@ -9,7 +9,7 @@ class LoginDto {
 
   Map<String, dynamic> toJson() {
     return {
-      'Email': email, // O casing (maísculas/minúsculas) deve ser igual ao C# (LoginDto)
+      'Email': email,
       'Password': password, 
     };
   }
@@ -17,8 +17,8 @@ class LoginDto {
 
 @immutable
 class AuthResponseDto {
-  final String access; // O token JWT (acesso)
-  final String refresh; // O token para renovar
+  final String access; 
+  final String refresh;
 
   const AuthResponseDto({required this.access, required this.refresh});
 
@@ -31,7 +31,7 @@ class AuthResponseDto {
 
   Map<String, dynamic> toJson() {
     return {
-      'Access': access, // O C# espera este nome para o refresh
+      'Access': access, 
       'Refresh': refresh, 
     };
   }

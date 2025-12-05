@@ -3,4 +3,4 @@
  * Minimal file: include zone.js which Angular relies on for change detection.
  */
 
-import 'zone.js'; // Included with Angular CLI projects
+import 'zone.js';

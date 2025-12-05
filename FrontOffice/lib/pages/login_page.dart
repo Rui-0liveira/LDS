@@ -1,5 +1,3 @@
-// Em: lib/pages/login_page.dart
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:frontoffice/providers/auth_service.dart';
