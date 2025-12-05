@@ -114,6 +114,7 @@ coverage-integration:
 
 release:
 	@echo "Building FrontOffice APK for release..."
+	sudo rm -rf FrontOffice/android
 	@echo "Creating fresh Android structure..."
 	@docker run --rm -v "$(PWD)/FrontOffice:/app" -w /app ghcr.io/cirruslabs/flutter:stable sh -c "\
 		flutter create --platforms android . && \
@@ -122,7 +123,7 @@ release:
 	@if [ -f "FrontOffice/build/app/outputs/flutter-apk/app-release.apk" ]; then \
 		cp FrontOffice/build/app/outputs/flutter-apk/app-release.apk ./frontoffice-app-release.apk; \
 		echo ""; \
-		echo "✓ APK generated successfully: ./frontoffice-app-release.apk"; \
+		echo " APK generated successfully: ./frontoffice-app-release.apk"; \
 		echo ""; \
 	else \
 		echo "Error: APK not found after build."; \
