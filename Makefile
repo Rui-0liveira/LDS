@@ -1,5 +1,5 @@
 .PHONY: help build up down re logs migrate test ci clean-logs
-.PHONY: coverage-report coverage-unit coverage-integration
+.PHONY: coverage-report coverage-unit coverage-integration release
 
 COMPOSE=docker compose
 SERVICE=api
@@ -19,6 +19,7 @@ help:
 	@echo "  test      	  Run tests and generate combined coverage report"
 	@echo "  coverage-unit          Generate coverage report for unit tests only"
 	@echo "  coverage-integration   Generate coverage report for integration tests only"
+	@echo "  release      Build and extract FrontOffice APK for release"
 
 build:
 	@echo "Rebuilding image for '$(SERVICE)' (no cache)..."
@@ -109,4 +110,22 @@ coverage-integration:
 	  fi; \
 	else \
 	  echo "No integration test coverage files found. Run 'make test' first."; \
+	fi
+
+release:
+	@echo "Building FrontOffice APK for release..."
+	sudo rm -rf FrontOffice/android
+	@echo "Creating fresh Android structure..."
+	@docker run --rm -v "$(PWD)/FrontOffice:/app" -w /app ghcr.io/cirruslabs/flutter:stable sh -c "\
+		flutter create --platforms android . && \
+		flutter pub get && \
+		flutter build apk --release"
+	@if [ -f "FrontOffice/build/app/outputs/flutter-apk/app-release.apk" ]; then \
+		cp FrontOffice/build/app/outputs/flutter-apk/app-release.apk ./frontoffice-app-release.apk; \
+		echo ""; \
+		echo " APK generated successfully: ./frontoffice-app-release.apk"; \
+		echo ""; \
+	else \
+		echo "Error: APK not found after build."; \
+		exit 1; \
 	fi

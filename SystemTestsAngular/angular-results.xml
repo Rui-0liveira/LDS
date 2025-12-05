@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="31.729" tests="10" failures="1" skipped="1">
+  <testsuite name="Root Suite" timestamp="2025-12-05T16:19:24" tests="0" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Sistema Angular - Feed de Posts" timestamp="2025-12-05T16:19:24" tests="1" file="C:\Projects\LDS_Again\LDS-Grupo19\SystemTestsAngular\feed.spec.js" time="3.754" failures="0">
+    <testcase name="Sistema Angular - Feed de Posts Deve fazer login e criar um post" time="2.995" classname="Deve fazer login e criar um post">
+    </testcase>
+  </testsuite>
+  <testsuite name="Sistema Angular - Gestão de Produtos" timestamp="2025-12-05T16:19:28" tests="3" file="C:\Projects\LDS_Again\LDS-Grupo19\SystemTestsAngular\menu.spec.js" time="15.007" failures="0">
+    <testcase name="Sistema Angular - Gestão de Produtos Deve efetuar login com sucesso" time="0.675" classname="Deve efetuar login com sucesso">
+    </testcase>
+    <testcase name="Sistema Angular - Gestão de Produtos Deve criar um novo produto no Menu" time="11.107" classname="Deve criar um novo produto no Menu">
+    </testcase>
+    <testcase name="Sistema Angular - Gestão de Produtos Deve editar o produto criado" time="2.415" classname="Deve editar o produto criado">
+    </testcase>
+  </testsuite>
+  <testsuite name="Sistema Angular - Entrega de Pedidos" timestamp="2025-12-05T16:19:43" tests="3" file="C:\Projects\LDS_Again\LDS-Grupo19\SystemTestsAngular\order.spec.js" time="2.232" failures="1">
+    <testcase name="Sistema Angular - Entrega de Pedidos Pré-Requisito: Obter dados de um pedido via API" time="0.132" classname="Pré-Requisito: Obter dados de um pedido via API">
+      <failure message="ABORTAR TESTE: Não existem pedidos para entregar na API." type="AssertionError"><![CDATA[AssertionError [ERR_ASSERTION]: ABORTAR TESTE: Não existem pedidos para entregar na API.
+    at Context.<anonymous> (order.spec.js:89:20)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)]]></failure>
+    </testcase>
+    <testcase name="Sistema Angular - Entrega de Pedidos Deve efetuar login na aplicação" time="1.390" classname="Deve efetuar login na aplicação">
+    </testcase>
+  </testsuite>
+  <testsuite name="Sistema Angular - Perfil de Utilizador" timestamp="2025-12-05T16:19:45" tests="3" file="C:\Projects\LDS_Again\LDS-Grupo19\SystemTestsAngular\profile.spec.js" time="10.733" failures="0">
+    <testcase name="Sistema Angular - Perfil de Utilizador Deve efetuar login com sucesso" time="0.682" classname="Deve efetuar login com sucesso">
+    </testcase>
+    <testcase name="Sistema Angular - Perfil de Utilizador Deve alterar o nome do stand e guardar" time="5.923" classname="Deve alterar o nome do stand e guardar">
+    </testcase>
+    <testcase name="Sistema Angular - Perfil de Utilizador Deve reverter o nome para o original" time="3.368" classname="Deve reverter o nome para o original">
+    </testcase>
+  </testsuite>
+</testsuites>

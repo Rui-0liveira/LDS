@@ -27,7 +27,7 @@ namespace API.IntegrationTests
             };
 
             // Act
-            var response = await _client.PostAsJsonAsync("/auth/login", loginDto);
+            var response = await _client.PostAsJsonAsync("/api/auth/login", loginDto);
 
             // Assert
             response.IsSuccessStatusCode.Should().BeTrue();
@@ -50,7 +50,7 @@ namespace API.IntegrationTests
             };
 
             // Act
-            var response = await _client.PostAsJsonAsync("/auth/login", loginDto);
+            var response = await _client.PostAsJsonAsync("/api/auth/login", loginDto);
 
             // Assert
             response.StatusCode.Should().Be(System.Net.HttpStatusCode.Unauthorized);
@@ -60,13 +60,13 @@ namespace API.IntegrationTests
         public async Task Refresh_WithValidToken_ReturnsNewTokens()
         {
             var loginDto = new { email = "admin@test.local", password = "P@ssw0rd!" };
-            var loginResponse = await _client.PostAsJsonAsync("/auth/login", loginDto);
+            var loginResponse = await _client.PostAsJsonAsync("/api/auth/login", loginDto);
             loginResponse.EnsureSuccessStatusCode();
 
             var tokens = await loginResponse.Content.ReadFromJsonAsync<AuthResponseDto>();
             tokens.Should().NotBeNull();
 
-            var refreshResponse = await _client.PostAsJsonAsync("/auth/refresh", new { access = tokens!.Access, refresh = tokens.Refresh });
+            var refreshResponse = await _client.PostAsJsonAsync("/api/auth/refresh", new { access = tokens!.Access, refresh = tokens.Refresh });
 
             refreshResponse.StatusCode.Should().Be(System.Net.HttpStatusCode.OK);
 
@@ -79,7 +79,7 @@ namespace API.IntegrationTests
         [Fact]
         public async Task Refresh_WithInvalidToken_ReturnsUnauthorized()
         {
-            var refreshResponse = await _client.PostAsJsonAsync("/auth/refresh", new { access = "invalid", refresh = Guid.NewGuid().ToString() });
+            var refreshResponse = await _client.PostAsJsonAsync("/api/auth/refresh", new { access = "invalid", refresh = Guid.NewGuid().ToString() });
 
             refreshResponse.StatusCode.Should().Be(System.Net.HttpStatusCode.Unauthorized);
         }
@@ -88,17 +88,17 @@ namespace API.IntegrationTests
         public async Task Logout_RevokesRefreshToken()
         {
             var loginDto = new { email = "admin@test.local", password = "P@ssw0rd!" };
-            var loginResponse = await _client.PostAsJsonAsync("/auth/login", loginDto);
+            var loginResponse = await _client.PostAsJsonAsync("/api/auth/login", loginDto);
             loginResponse.EnsureSuccessStatusCode();
 
             var tokens = await loginResponse.Content.ReadFromJsonAsync<AuthResponseDto>();
             tokens.Should().NotBeNull();
 
-            var logoutResponse = await _client.PostAsJsonAsync("/auth/logout", new { access = tokens!.Access, refresh = tokens.Refresh });
+            var logoutResponse = await _client.PostAsJsonAsync("/api/auth/logout", new { access = tokens!.Access, refresh = tokens.Refresh });
 
             logoutResponse.StatusCode.Should().Be(System.Net.HttpStatusCode.NoContent);
 
-            var refreshResponse = await _client.PostAsJsonAsync("/auth/refresh", new { access = "stale", refresh = tokens.Refresh });
+            var refreshResponse = await _client.PostAsJsonAsync("/api/auth/refresh", new { access = "stale", refresh = tokens.Refresh });
 
             refreshResponse.StatusCode.Should().Be(System.Net.HttpStatusCode.Unauthorized);
         }

@@ -1,0 +1,111 @@
+<ng-container *ngIf="standId; else noStandSelected">
+    <section class="scanner-panel">
+        <div class="scanner-actions">
+            <button type="button" class="secondary" (click)="toggleScanner()" [disabled]="scannerProcessing">
+                {{ isScannerActive ? 'Parar scanner' : 'Ler QR Code' }}
+            </button>
+            <span class="scanner-feedback" *ngIf="scannerMessage" [class.success]="scannerMessageType === 'success'"
+                [class.error]="scannerMessageType === 'error'">
+                {{ scannerMessage }}
+            </span>
+        </div>
+        <div class="scanner-preview" *ngIf="isScannerActive">
+            <video #scannerPreview autoplay playsinline muted></video>
+            <p>
+                Aponta o QR Code com o formato <strong>orderId.pickupCode</strong> para validar a entrega.
+            </p>
+        </div>
+        <p class="status-message error" *ngIf="scannerError">{{ scannerError }}</p>
+    </section>
+
+    <section class="orders-panel">
+        <div class="orders-columns">
+            <article class="orders-column">
+                <header>
+                    <div>
+                        <h3>Em Preparação</h3>
+                    </div>
+                    <span class="badge">{{ ongoingOrders.length }}</span>
+                </header>
+
+                <p *ngIf="!ongoingOrders.length && !loading" class="empty-state">
+                    Não existem pedidos em preparação.
+                </p>
+
+                <section *ngIf="errorMessage && ongoingOrders.length === 0" class="status-message error">
+                    {{ errorMessage }}
+                </section>
+                <section *ngIf="loading" class="status-message info">
+                    A carregar pedidos…
+                </section>
+
+                <ul>
+                    <li *ngFor="let order of ongoingOrders; trackBy: trackByOrderId" class="order-card">
+                        <ul class="order-items">
+                            <li *ngFor="let item of order.items">
+                                <span class="item-name">{{ item.productName || item.productId }}</span>
+                                <span class="item-qty">x{{ item.quantity }}</span>
+                                <span class="item-price">{{ item.lineTotal | currency: 'EUR':'symbol':'1.2-2' }}</span>
+                            </li>
+                        </ul>
+
+                        <div class="order-footer">
+                            <div class="order-amount">{{ order.totalAmount | currency: 'EUR':'symbol':'1.2-2' }}</div>
+                            <div class="order-timer">⏱ {{ getElapsedTime(order.placedAt) }}</div>
+                        </div>
+
+                        <button type="button" class="primary" (click)="markAsDone(order)"
+                            [disabled]="isUpdating(order.id)">
+                            {{ isUpdating(order.id) ? 'A atualizar…' : 'Concluído' }}
+                        </button>
+                    </li>
+                </ul>
+            </article>
+
+            <article class="orders-column">
+                <header>
+                    <div>
+                        <h3>Concluídos</h3>
+                    </div>
+                    <span class="badge secondary">{{ doneOrders.length }}</span>
+                </header>
+
+                <p *ngIf="!doneOrders.length && !loading" class="empty-state">
+                    Ainda não existem pedidos marcados como concluídos.
+                </p>
+
+                <ul>
+                    <li *ngFor="let order of doneOrders; trackBy: trackByOrderId" class="order-card done">
+                        <ul class="order-items">
+                            <li *ngFor="let item of order.items">
+                                <span class="item-name">{{ item.productName || item.productId }}</span>
+                                <span class="item-qty">x{{ item.quantity }}</span>
+                                <span class="item-price">{{ item.lineTotal | currency: 'EUR':'symbol':'1.2-2' }}</span>
+                            </li>
+                        </ul>
+
+                        <div class="order-footer">
+                            <div class="order-amount">{{ order.totalAmount | currency: 'EUR':'symbol':'1.2-2' }}</div>
+                            <div class="order-timer">⏱ {{ getElapsedTime(order.placedAt) }}</div>
+                        </div>
+
+                        <button type="button" class="primary deliver" (click)="openDeliveryModal(order)">
+                            Entregar
+                        </button>
+                    </li>
+                </ul>
+            </article>
+        </div>
+    </section>
+</ng-container>
+
+<ng-template #noStandSelected>
+    <section class="status-message info">
+        A carregar dados do stand...
+    </section>
+</ng-template>
+
+<app-pickup-code-modal *ngIf="modalVisible && selectedOrderForDelivery" [orderId]="selectedOrderForDelivery.id"
+    [correctCode]="selectedOrderForDelivery.pickupCode" [isSubmitting]="deliverySubmitting"
+    (confirmed)="onDeliveryConfirmed($event)" (closed)="onDeliveryModalClosed()">
+</app-pickup-code-modal>

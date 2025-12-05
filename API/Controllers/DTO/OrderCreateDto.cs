@@ -49,13 +49,6 @@ public class OrderCreateDto
     public OrderItemDto[] Items { get; set; } = Array.Empty<OrderItemDto>();
 
     /// <summary>
-    /// The pickup code for the order.
-    /// </summary>
-    [Required(ErrorMessage = "PickupCode is required.")]
-    [StringLength(6, ErrorMessage = "PickupCode must be at most 6 characters.")]
-    public string PickupCode { get; set; } = null!;
-
-    /// <summary>
     /// The latitude of the client's location when placing the order.
     /// </summary>
     [Range(-90, 90, ErrorMessage = "ClientLat must be between -90 and 90.")]

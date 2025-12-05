@@ -1,0 +1,59 @@
+<div class="app-shell">
+  <div class="profile-container">
+    <div class="profile-card">
+      <div class="profile-header">
+        <h2>Editar Perfil</h2>
+        <button type="button" class="btn btn-secondary logout-btn" (click)="logout()">Terminar Sessão</button>
+      </div>
+
+      <div class="status-section">
+        <div class="status-info">
+          <span class="status-label">Status do Stand:</span>
+          <span class="status-badge" [class.open]="standStatus === 'OPEN'" [class.closed]="standStatus === 'CLOSED'">
+            {{ standStatus === 'OPEN' ? 'Aberto' : 'Fechado' }}
+          </span>
+        </div>
+        <button type="button" class="btn btn-toggle" [disabled]="togglingStatus" (click)="toggleStatus()">
+          {{ standStatus === 'OPEN' ? 'Fechar Stand' : 'Abrir Stand' }}
+        </button>
+      </div>
+
+      <form (ngSubmit)="submit()">
+        <div class="form-row">
+          <label class="form-label">Nome</label>
+          <input class="form-input" [(ngModel)]="name" name="name" required minlength="2" />
+        </div>
+
+        <div class="form-row">
+          <label class="form-label">Email</label>
+          <input class="form-input" type="email" [(ngModel)]="email" name="email" required />
+        </div>
+
+        <div class="form-row">
+          <label class="form-label">Tipo de Stand</label>
+          <select class="form-input" [(ngModel)]="standType" name="standType">
+            <option *ngFor="let t of standTypes" [value]="t">{{ t }}</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label class="form-label">Nova Senha (opcional)</label>
+          <input class="form-input" type="password" [(ngModel)]="password" name="password" minlength="6" />
+        </div>
+
+        <div *ngIf="errorMessage" class="error-message">{{ errorMessage }}</div>
+        <div *ngIf="fieldErrors" class="error-message">
+          <div *ngFor="let k of objectKeys(fieldErrors)">
+            <strong>{{ k }}:</strong> {{ fieldErrors[k][0] }}
+          </div>
+        </div>
+        <div *ngIf="successMessage" class="success-message">{{ successMessage }}</div>
+
+        <button type="submit" class="btn btn-primary" [disabled]="submitting">
+          <span *ngIf="submitting" class="spinner"></span>
+          <span *ngIf="!submitting">Guardar Alterações</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
